@@ -22,7 +22,10 @@ import contextlib
 import hashlib
 import json
 import math
+import os
+import random
 import re
+import threading
 import time
 from collections.abc import Mapping, Sequence
 from concurrent.futures import ThreadPoolExecutor
@@ -57,12 +60,35 @@ def _cache_path(key: str) -> Any:
     return folder / f"{key}.json"
 
 
-def _call_openai(model: str, prompt: str, system: Optional[str], params: Mapping[str, Any]) -> dict[str, Any]:
+# OpenAI-compatible endpoints: provider -> (default base URL, environment variable holding the key or None)
+_COMPATIBLE = {
+    "mistral": ("https://api.mistral.ai/v1", "MISTRAL_API_KEY"),
+    "ollama": ("http://localhost:11434/v1", None),
+    "vllm": ("http://localhost:8000/v1", None),
+    "compatible": (None, None),
+}
+
+
+def _call_openai(
+    model: str,
+    prompt: str,
+    system: Optional[str],
+    params: Mapping[str, Any],
+    *,
+    base_url: Optional[str] = None,
+    key_env: Optional[str] = None,
+) -> dict[str, Any]:
     try:
         import openai  # type: ignore[import-not-found, unused-ignore]
     except ImportError as exc:
         raise OptionalDependencyError("openai", "openai", "run_model") from exc
-    client = openai.OpenAI()
+    if base_url is None:
+        client = openai.OpenAI()
+    else:  # keys only ever come from the environment; local servers need none
+        key = os.environ.get(key_env, "") if key_env else os.environ.get("OPENAI_API_KEY", "not-needed")
+        if key_env and not key:
+            raise InputValidationError(f"Set the {key_env} environment variable to use this provider.")
+        client = openai.OpenAI(base_url=base_url, api_key=key or "not-needed")
     messages = ([{"role": "system", "content": system}] if system else []) + [{"role": "user", "content": prompt}]
     resp = client.chat.completions.create(model=model, messages=messages, **params)
     usage = getattr(resp, "usage", None)
@@ -93,6 +119,66 @@ def _call_anthropic(model: str, prompt: str, system: Optional[str], params: Mapp
     }
 
 
+def _call_gemini(model: str, prompt: str, system: Optional[str], params: Mapping[str, Any]) -> dict[str, Any]:
+    try:
+        from google import genai  # type: ignore[import-not-found, import-untyped, attr-defined, unused-ignore]
+    except ImportError as exc:
+        raise OptionalDependencyError("google-genai", "gemini", "run_model") from exc
+    client = genai.Client()  # reads GEMINI_API_KEY / GOOGLE_API_KEY from the environment
+    config = dict(params)
+    if "max_tokens" in config:
+        config["max_output_tokens"] = config.pop("max_tokens")
+    if system:
+        config["system_instruction"] = system
+    resp = client.models.generate_content(model=model, contents=prompt, config=config or None)
+    usage = getattr(resp, "usage_metadata", None)
+    return {
+        "output": getattr(resp, "text", "") or "",
+        "input_tokens": getattr(usage, "prompt_token_count", None),
+        "output_tokens": getattr(usage, "candidates_token_count", None),
+    }
+
+
+def _status(exc: BaseException) -> Optional[int]:
+    for attr in ("status_code", "status", "code"):
+        v = getattr(exc, attr, None)
+        if isinstance(v, int):
+            return v
+    resp = getattr(exc, "response", None)
+    v = getattr(resp, "status_code", None)
+    return v if isinstance(v, int) else None
+
+
+def _retry_after(exc: BaseException) -> Optional[float]:
+    headers = getattr(getattr(exc, "response", None), "headers", None)
+    try:
+        v = headers.get("retry-after") if headers is not None else None
+        return min(120.0, float(v)) if v is not None else None
+    except (TypeError, ValueError, AttributeError):
+        return None
+
+
+def _permanent(exc: BaseException) -> bool:
+    """Errors that retrying cannot fix: bad request, bad or missing key, no permission, unknown model."""
+    code = _status(exc)
+    if code is not None:
+        return code in (400, 401, 403, 404, 422)
+    name = type(exc).__name__
+    return name in ("AuthenticationError", "PermissionDeniedError", "BadRequestError", "NotFoundError")
+
+
+def _rate_limited(exc: BaseException) -> bool:
+    return _status(exc) == 429 or "RateLimit" in type(exc).__name__ or "ResourceExhausted" in type(exc).__name__
+
+
+def _backoff(attempt: int, exc: BaseException) -> float:
+    after = _retry_after(exc)
+    if after is not None:
+        return after
+    base = 2.0 if _rate_limited(exc) else 0.5
+    return float(min(60.0, base * 2**attempt) * (0.5 + random.random() / 2))  # noqa: S311 - jitter only
+
+
 def run_model(
     prompts: Sequence[Any],
     model: Union[str, Callable[[str], Any]],
@@ -102,12 +188,18 @@ def run_model(
     concurrency: int = 4,
     retries: int = 3,
     ids: Optional[Sequence[Any]] = None,
+    base_url: Optional[str] = None,
     **params: Any,
 ) -> list[dict[str, Any]]:
     """Run ``model`` on every prompt and return one record per prompt: ``id``, ``prompt``, ``prediction`` (the
     output text), ``latency_s``, ``input_tokens``, ``output_tokens`` and ``cached``. ``model`` is
-    ``"openai:<model>"``, ``"anthropic:<model>"``, or a callable taking a prompt and returning text (or a dict
-    with ``output`` and optional token counts). ``prompts`` may be strings or records with ``prompt`` (and ``id``)
+    ``"openai:<model>"``, ``"anthropic:<model>"``, ``"gemini:<model>"``, ``"mistral:<model>"``, a local
+    OpenAI-compatible server (``"ollama:<model>"``, ``"vllm:<model>"``, or ``"compatible:<model>"`` with
+    ``base_url=``), or a callable taking a prompt and returning text (or a dict with ``output`` and optional token
+    counts). API keys are read only from the provider's environment variable (``OPENAI_API_KEY``,
+    ``ANTHROPIC_API_KEY``, ``GEMINI_API_KEY``, ``MISTRAL_API_KEY``) and are never stored. Failed calls are retried
+    with exponential back-off and jitter (honouring ``Retry-After`` on rate limits); errors that cannot succeed on
+    retry (bad request, bad key, unknown model) fail at once. ``prompts`` may be strings or records with ``prompt`` (and ``id``)
     such as :func:`load_benchmark` returns. ``params`` (``temperature``, ``max_tokens``, …) go to the provider and
     are part of the cache key."""
     items = []
@@ -120,14 +212,25 @@ def run_model(
             items.append((i if ids is None else ids[i], str(p)))
     if isinstance(model, str):
         provider, _, name = model.partition(":")
-        if provider not in ("openai", "anthropic") or not name:
-            raise InputValidationError("model must be 'openai:<name>', 'anthropic:<name>' or a callable.")
-        caller: Callable[[str], dict[str, Any]] = (
-            (lambda pr: _call_openai(name, pr, system, params))
-            if provider == "openai"
-            else (lambda pr: _call_anthropic(name, pr, system, params))
-        )
-        label = model
+        known = ("openai", "anthropic", "gemini", *_COMPATIBLE)
+        if provider not in known or not name:
+            raise InputValidationError(
+                "model must be '<provider>:<name>' with provider one of " + ", ".join(known) + ", or a callable."
+            )
+        caller: Callable[[str], dict[str, Any]]
+        if provider == "openai":
+            caller = lambda pr: _call_openai(name, pr, system, params, base_url=base_url)  # noqa: E731
+        elif provider == "anthropic":
+            caller = lambda pr: _call_anthropic(name, pr, system, params)  # noqa: E731
+        elif provider == "gemini":
+            caller = lambda pr: _call_gemini(name, pr, system, params)  # noqa: E731
+        else:
+            default_url, key_env = _COMPATIBLE[provider]
+            url = base_url or default_url
+            if url is None:
+                raise InputValidationError("model='compatible:<name>' needs base_url= (the server's /v1 URL).")
+            caller = lambda pr: _call_openai(name, pr, system, params, base_url=url, key_env=key_env)  # noqa: E731
+        label = model if base_url is None else f"{model}@{base_url}"
     elif callable(model):
         fn = model
         label = getattr(model, "__qualname__", "callable")
@@ -149,12 +252,17 @@ def run_model(
         path = _cache_path(key) if cache else None
         if path is not None and path.exists():
             try:
-                rec = json.loads(path.read_text())
+                rec = json.loads(path.read_text(encoding="utf-8"))
+                if not isinstance(rec, dict) or "prediction" not in rec:
+                    raise ValueError("incomplete cache entry")
                 rec.update(id=rid, cached=True)
                 return dict(rec)
-            except (OSError, ValueError):
-                pass
+            except (OSError, ValueError):  # damaged entry (e.g. an interrupted write): drop it and call again
+                with contextlib.suppress(OSError):
+                    path.unlink()
         last: Optional[BaseException] = None
+        out: Optional[dict[str, Any]] = None
+        t0 = time.perf_counter()
         for attempt in range(retries + 1):
             t0 = time.perf_counter()
             try:
@@ -164,9 +272,11 @@ def run_model(
                 raise
             except Exception as exc:
                 last = exc
+                if _permanent(exc):
+                    break
                 if attempt < retries:
-                    time.sleep(min(30.0, 0.5 * 2**attempt))
-        else:
+                    time.sleep(_backoff(attempt, exc))
+        if out is None:
             return {
                 "id": rid,
                 "prompt": prompt,
@@ -184,9 +294,14 @@ def run_model(
             "model": label,
             "cached": False,
         }
-        if path is not None:
-            with contextlib.suppress(OSError):
-                path.write_text(json.dumps(rec))
+        if path is not None:  # write to a temporary file, then rename: a cache file is never half-written
+            tmp = path.with_suffix(f".{os.getpid()}.{threading.get_ident()}.tmp")
+            try:
+                tmp.write_text(json.dumps(rec), encoding="utf-8")
+                os.replace(tmp, path)
+            except OSError:
+                with contextlib.suppress(OSError):
+                    tmp.unlink()
         return rec
 
     with ThreadPoolExecutor(max_workers=concurrency) as pool:

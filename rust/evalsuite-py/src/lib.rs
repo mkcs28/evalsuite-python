@@ -396,6 +396,54 @@ fn coco_evaluate<'py>(
     ))
 }
 
+/// MinHash signatures: for each set (shingle hashes `h[off[i]..off[i+1]]`) and permutation j, the minimum of
+/// (a[j]·h + b[j]) mod (2^61 − 1) with exact 128-bit arithmetic (as Python's integers), or u64::MAX for an
+/// empty set. Returns n × n_perm values, row-major.
+#[pyfunction]
+fn minhash(
+    py: Python<'_>,
+    hashes: (usize, usize),
+    offsets: Vec<u64>,
+    a: Vec<u64>,
+    b: Vec<u64>,
+) -> PyResult<Vec<u64>> {
+    let hs: &[u64] = view(hashes.0, hashes.1)?;
+    if a.len() != b.len() || offsets.is_empty() {
+        return Err(PyValueError::new_err(
+            "a and b must match and offsets must not be empty",
+        ));
+    }
+    if *offsets.last().unwrap() as usize != hs.len() || offsets.windows(2).any(|w| w[0] > w[1]) {
+        return Err(PyValueError::new_err(
+            "offsets must be non-decreasing and end at the number of hashes",
+        ));
+    }
+    const P: u128 = (1u128 << 61) - 1;
+    let n = offsets.len() - 1;
+    let k = a.len();
+    Ok(py.detach(|| {
+        let mut out = vec![u64::MAX; n * k];
+        out.par_chunks_mut(k).enumerate().for_each(|(i, row)| {
+            let set = &hs[offsets[i] as usize..offsets[i + 1] as usize];
+            if set.is_empty() {
+                return;
+            }
+            for j in 0..k {
+                let (aj, bj) = (a[j] as u128, b[j] as u128);
+                let mut best = u128::MAX;
+                for &h in set {
+                    let v = (aj * h as u128 + bj) % P;
+                    if v < best {
+                        best = v;
+                    }
+                }
+                row[j] = best as u64;
+            }
+        });
+        out
+    }))
+}
+
 /// Pool-adjacent-violators on per-x means `y` with weights `w` (float64 views of `n` elements): the pooled block
 /// values and block lengths. The same operations in the same order as `evalsuite.recalibration._pava`, so results
 /// are identical bit for bit.
@@ -1197,6 +1245,7 @@ fn _core(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_function(wrap_pyfunction!(distinct_ngrams, m)?)?;
     m.add_function(wrap_pyfunction!(num_threads, m)?)?;
     m.add_function(wrap_pyfunction!(pava, m)?)?;
+    m.add_function(wrap_pyfunction!(minhash, m)?)?;
     m.add_function(wrap_pyfunction!(retrieval_scores, m)?)?;
     Ok(())
 }

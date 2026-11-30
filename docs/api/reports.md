@@ -25,3 +25,8 @@
       show_root_heading: true
       members_order: source
 
+
+::: evalsuite.testing
+    options:
+      show_root_heading: true
+      members_order: source

@@ -5,8 +5,9 @@ prediction-model paper to report about performance (sample size and outcome even
 in the large, slope and plot-free summaries; classification at a threshold; clinical utility by net benefit;
 performance in subgroups) with confidence intervals, writes it up as a results paragraph and a table, and lists
 which checklist items are covered and which need your own text. ``standard="stard"`` (STARD 2015, diagnostic
-accuracy studies) and ``standard="consort-ai"`` (CONSORT-AI, trials of AI interventions) fill in those checklists'
-results items the same way. ``standard="model-card"`` produces the sections of
+accuracy studies), ``standard="consort-ai"`` (CONSORT-AI, trials of AI interventions), ``standard="tripod-llm"``
+(TRIPOD-LLM, studies of large language models) and ``standard="decide-ai"`` (DECIDE-AI, early clinical
+evaluation) fill in those checklists' results items the same way. ``standard="model-card"`` produces the sections of
 a model card (Mitchell et al., FAT* 2019) with the quantitative analyses filled in and the narrative sections
 taken from ``context``.
 
@@ -68,10 +69,38 @@ _CONSORT_AI_ITEMS = [
     ("25-AI", "Whether and how the AI intervention and its code can be accessed", None),
 ]
 
+# TRIPOD-LLM (Gallifant et al., Nature Medicine 2025): items that concern evaluation results.
+_TRIPOD_LLM_ITEMS = [
+    ("16d", "Number of participants and outcome events in each analysis", "n"),
+    ("17", "Performance against the pre-specified metrics, with confidence intervals", "roc_auc"),
+    ("6e", "Classification details: predicted probabilities and the thresholds used", "threshold"),
+    ("7a/17", "Calibration of the model's predicted probabilities", "calibration"),
+    ("19a/19b", "Fairness across groups and statistical uncertainty of the results", "subgroups"),
+    ("6a", "LLM name, version and last training date", None),
+    ("7c", "How LLM outputs were turned into predictions, and the inference date for closed models", None),
+    ("7d", "Human evaluation: assessor expertise, instructions and inter-assessor agreement", None),
+    ("5c", "Dates of the oldest and newest text used in training and evaluation (contamination)", None),
+]
+
+# DECIDE-AI (Vasey et al., Nature Medicine / BMJ 2022): results items for early-stage clinical evaluation.
+_DECIDE_AI_ITEMS = [
+    ("9a", "Baseline characteristics of included patients and missingness of input data", "n"),
+    ("VII", "Main results: the pre-specified outcomes with their precision", "roc_auc"),
+    ("VII-b", "Performance at the operating threshold used in the clinical setting", "threshold"),
+    ("VIII", "Differences in the main outcomes across pre-specified subgroups", "subgroups"),
+    ("10a", "User exposure to the AI system and adherence to the intended implementation", None),
+    ("11", "Changes made to the AI system during the study, with timing and rationale", None),
+    ("12", "Human–AI agreement: how often and why users deviated from the AI recommendation", None),
+    ("13a", "Errors and malfunctions linked to the AI system, their rates, causes and impact", None),
+    ("14a", "Usability evaluation of the AI system", None),
+]
+
 _STANDARDS = {
     "tripod-ai": ("Model performance (TRIPOD+AI)", _TRIPOD_ITEMS),
     "stard": ("Diagnostic accuracy (STARD 2015)", _STARD_ITEMS),
     "consort-ai": ("AI intervention performance (CONSORT-AI)", _CONSORT_AI_ITEMS),
+    "tripod-llm": ("Evaluation of a large language model (TRIPOD-LLM)", _TRIPOD_LLM_ITEMS),
+    "decide-ai": ("Early clinical evaluation of an AI system (DECIDE-AI)", _DECIDE_AI_ITEMS),
 }
 
 _CARD_SECTIONS = [
@@ -313,7 +342,8 @@ def report_card(
     random_state: Optional[int] = 0,
 ) -> ReportCard:
     """Performance section for a reporting standard (``"tripod-ai"``, ``"stard"`` for diagnostic accuracy studies,
-    ``"consort-ai"`` for trials of AI interventions, or ``"model-card"``) from a binary outcome
+    ``"consort-ai"`` for trials of AI interventions, ``"tripod-llm"`` for LLM studies, ``"decide-ai"`` for early
+    clinical evaluation, or ``"model-card"``) from a binary outcome
     and predicted risks. ``groups`` adds a subgroup (fairness) table; ``context`` supplies the narrative sections
     of a model card (keys: model_details, intended_use, factors, metrics, evaluation_data, training_data,
     ethical_considerations, caveats). Intervals: DeLong for ROC AUC, Wilson for proportions, bootstrap (seeded)
@@ -331,7 +361,9 @@ def report_card(
     )
 
     if standard not in (*_STANDARDS, "model-card"):
-        raise InputValidationError("standard must be 'tripod-ai', 'stard', 'consort-ai' or 'model-card'.")
+        raise InputValidationError(
+            "standard must be 'tripod-ai', 'stard', 'consort-ai', 'tripod-llm', 'decide-ai' or 'model-card'."
+        )
     if not 0 < threshold < 1:
         raise InputValidationError("threshold must be in (0, 1).")
     yt = np.asarray(y_true)

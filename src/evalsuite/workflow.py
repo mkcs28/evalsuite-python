@@ -19,7 +19,7 @@ import datetime as _dt
 import json
 import math
 import os
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from typing import Any, Optional
 
 from .core.exceptions import InputValidationError, OptionalDependencyError
@@ -31,6 +31,8 @@ __all__ = [
     "record_history",
     "load_history",
     "check_regression",
+    "history_diff",
+    "history_html",
     "serve",
 ]
 
@@ -211,16 +213,116 @@ def check_regression(
     return {"regressed": regressed, "improved": improved, "baseline": baseline}
 
 
+def history_diff(a: Mapping[str, Any], b: Mapping[str, Any]) -> str:
+    """A plain-text table of every metric in two history entries: before, after and the change, with ▲ / ▼
+    when the change is in the better / worse direction and the new interval excludes the old value."""
+    ma, mb = a["metrics"], b["metrics"]
+    names = [k for k in mb if not k.endswith(("_ci_low", "_ci_high")) and k in ma]
+    head = f"{a.get('model', '?')} ({a.get('time', '?')})  →  {b.get('model', '?')} ({b.get('time', '?')})"
+    lines = [head, f"  {'metric':<28}{'before':>12}{'after':>12}{'change':>12}"]
+    for k in names:
+        d = mb[k] - ma[k]
+        lo, hi = mb.get(f"{k}_ci_low"), mb.get(f"{k}_ci_high")
+        clear = lo is not None and hi is not None and not (lo <= ma[k] <= hi)
+        better = (d > 0) == _higher_is_better(k)
+        mark = (" ▲" if better else " ▼") if clear and d != 0 else ""
+        lines.append(f"  {k:<28}{ma[k]:>12.4g}{mb[k]:>12.4g}{d:>+12.4g}{mark}")
+    return "\n".join(lines)
+
+
+def _sparkline_svg(xs: list[float], lows: list[Optional[float]], highs: list[Optional[float]]) -> str:
+    w, h, pad = 220, 48, 4
+    vals = [v for v in [*xs, *[x for x in lows if x is not None], *[x for x in highs if x is not None]]]
+    lo_v, hi_v = min(vals), max(vals)
+    span = (hi_v - lo_v) or 1.0
+
+    def pt(i: int, v: float) -> tuple[float, float]:
+        x = pad + (w - 2 * pad) * (i / max(1, len(xs) - 1))
+        return x, h - pad - (h - 2 * pad) * (v - lo_v) / span
+
+    band = ""
+    if all(x is not None for x in lows) and all(x is not None for x in highs) and len(xs) > 1:
+        top = [pt(i, float(v)) for i, v in enumerate(highs)]  # type: ignore[arg-type]
+        bot = [pt(i, float(v)) for i, v in enumerate(lows)][::-1]  # type: ignore[arg-type]
+        band = '<polygon class="band" points="' + " ".join(f"{x:.1f},{y:.1f}" for x, y in top + bot) + '"/>'
+    line = " ".join(f"{x:.1f},{y:.1f}" for x, y in (pt(i, v) for i, v in enumerate(xs)))
+    dots = "".join(f'<circle cx="{x:.1f}" cy="{y:.1f}" r="2.2"/>' for x, y in (pt(i, v) for i, v in enumerate(xs)))
+    return f'<svg viewBox="0 0 {w} {h}" width="{w}" height="{h}">{band}<polyline points="{line}"/>{dots}</svg>'
+
+
+def history_html(entries: Sequence[Mapping[str, Any]], *, title: str = "Evaluation history") -> str:
+    """A self-contained HTML page with one trend line (and interval band) per metric and model, and a table
+    of every recorded evaluation."""
+    import html as _h
+
+    by_model: dict[str, list[Mapping[str, Any]]] = {}
+    for e in entries:
+        by_model.setdefault(f"{e.get('model', '?')} · {e.get('dataset', 'default')}", []).append(e)
+    cards = []
+    for model, es_ in by_model.items():
+        metrics = [k for k in es_[-1]["metrics"] if not k.endswith(("_ci_low", "_ci_high"))]
+        rows = []
+        for k in metrics:
+            xs = [float(e["metrics"][k]) for e in es_ if k in e["metrics"]]
+            lows = [e["metrics"].get(f"{k}_ci_low") for e in es_ if k in e["metrics"]]
+            highs = [e["metrics"].get(f"{k}_ci_high") for e in es_ if k in e["metrics"]]
+            if not xs:
+                continue
+            delta = xs[-1] - xs[0] if len(xs) > 1 else 0.0
+            rows.append(
+                f"<tr><td>{_h.escape(k)}</td><td class=n>{xs[-1]:.4g}</td><td class=n>{delta:+.4g}</td>"
+                f"<td>{_sparkline_svg(xs, lows, highs)}</td></tr>"
+            )
+        cards.append(
+            f"<section><h2>{_h.escape(model)}</h2><p class=meta>{len(es_)} evaluations, "
+            f"{_h.escape(str(es_[0].get('time', '')))} → {_h.escape(str(es_[-1].get('time', '')))}</p>"
+            "<table><thead><tr><th>Metric</th><th>Latest</th><th>Change since first</th><th>Trend</th></tr>"
+            f"</thead><tbody>{''.join(rows)}</tbody></table></section>"
+        )
+    log = "".join(
+        f"<tr><td>{_h.escape(str(e.get('time', '')))}</td><td>{_h.escape(str(e.get('model', '')))}</td>"
+        f"<td>{_h.escape(str(e.get('dataset', '')))}</td><td>{_h.escape(str(e.get('note', '') or ''))}</td></tr>"
+        for e in reversed(entries)
+    )
+    style = (
+        ":root{--bg:#fff;--fg:#1d1d1f;--muted:#6b6b70;--line:#3b5bdb;--band:rgba(59,91,219,.15);--rule:#e3e3e8}"
+        "@media (prefers-color-scheme:dark){:root{--bg:#141416;--fg:#ececf0;--muted:#9a9aa2;--line:#8ea2ff;"
+        "--band:rgba(142,162,255,.2);--rule:#2b2b31}}"
+        "body{background:var(--bg);color:var(--fg);font:15px/1.5 system-ui,sans-serif;margin:0 auto;"
+        "max-width:960px;padding:24px 16px}h1{font-size:24px}h2{font-size:18px;margin:28px 0 2px}"
+        ".meta{color:var(--muted);margin:0 0 8px}table{border-collapse:collapse;width:100%}"
+        "th,td{border-bottom:1px solid var(--rule);padding:6px 8px;text-align:left}td.n{text-align:right;"
+        "font-variant-numeric:tabular-nums}svg polyline{fill:none;stroke:var(--line);stroke-width:1.6}"
+        "svg circle{fill:var(--line)}svg .band{fill:var(--band)}.wrap{overflow-x:auto}"
+    )
+    body = "".join(cards) or "<p>No evaluations recorded yet.</p>"
+    return (
+        f"<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content='width=device-width,"
+        f"initial-scale=1'><title>{_h.escape(title)}</title><style>{style}</style><h1>{_h.escape(title)}</h1>"
+        f"<div class=wrap>{body}</div><h2>All evaluations</h2><div class=wrap><table><thead><tr><th>Time</th>"
+        f"<th>Model</th><th>Data set</th><th>Note</th></tr></thead><tbody>{log}</tbody></table></div></html>"
+    )
+
+
 # ----------------------------------------------------------------------------------------------- HTTP service
 
 
-def serve(host: str = "127.0.0.1", port: int = 8000) -> None:  # pragma: no cover - blocking server loop
+def serve(
+    host: str = "127.0.0.1", port: int = 8000, *, token: Optional[str] = None, timeout: float = 30.0
+) -> None:  # pragma: no cover - blocking server loop
     """A small JSON HTTP service (standard library only): ``GET /health``, ``GET /metrics`` (the catalogue) and
     ``POST /evaluate`` with ``{"y_true": [...], "y_pred": [...], "y_prob": [...], ...}`` (any
-    :func:`evalsuite.evaluate` keyword) returning the result as JSON. Binds to localhost by default."""
+    :func:`evalsuite.evaluate` keyword) returning the result as JSON. Binds to localhost by default. With
+    ``token`` (or ``$EVALSUITE_TOKEN``), ``/evaluate`` requires ``Authorization: Bearer <token>``; ``timeout``
+    limits how long a client may take to send its request."""
     from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
-    server = ThreadingHTTPServer((host, port), _handler_class(BaseHTTPRequestHandler))
+    token = token or os.environ.get("EVALSUITE_TOKEN") or None
+    if host not in ("127.0.0.1", "localhost", "::1") and token is None:
+        print("Warning: listening beyond this computer without a token; anyone who can reach it may use it.")
+    server = ThreadingHTTPServer(
+        (host, port), _handler_class(BaseHTTPRequestHandler, token=token, timeout=timeout)
+    )
     print(f"EvalSuite service on http://{host}:{port} (POST /evaluate, GET /metrics, GET /health)")
     try:
         server.serve_forever()
@@ -233,13 +335,26 @@ def serve(host: str = "127.0.0.1", port: int = 8000) -> None:  # pragma: no cove
 _MAX_BODY = 50 * 1024 * 1024
 
 
-def _handler_class(base: Any) -> Any:
+def _handler_class(base: Any, *, token: Optional[str] = None, timeout: float = 30.0) -> Any:
+    import hmac
+
     import evalsuite as es
 
     from .version import __version__
 
     class Handler(base):  # type: ignore[misc, valid-type, unused-ignore]
         server_version = f"EvalSuite/{__version__}"
+
+        def setup(self) -> None:
+            super().setup()
+            if timeout and getattr(self, "connection", None) is not None:
+                self.connection.settimeout(timeout)
+
+        def _authorised(self) -> bool:
+            if token is None:
+                return True
+            got = str(self.headers.get("Authorization", ""))
+            return got.startswith("Bearer ") and hmac.compare_digest(got[7:].encode(), token.encode())
 
         def _send(self, code: int, payload: Any) -> None:
             body = json.dumps(payload, default=str).encode()
@@ -263,6 +378,9 @@ def _handler_class(base: Any) -> Any:
         def do_POST(self) -> None:  # noqa: N802 - name required by http.server
             if self.path != "/evaluate":
                 self._send(404, {"error": "not found"})
+                return
+            if not self._authorised():
+                self._send(401, {"error": "missing or wrong bearer token"})
                 return
             try:
                 n = int(self.headers.get("Content-Length", "0"))

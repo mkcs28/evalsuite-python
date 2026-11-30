@@ -2094,16 +2094,34 @@ def _v13(c: _Cases, n: int, rng: np.random.Generator) -> None:
     if skm is not None:
         c.add(
             "multilabel.label_ranking_average_precision",
-            lambda: es.multilabel_report(Y, y_score=S, n_resamples=1)["label_ranking_average_precision"],
+            lambda: es.label_ranking_average_precision(Y, S),
             "scikit-learn",
             lambda: skm.label_ranking_average_precision_score(Y, S),
         )
         c.add(
             "multilabel.coverage_error",
-            lambda: es.multilabel_report(Y, y_score=S, n_resamples=1)["coverage_error"],
+            lambda: es.coverage_error(Y, S),
             "scikit-learn",
             lambda: skm.coverage_error(Y, S),
         )
+        c.add(
+            "multilabel.ranking_loss",
+            lambda: es.ranking_loss(Y, S),
+            "scikit-learn",
+            lambda: skm.label_ranking_loss(Y, S),
+        )
+    # 2.1: streaming evaluation against scikit-learn on all the data at once
+    if skm is not None:
+        ys21 = rng.integers(0, 2, n)
+        ps21 = np.round(rng.random(n), 3)
+
+        def stream() -> Any:
+            acc = es.StreamingClassification()
+            for part in np.array_split(np.arange(n), 4):
+                acc.update(ys21[part], y_prob=ps21[part])
+            return acc.result()["roc_auc"]
+
+        c.add("streaming.roc_auc", stream, "scikit-learn", lambda: skm.roc_auc_score(ys21, ps21))
     # forecasting
     yt, ya, yb = rng.normal(size=n), rng.normal(size=n), rng.normal(size=n)
     train = np.cumsum(rng.normal(size=n))

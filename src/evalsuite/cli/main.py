@@ -197,7 +197,23 @@ def cmd_evaluate(args: argparse.Namespace) -> int:
         if worse:
             print("Significant regressions against the baseline: " + "; ".join(worse), file=sys.stderr)
             return 1
-    return 0
+    status = 0
+    if args.check_history:
+        from ..workflow import check_regression
+
+        out = check_regression(result, model=args.check_history, dataset=args.dataset, path=args.history)
+        if out["baseline"] is None:
+            print(f"No recorded evaluation of {args.check_history!r} yet; nothing to compare.", file=sys.stderr)
+        elif out["regressed"]:
+            rows = "; ".join(f"{r['metric']} {r['previous']:.4g} → {r['current']:.4g}" for r in out["regressed"])
+            print("Regressions against the recorded history: " + rows, file=sys.stderr)
+            status = 1
+    if args.record:
+        from ..workflow import record_history
+
+        record_history(result, model=args.record, dataset=args.dataset, path=args.history)
+        print(f"Recorded {args.record!r} ({args.dataset}) in the history.", file=sys.stderr)
+    return status
 
 
 def cmd_report(args: argparse.Namespace) -> int:
@@ -211,6 +227,26 @@ def cmd_report(args: argparse.Namespace) -> int:
     ):
         if args.file == "-":
             raise CLIError("The automatic report needs a file path, not standard input.")
+        if args.dry_run:
+            from ..auto_report import detect_columns
+
+            df = read_table(args.file)
+            found = detect_columns([str(c) for c in df.columns])
+            chosen = {
+                "target": args.y_true or found["target"],
+                "pred": args.y_pred or found["pred"],
+                "prob": args.y_prob or found["prob"],
+                "groups": args.groups or found["groups"],
+                "clusters": args.clusters or found["clusters"],
+            }
+            print(f"{args.file}: {len(df)} rows, {len(df.columns)} columns")
+            given = {"target": args.y_true, "pred": args.y_pred, "prob": args.y_prob}
+            for role, col in chosen.items():
+                src = "given" if given.get(role) or (role == "groups" and args.groups) else "detected"
+                print(f"  {role:<9} {col if col else '—'}" + (f"  ({src})" if col else ""))
+            if not chosen["target"]:
+                print("  No outcome column found: pass --target COL.")
+            return 0
         rep = es.auto_report(
             args.file,
             target=args.y_true,
@@ -387,7 +423,25 @@ def _missing(v: Any) -> bool:
 def cmd_compare(args: argparse.Namespace) -> int:
     import evalsuite as es
 
+    from ..auto_report import detect_columns, detect_models
+
     df = read_table(args.file)
+    names = [str(c) for c in df.columns]
+    if not args.pred and not args.prob:  # detect pred_<model> / prob_<model> columns
+        found = detect_models(names)
+        if found["pred"] and found["prob"] and set(found["prob"]) != set(found["pred"]):
+            print("Only some models have probability columns; comparing on predictions.", file=sys.stderr)
+            found["prob"] = {}
+        args.pred = [f"{m}={c}" for m, c in found["pred"].items()] or None
+        args.prob = [f"{m}={c}" for m, c in found["prob"].items()] or None
+        if args.pred or args.prob:
+            shown = ", ".join(f"{m} ({c})" for d in found.values() for m, c in d.items())
+            print(f"Detected models: {shown}", file=sys.stderr)
+    if not args.y_true:
+        args.y_true = detect_columns(names)["target"]
+        if not args.y_true:
+            raise CLIError("Could not find the outcome column; name it with --y-true.")
+        print(f"Detected outcome column: {args.y_true}", file=sys.stderr)
     preds = {k: columns(df, v, "--pred") for k, v in pairs(args.pred, "--pred").items()}
     probs = {k: columns(df, v, "--prob") for k, v in pairs(args.prob, "--prob").items()}
     if len(set(preds) | set(probs)) < 2:
@@ -523,6 +577,22 @@ def cmd_history(args: argparse.Namespace) -> int:
             vals = ", ".join(f"{k}={v:.4g}" for k, v in list(shown.items())[:6])
             print(f"{e['time']}  {e['model']:<16} {e['dataset']:<14} {vals}")
         return 0
+    if args.action == "html":
+        from ..workflow import history_html
+
+        with open(args.output, "w", encoding="utf-8") as fh:
+            fh.write(history_html(entries))
+        print(f"Wrote {len(entries)} evaluations to {args.output}")
+        return 0
+    if args.action == "diff":
+        from ..workflow import history_diff
+
+        try:
+            a, b = entries[args.entries[0]], entries[args.entries[1]]
+        except IndexError:
+            raise CLIError(f"There are only {len(entries)} recorded evaluations.") from None
+        print(history_diff(a, b))
+        return 0
     if len(entries) < 2:
         print("Need at least two recorded evaluations to check for a regression.")
         return 0
@@ -546,7 +616,7 @@ def cmd_history(args: argparse.Namespace) -> int:
 def cmd_serve(args: argparse.Namespace) -> int:
     from ..workflow import serve
 
-    serve(args.host, args.port)
+    serve(args.host, args.port, token=args.token, timeout=args.timeout)
     return 0
 
 
@@ -632,6 +702,14 @@ def build_parser() -> argparse.ArgumentParser:
         action="store_true",
         help="exit with code 1 when a metric is significantly worse than the baseline (Holm-adjusted p < 0.05)",
     )
+    p.add_argument("--record", metavar="MODEL", help="append this result to the evaluation history as MODEL")
+    p.add_argument(
+        "--check-history",
+        metavar="MODEL",
+        help="exit with code 1 when a metric is clearly worse than MODEL's latest recorded evaluation",
+    )
+    p.add_argument("--dataset", default="default", help="data-set name for the history (default 'default')")
+    p.add_argument("--history", metavar="FILE", help="history file (default .evalsuite/history.jsonl)")
     add_output(p)
     p.set_defaults(func=cmd_evaluate)
 
@@ -641,10 +719,13 @@ def build_parser() -> argparse.ArgumentParser:
         "with --y-true and --y-pred, the per-class classification report",
     )
     p.add_argument("file", help="CSV/TSV/Parquet/JSON file with one row per observation")
-    p.add_argument("--y-true", metavar="COL", help="outcome column (detected when omitted)")
-    p.add_argument("--y-pred", metavar="COL", help="predicted labels or values (detected when omitted)")
-    p.add_argument("--y-prob", nargs="+", metavar="COL", help="probability column(s) (detected when omitted)")
+    p.add_argument("--y-true", "--target", metavar="COL", help="outcome column (detected when omitted)")
+    p.add_argument("--y-pred", "--pred", metavar="COL", help="predicted labels or values (detected when omitted)")
+    p.add_argument(
+        "--y-prob", "--prob", nargs="+", metavar="COL", help="probability column(s) (detected when omitted)"
+    )
     p.add_argument("--groups", nargs="+", metavar="COL", help="subgroup columns for the fairness section")
+    p.add_argument("--dry-run", action="store_true", help="only show the detected task and columns; write nothing")
     p.add_argument("--clusters", metavar="COL", help="cluster column (e.g. patient id) for clustered intervals")
     p.add_argument("--task", choices=["binary", "multiclass", "regression"], help="override the detected task")
     p.add_argument("--threshold", type=float, default=0.5, help="risk threshold for binary classification")
@@ -655,8 +736,13 @@ def build_parser() -> argparse.ArgumentParser:
 
     p = sub.add_parser("compare", help="compare models on the same test set with CIs and paired tests")
     p.add_argument("file", help="CSV/TSV/Parquet/JSON file with one row per observation")
-    p.add_argument("--y-true", required=True, metavar="COL")
-    p.add_argument("--pred", action="append", metavar="NAME=COL", help="a model's predictions (repeat per model)")
+    p.add_argument("--y-true", metavar="COL", help="outcome column (detected when omitted)")
+    p.add_argument(
+        "--pred",
+        action="append",
+        metavar="NAME=COL",
+        help="a model's predictions (repeat per model; pred_<model> / prob_<model> columns found if omitted)",
+    )
     p.add_argument(
         "--prob", action="append", metavar="NAME=COL[,COL...]", help="a model's probabilities (repeat per model)"
     )
@@ -773,7 +859,20 @@ def build_parser() -> argparse.ArgumentParser:
     p.set_defaults(func=cmd_upgrade)
 
     p = sub.add_parser("history", help="list recorded evaluations, or check the latest one for regressions")
-    p.add_argument("action", choices=["list", "check"])
+    p.add_argument(
+        "action",
+        choices=["list", "check", "html", "diff"],
+        help="list; check the latest against the one before; html: a trend page; diff: compare two entries",
+    )
+    p.add_argument("--output", "-o", default="history.html", help="file for 'html' (default history.html)")
+    p.add_argument(
+        "--entries",
+        nargs=2,
+        type=int,
+        metavar=("A", "B"),
+        default=(-2, -1),
+        help="entries for 'diff', by position (default -2 -1: the last two)",
+    )
     p.add_argument("--model", help="only this model")
     p.add_argument("--dataset", help="only this data set")
     p.add_argument("--file", help="history file (default .evalsuite/history.jsonl or $EVALSUITE_HISTORY)")
@@ -784,6 +883,11 @@ def build_parser() -> argparse.ArgumentParser:
     p = sub.add_parser("serve", help="run a small JSON HTTP service: POST /evaluate, GET /metrics, GET /health")
     p.add_argument("--host", default="127.0.0.1", help="interface to bind (default 127.0.0.1; 0.0.0.0 in Docker)")
     p.add_argument("--port", type=int, default=8000)
+    p.add_argument(
+        "--token",
+        help="require 'Authorization: Bearer TOKEN' on /evaluate (default: $EVALSUITE_TOKEN if set)",
+    )
+    p.add_argument("--timeout", type=float, default=30.0, help="seconds to wait for a request body (default 30)")
     p.set_defaults(func=cmd_serve)
 
     p = sub.add_parser(

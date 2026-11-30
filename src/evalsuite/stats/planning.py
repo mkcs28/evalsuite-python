@@ -2,6 +2,8 @@
 
 * :func:`sample_size_proportion` — items so that a proportion (accuracy, sensitivity, ...) has a confidence
   interval no wider than ``± half_width``.
+* :func:`sample_size_sensitivity_specificity` — total items (cases and non-cases at a given prevalence) so
+  that sensitivity and / or specificity are estimated within ``± half_width`` (Buderer 1996).
 * :func:`sample_size_two_proportions` — items to detect a difference between two models' accuracies, on the same
   items (paired, McNemar; Connor 1987) or on separate samples (Fleiss, Levin & Paik 2003).
 * :func:`sample_size_auc` — positives and negatives for an ROC AUC interval of given width, or to show an AUC
@@ -47,6 +49,7 @@ __all__ = [
     "sample_size_auc",
     "sample_size_mean_difference",
     "sample_size_proportion",
+    "sample_size_sensitivity_specificity",
     "sample_size_two_proportions",
 ]
 
@@ -125,6 +128,44 @@ def sample_size_proportion(p: float, half_width: float, *, level: float = 0.95) 
         "normal approximation to the binomial",
         {"p": p, "half_width": w, "level": level},
     )
+
+
+def sample_size_sensitivity_specificity(
+    *,
+    prevalence: float,
+    half_width: float,
+    sensitivity: Optional[float] = None,
+    specificity: Optional[float] = None,
+    level: float = 0.95,
+) -> SampleSize:
+    """Total items for a diagnostic-accuracy study (Buderer 1996): enough cases for the sensitivity interval and
+    enough non-cases for the specificity interval to be no wider than ``± half_width``, at the expected
+    ``prevalence``. Give ``sensitivity``, ``specificity`` or both (the larger requirement is returned)."""
+    prev = _check_prob("prevalence", prevalence)
+    if sensitivity is None and specificity is None:
+        raise InputValidationError("Give the expected sensitivity, specificity or both.")
+    w = _check_prob("half_width", half_width)
+    if w >= 0.5:
+        raise InputValidationError(f"half_width must be below 0.5; got {w}.")
+    z = float(stats.norm.ppf(1 - (1 - _check_prob("level", level)) / 2))
+    details: dict[str, Any] = {}
+    need = 0
+    if sensitivity is not None:
+        se = _check_prob("sensitivity", sensitivity)
+        n_se = _ceil(z * z * se * (1 - se) / (w * w * prev))
+        details["for sensitivity"] = f"{n_se} items (about {_ceil(n_se * prev)} cases)"
+        need = max(need, n_se)
+    if specificity is not None:
+        sp = _check_prob("specificity", specificity)
+        n_sp = _ceil(z * z * sp * (1 - sp) / (w * w * (1 - prev)))
+        details["for specificity"] = f"{n_sp} items (about {_ceil(n_sp * (1 - prev))} non-cases)"
+        need = max(need, n_sp)
+    assumptions: dict[str, Any] = {"prevalence": prev, "half_width": w, "level": level}
+    if sensitivity is not None:
+        assumptions["sensitivity"] = float(sensitivity)
+    if specificity is not None:
+        assumptions["specificity"] = float(specificity)
+    return SampleSize(need, "items", "Buderer (1996)", assumptions, details)
 
 
 # --------------------------------------------------------------------------------------------- two proportions

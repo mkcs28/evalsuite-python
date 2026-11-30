@@ -148,3 +148,83 @@ def html_report(
         with open(path, "w", encoding="utf-8") as fh:
             fh.write(page)
     return page
+
+
+_INTERACTIVE_JS = r"""
+(function(){
+  var defs = __DEFS__;
+  var root = document.documentElement;
+  try { var t = localStorage.getItem("es-theme"); if (t) root.setAttribute("data-theme", t); } catch (e) {}
+  var bar = document.createElement("div"); bar.className = "es-bar";
+  var heads = Array.prototype.slice.call(document.querySelectorAll("h2"));
+  var sel = document.createElement("select"); sel.setAttribute("aria-label", "Jump to section");
+  sel.innerHTML = "<option value=''>Jump to section…</option>";
+  heads.forEach(function(h, i){ h.id = h.id || ("s" + i); var o = document.createElement("option");
+    o.value = h.id; o.textContent = h.textContent; sel.appendChild(o); });
+  sel.onchange = function(){
+    if (sel.value) document.getElementById(sel.value).scrollIntoView({behavior: "smooth"}); };
+  var q = document.createElement("input"); q.type = "search"; q.placeholder = "Filter rows…";
+  q.setAttribute("aria-label", "Filter table rows");
+  q.oninput = function(){ var v = q.value.toLowerCase();
+    document.querySelectorAll("table tbody tr").forEach(function(tr){
+      tr.style.display = !v || tr.textContent.toLowerCase().indexOf(v) >= 0 ? "" : "none"; }); };
+  var btn = document.createElement("button"); btn.type = "button"; btn.textContent = "Light / dark";
+  btn.onclick = function(){ var cur = root.getAttribute("data-theme") ||
+      (window.matchMedia && matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+    var next = cur === "dark" ? "light" : "dark"; root.setAttribute("data-theme", next);
+    try { localStorage.setItem("es-theme", next); } catch (e) {} };
+  if (heads.length > 1) bar.appendChild(sel); bar.appendChild(q); bar.appendChild(btn);
+  var h1 = document.querySelector("h1"); (h1 || document.body.firstChild).insertAdjacentElement("afterend", bar);
+  document.querySelectorAll("table").forEach(function(tb){
+    var ths = tb.querySelectorAll("thead th"); if (!ths.length) ths = tb.querySelectorAll("tr:first-child th");
+    ths.forEach(function(th, col){ th.classList.add("es-sort"); th.title = "Sort";
+      th.onclick = function(){ var body = tb.tBodies[0]; if (!body) return;
+        var asc = th.getAttribute("data-dir") !== "asc";
+        ths.forEach(function(x){ x.removeAttribute("data-dir"); });
+        th.setAttribute("data-dir", asc ? "asc" : "desc");
+        var rows = Array.prototype.slice.call(body.rows);
+        var key = function(r){ var c = r.cells[col]; var t = c ? c.textContent.trim() : "";
+          var n = parseFloat(t.replace(/[^0-9eE+\-.]/g, "")); return isNaN(n) ? t.toLowerCase() : n; };
+        rows.sort(function(a, b){ var x = key(a), y = key(b);
+          return (x < y ? -1 : x > y ? 1 : 0) * (asc ? 1 : -1); });
+        rows.forEach(function(r){ body.appendChild(r); }); }; }); });
+  document.querySelectorAll("td:first-child, th[scope=row]").forEach(function(td){
+    var k = td.textContent.trim(); var d = defs[k] || defs[k.toLowerCase()];
+    if (d) { td.title = d; td.classList.add("es-def"); } });
+})();
+"""
+
+_INTERACTIVE_CSS = (
+    ".es-bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0 16px;position:sticky;top:0;"
+    "padding:8px 0;background:inherit;z-index:2}.es-bar select,.es-bar input,.es-bar button{font:inherit;"
+    "padding:5px 8px;border-radius:6px;border:1px solid #8884;background:transparent;color:inherit}"
+    ".es-bar input{flex:1;min-width:140px}.es-sort{cursor:pointer;user-select:none}"
+    ".es-sort[data-dir=asc]::after{content:' ▲';font-size:.75em}.es-sort[data-dir=desc]::after{content:' ▼';"
+    "font-size:.75em}.es-def{text-decoration:underline dotted;text-underline-offset:3px;cursor:help}"
+    ":root[data-theme=dark] body{background:#141416;color:#ececf0}:root[data-theme=dark] a{color:#8ea2ff}"
+    ":root[data-theme=dark] th,:root[data-theme=dark] td{border-color:#2b2b31}"
+    ":root[data-theme=light] body{background:#fff;color:#1d1d1f}"
+    "table{display:block;overflow-x:auto;max-width:100%}"
+)
+
+
+def make_interactive(page: str) -> str:
+    """Add sortable tables, a row filter, a section menu, metric definitions on hover and a light / dark
+    switch to an EvalSuite HTML page. The page stays one self-contained file (a small inline script)."""
+    import json as _json
+
+    from .core.registry import _REGISTRY, _load_all
+
+    _load_all()
+    defs: dict[str, str] = {}
+    for key, info in _REGISTRY.items():
+        defs.setdefault(info.name, info.definition)
+        defs.setdefault(key.split(".")[-1], info.definition)
+    script = _INTERACTIVE_JS.replace("__DEFS__", _json.dumps(defs).replace("</", "<\\/"))
+    extra = f"<style>{_INTERACTIVE_CSS}</style>"
+    # the outer document's head comes first and its body closes last (sections may embed whole documents)
+    i = page.find("<head>")
+    page = page[: i + 6] + extra + page[i + 6 :] if i >= 0 else extra + page
+    tail = f"<script>{script}</script>"
+    j = page.rfind("</body>")
+    return page[:j] + tail + page[j:] if j >= 0 else page + tail
