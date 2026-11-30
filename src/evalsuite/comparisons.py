@@ -7,6 +7,7 @@ and metrics when some labels are missing.
 >>> nem = es.nemenyi_test(scores)          # datasets × models → average ranks, critical difference, pairwise p
 >>> es.plot.critical_difference(nem)       # the critical-difference diagram (Demšar 2006)
 >>> es.ipw_metric("accuracy", y, pred, observed=has_label, p_observed=propensity)
+>>> es.clustered_comparison(y, {"a": pa, "b": pb}, clusters=patient_id)   # repeated measures: GEE / mixed model
 
 Non-inferiority and equivalence follow the FDA / EMA two one-sided tests (TOST, Schuirmann 1987) on the paired
 bootstrap distribution of metric(A) − metric(B): non-inferior when the lower (1 − 2α) bound exceeds −margin;
@@ -26,7 +27,7 @@ from typing import Any, Optional, Union, cast
 
 import numpy as np
 
-from .core.exceptions import InputValidationError
+from .core.exceptions import InputValidationError, OptionalDependencyError
 from .core.result import MetricResult
 from .core.validation import numeric
 from .stats.results import ConfidenceInterval, TestResult
@@ -37,6 +38,8 @@ __all__ = [
     "NemenyiResult",
     "nemenyi_test",
     "ipw_metric",
+    "ClusteredComparison",
+    "clustered_comparison",
 ]
 
 
@@ -413,3 +416,178 @@ def ipw_metric(
             "clip": lo,
         },
     )
+
+
+# ----------------------------------------------------------------------------------------------- clustered
+
+
+@dataclass(frozen=True)
+class ClusteredComparison:
+    """Models compared on clustered data (several items per patient, site or reader) with a model that accounts
+    for the clustering. ``rows``: one per non-reference model with the estimate against the reference, its
+    interval and p-value (Holm-adjusted across models in ``p_adjusted``)."""
+
+    method: str
+    outcome: str
+    reference: str
+    effect: str
+    rows: tuple[dict[str, Any], ...]
+    n_items: int
+    n_clusters: int
+    level: float
+
+    def summary(self) -> str:
+        lines = [
+            f"Clustered comparison ({self.method}, {self.outcome}; {self.n_items} items in {self.n_clusters} "
+            f"clusters; reference {self.reference})"
+        ]
+        for r in self.rows:
+            lines.append(
+                f"  {r['model']:<16} {self.effect} {r['estimate']:.4g} "
+                f"[{r['ci_low']:.4g}, {r['ci_high']:.4g}]  p={r['p_value']:.4g}  p(Holm)={r['p_adjusted']:.4g}"
+            )
+        return "\n".join(lines)
+
+    def __repr__(self) -> str:
+        return self.summary()
+
+    def to_dict(self) -> dict[str, Any]:
+        return {
+            "method": self.method,
+            "outcome": self.outcome,
+            "reference": self.reference,
+            "effect": self.effect,
+            "rows": [dict(r) for r in self.rows],
+            "n_items": self.n_items,
+            "n_clusters": self.n_clusters,
+            "level": self.level,
+        }
+
+    def to_json(self, *, indent: Optional[int] = 2) -> str:
+        return json.dumps(self.to_dict(), indent=indent)
+
+    def to_markdown(self) -> str:
+        head = f"| model | {self.effect} | CI low | CI high | p | p (Holm) |\n|---|---|---|---|---|---|"
+        body = "\n".join(
+            f"| {r['model']} | {r['estimate']:.4g} | {r['ci_low']:.4g} | {r['ci_high']:.4g} | "
+            f"{r['p_value']:.4g} | {r['p_adjusted']:.4g} |"
+            for r in self.rows
+        )
+        return f"Reference: {self.reference} ({self.method}, {self.outcome})\n\n{head}\n{body}"
+
+    def to_html(self) -> str:
+        from .html_report import _markdown_tables
+
+        return _markdown_tables(self.to_markdown())
+
+    def _repr_html_(self) -> str:
+        """Rich display in Jupyter and other notebooks."""
+        return str(self.to_html())
+
+
+def clustered_comparison(
+    y_true: Any,
+    predictions: dict[str, Any],
+    clusters: Any,
+    *,
+    outcome: str = "correct",
+    method: str = "gee",
+    reference: Optional[str] = None,
+    level: float = 0.95,
+) -> ClusteredComparison:
+    """Compare models when items are clustered (repeated measures per patient, site or reader), so that
+    clustering does not overstate certainty.
+
+    ``outcome="correct"``: ``predictions`` are labels; per-item correctness is modelled with a logistic model and
+    the effect is the odds ratio of being correct against ``reference``. ``outcome="error"``: ``predictions`` are
+    numbers; the absolute error is modelled with a linear model and the effect is the difference in mean
+    absolute error. ``method="gee"`` (default): generalised estimating equations with exchangeable correlation
+    and robust (sandwich) errors (Liang & Zeger 1986). ``method="mixed"``: a linear mixed model with a random
+    intercept per cluster (``outcome="error"`` only). Needs statsmodels (``pip install evalsuite-python[stats]``).
+    """
+    try:
+        import pandas as pd
+        import statsmodels.api as sm  # type: ignore[import-untyped, unused-ignore]
+        import statsmodels.formula.api as smf  # type: ignore[import-untyped, unused-ignore]
+    except ImportError as exc:
+        raise OptionalDependencyError("statsmodels", "stats", "clustered_comparison") from exc
+    if outcome not in ("correct", "error"):
+        raise InputValidationError(f"outcome must be 'correct' or 'error'; got {outcome!r}.")
+    if method not in ("gee", "mixed"):
+        raise InputValidationError(f"method must be 'gee' or 'mixed'; got {method!r}.")
+    if method == "mixed" and outcome != "error":
+        raise InputValidationError("method='mixed' supports outcome='error'; use method='gee' for correctness.")
+    if not isinstance(predictions, dict) or len(predictions) < 2:
+        raise InputValidationError("predictions must map at least two model names to predictions.")
+    if not 0 < level < 1:
+        raise InputValidationError(f"level must be strictly between 0 and 1; got {level}.")
+    y = np.asarray(y_true)
+    g = np.asarray(clusters)
+    n = y.shape[0]
+    if y.ndim != 1 or g.shape != (n,):
+        raise InputValidationError("y_true and clusters must be 1-D and the same length.")
+    names = [str(k) for k in predictions]
+    ref = names[0] if reference is None else str(reference)
+    if ref not in names:
+        raise InputValidationError(f"reference {ref!r} is not one of the models: {names}.")
+    frames = []
+    for name, pred in predictions.items():
+        pr = np.asarray(pred)
+        if pr.shape != (n,):
+            raise InputValidationError(f"Predictions for {name!r} must have one value per item ({n}).")
+        if outcome == "correct":
+            val = (pr == y).astype(float)
+        else:
+            val = np.abs(numeric(pr, f"predictions[{name!r}]") - numeric(y, "y_true"))
+        frames.append(pd.DataFrame({"value": val, "model": str(name), "cluster": g, "item": np.arange(n)}))
+    df = pd.concat(frames, ignore_index=True)
+    n_clusters = int(pd.unique(df["cluster"]).size)
+    if n_clusters < 2:
+        raise InputValidationError("Need at least two clusters.")
+    df["model"] = pd.Categorical(df["model"], categories=[ref] + [m for m in names if m != ref])
+    formula = "value ~ C(model)"
+    if method == "gee":
+        family = sm.families.Binomial() if outcome == "correct" else sm.families.Gaussian()
+        fit = smf.gee(formula, "cluster", df, family=family, cov_struct=sm.cov_struct.Exchangeable()).fit()
+        label = "GEE (exchangeable, robust SE)"
+    else:
+        import warnings
+
+        with warnings.catch_warnings(record=True) as caught:
+            warnings.simplefilter("always")
+            fit = smf.mixedlm(formula, df, groups=df["cluster"]).fit(reml=True, method=["lbfgs"])
+        label = "linear mixed model (random intercept)"
+        if not getattr(fit, "converged", True) or any("boundary" in str(w.message) for w in caught):
+            label += "; cluster variance near zero, so close to ordinary least squares"
+    z = float(_stats().norm.ppf(0.5 + level / 2))
+    rows = []
+    for m in names:
+        if m == ref:
+            continue
+        key = f"C(model)[T.{m}]"
+        b, se, p = float(fit.params[key]), float(fit.bse[key]), float(fit.pvalues[key])
+        lo, hi = b - z * se, b + z * se
+        if outcome == "correct":
+            b, lo, hi = math.exp(b), math.exp(lo), math.exp(hi)
+        rows.append({"model": m, "estimate": b, "ci_low": lo, "ci_high": hi, "p_value": p})
+    from .stats.effect import adjust_pvalues
+
+    adj = adjust_pvalues([r["p_value"] for r in rows], method="holm")
+    for r, a in zip(rows, np.atleast_1d(adj)):
+        r["p_adjusted"] = float(a)
+    return ClusteredComparison(
+        method=label,
+        outcome="correctness" if outcome == "correct" else "absolute error",
+        reference=ref,
+        effect="odds ratio (correct)" if outcome == "correct" else "difference in MAE",
+        rows=tuple(rows),
+        n_items=n,
+        n_clusters=n_clusters,
+        level=level,
+    )
+
+
+def _stats() -> Any:
+    from scipy import stats
+
+    return stats

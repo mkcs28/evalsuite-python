@@ -187,12 +187,24 @@ def _bt_fit(wins: np.ndarray, max_iter: int = 10_000, tol: float = 1e-10) -> np.
     references=(_REF_BT, _REF_HUNTER, _REF_ARENA),
 )
 def bradley_terry(
-    comparisons: Any, *, scale: str = "log", max_iter: int = 10_000, tol: float = 1e-10
+    comparisons: Any,
+    *,
+    scale: str = "log",
+    max_iter: int = 10_000,
+    tol: float = 1e-10,
+    n_resamples: int = 0,
+    level: float = 0.95,
+    random_state: Optional[int] = 0,
 ) -> MetricResult:
     """Bradley–Terry ratings from ``(model_a, model_b, outcome)`` rows, outcome for ``model_a`` being
     ``"win" / "loss" / "tie"``. ``scale="log"`` returns natural-log strengths with mean 0 (as ``choix``);
     ``"elo"`` maps them to ``1000 + 400·log10(π)``. The comparison graph must be connected and no model may win
-    or lose every comparison, otherwise the MLE does not exist."""
+    or lose every comparison, otherwise the MLE does not exist.
+
+    ``n_resamples`` > 0 adds percentile bootstrap intervals per model (``params["ci_low"]`` / ``["ci_high"]``,
+    same order as ``labels``) and each model's rank interval (``params["rank_low"]`` / ``["rank_high"]``, 1 =
+    best), from refitting on resampled comparisons as Chatbot Arena does; resamples where the MLE does not
+    exist are skipped (``params["n_failed"]``)."""
     names, rows = _comparisons(comparisons)
     m = len(names)
     c = core
@@ -210,11 +222,50 @@ def bradley_terry(
         value = 1000 + 400 * logp / math.log(10)
     else:
         raise InputValidationError("scale must be 'log' or 'elo'.")
+    params: dict[str, Any] = {"scale": scale, "n_comparisons": len(rows)}
+    if n_resamples:
+        if int(n_resamples) < 100:
+            raise InputValidationError(f"n_resamples must be 0 (no intervals) or at least 100; got {n_resamples}.")
+        if not 0 < level < 1:
+            raise InputValidationError(f"level must be strictly between 0 and 1; got {level}.")
+        ia = np.array([r[0] for r in rows])
+        ib = np.array([r[1] for r in rows])
+        oc = np.array([r[2] for r in rows], dtype=float)
+        rng = np.random.default_rng(random_state)
+        draws = []
+        failed = 0
+        for _ in range(int(n_resamples)):
+            k = rng.integers(0, len(rows), len(rows))
+            w = np.zeros((m, m))
+            np.add.at(w, (ia[k], ib[k]), oc[k])
+            np.add.at(w, (ib[k], ia[k]), 1 - oc[k])
+            try:
+                draws.append(_bt_fit(w, max_iter, tol))
+            except InputValidationError:
+                failed += 1
+        if len(draws) < 0.5 * n_resamples:
+            raise InputValidationError("Too many bootstrap resamples have no Bradley–Terry MLE; add comparisons.")
+        d = np.asarray(draws)
+        if scale == "elo":
+            d = 1000 + 400 * d / math.log(10)
+        a = (1 - level) / 2
+        ranks = 1 + np.argsort(np.argsort(-d, axis=1, kind="stable"), axis=1, kind="stable")
+        params.update(
+            {
+                "ci_low": np.quantile(d, a, axis=0).tolist(),
+                "ci_high": np.quantile(d, 1 - a, axis=0).tolist(),
+                "rank_low": np.quantile(ranks, a, axis=0, method="lower").astype(int).tolist(),
+                "rank_high": np.quantile(ranks, 1 - a, axis=0, method="higher").astype(int).tolist(),
+                "level": level,
+                "n_resamples": int(n_resamples),
+                "n_failed": failed,
+            }
+        )
     return MetricResult(
         "bradley_terry",
         "Bradley–Terry score",
         np.asarray(value),
-        {"scale": scale, "n_comparisons": len(rows)},
+        params,
         labels=tuple(names),
     )
 

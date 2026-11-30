@@ -16,6 +16,12 @@ residuals divided by a per-example scale (e.g. a predicted SD) and ``"cqr"`` (co
 Romano et al. 2019) from lower / upper quantile predictions. ``by=`` gives Mondrian (group-conditional) conformal
 prediction: a threshold per group, so coverage holds within every group (classes, sites, subgroups).
 
+Beyond coverage: :func:`conformal_risk_control` picks a threshold so that the expected value of any bounded loss
+that shrinks as the threshold grows stays at or below α (Angelopoulos et al., ICLR 2024); :func:`conformal_multilabel`
+uses it for multi-label prediction sets that miss at most a fraction α of the true labels on average; and
+:func:`adaptive_conformal` gives intervals for time series, where exchangeability fails, by adapting the miscoverage
+level online so long-run coverage approaches 1 − α (adaptive conformal inference, Gibbs & Candès 2021).
+
 With labelled test data, the result reports empirical coverage with a Wilson interval, the coverage per group and
 per set size, and set sizes / interval widths — the checks reviewers ask for.
 """
@@ -39,6 +45,10 @@ __all__ = [
     "conformal_classification",
     "conformal_regression",
     "conformal_quantile",
+    "RiskControl",
+    "conformal_risk_control",
+    "conformal_multilabel",
+    "adaptive_conformal",
 ]
 
 
@@ -499,4 +509,203 @@ def conformal_regression(
         n_calibration=int(yc.size),
         coverage=coverage,
         by_group=by_group,
+    )
+
+
+# ---------------------------------------------------------------------------------------------- risk control
+
+
+@dataclass(frozen=True)
+class RiskControl:
+    """A threshold chosen by conformal risk control: ``lambda_hat`` keeps the expected loss at or below ``alpha``."""
+
+    lambda_hat: float
+    alpha: float
+    bound: float
+    n_calibration: int
+    calibration_risk: float
+    test_risk: Optional[float] = None
+    loss: str = "loss"
+
+    def summary(self, *, digits: int = 4) -> str:
+        line = (
+            f"Conformal risk control ({self.loss}): lambda = {self.lambda_hat:.{digits}g} keeps expected loss ≤ "
+            f"{self.alpha:g}; calibration risk {self.calibration_risk:.{digits}g} (n={self.n_calibration})"
+        )
+        if self.test_risk is not None:
+            line += f"; test risk {self.test_risk:.{digits}g}"
+        return line
+
+    def __repr__(self) -> str:
+        return self.summary()
+
+    def to_dict(self) -> dict[str, Any]:
+        return {
+            "lambda_hat": self.lambda_hat,
+            "alpha": self.alpha,
+            "bound": self.bound,
+            "n_calibration": self.n_calibration,
+            "calibration_risk": self.calibration_risk,
+            "test_risk": self.test_risk,
+            "loss": self.loss,
+        }
+
+    def to_json(self, *, indent: Optional[int] = 2) -> str:
+        return json.dumps(self.to_dict(), indent=indent)
+
+    def to_markdown(self) -> str:
+        rows = "\n".join(f"| {k} | {v} |" for k, v in self.to_dict().items())
+        return f"| quantity | value |\n|---|---|\n{rows}"
+
+    def to_html(self) -> str:
+        from .html_report import _markdown_tables
+
+        return _markdown_tables(self.to_markdown())
+
+    def _repr_html_(self) -> str:
+        """Rich display in Jupyter and other notebooks."""
+        return str(self.to_html())
+
+
+def conformal_risk_control(
+    losses: Any,
+    lambdas: Any,
+    *,
+    alpha: float = 0.1,
+    bound: float = 1.0,
+    losses_test: Any = None,
+    loss: str = "loss",
+) -> RiskControl:
+    """Conformal risk control. ``losses[i, j]``: the loss of calibration example ``i`` at threshold
+    ``lambdas[j]``, in ``[0, bound]`` and non-increasing in λ (larger λ = more conservative). Returns the
+    smallest λ with (n / (n + 1)) · mean loss + bound / (n + 1) ≤ α, which guarantees E[loss] ≤ α for a new
+    exchangeable example. ``losses_test`` (same layout) reports the realised test risk at that λ."""
+    L = numeric(losses, "losses")
+    lam = numeric(lambdas, "lambdas").ravel()
+    if L.ndim != 2 or L.shape[1] != lam.size or L.shape[0] == 0:
+        raise InputValidationError("losses must be n × len(lambdas).")
+    if not 0 < alpha < bound:
+        raise InputValidationError(f"alpha must be in (0, bound); got {alpha}.")
+    if not np.all(np.isfinite(L)) or L.min() < 0 or L.max() > bound:
+        raise InputValidationError(f"losses must be finite and in [0, {bound}].")
+    if lam.size > 1 and np.any(np.diff(lam) <= 0):
+        raise InputValidationError("lambdas must be strictly increasing.")
+    n = L.shape[0]
+    risk = L.mean(axis=0)
+    adjusted = n / (n + 1) * risk + bound / (n + 1)
+    ok = np.flatnonzero(adjusted <= alpha)
+    if ok.size == 0:
+        raise InputValidationError(
+            "No lambda in the grid controls the risk at this alpha; extend the grid or add calibration examples."
+        )
+    j = int(ok[0])
+    test_risk = None
+    if losses_test is not None:
+        Lt = numeric(losses_test, "losses_test")
+        if Lt.ndim != 2 or Lt.shape[1] != lam.size:
+            raise InputValidationError("losses_test must be n_test × len(lambdas).")
+        test_risk = float(Lt[:, j].mean())
+    return RiskControl(float(lam[j]), float(alpha), float(bound), n, float(risk[j]), test_risk, loss)
+
+
+def conformal_multilabel(
+    y_cal: Any,
+    p_cal: Any,
+    p_test: Any,
+    *,
+    alpha: float = 0.1,
+    y_test: Any = None,
+    level: float = 0.95,
+    grid: int = 1000,
+) -> ConformalSets:
+    """Multi-label prediction sets {labels with probability ≥ 1 − λ} that miss at most a fraction α of each
+    example's true labels on average (false-negative rate controlled by :func:`conformal_risk_control`).
+    ``y_cal`` / ``y_test``: n × L 0/1 indicators; ``p_cal`` / ``p_test``: n × L probabilities. With ``y_test``,
+    ``coverage`` is the fraction of true test labels inside their sets."""
+    Yc = numeric(y_cal, "y_cal")
+    Pc, Pt = numeric(p_cal, "p_cal"), numeric(p_test, "p_test")
+    if Yc.ndim != 2 or Pc.shape != Yc.shape or Pt.ndim != 2 or Pt.shape[1] != Yc.shape[1]:
+        raise InputValidationError("y_cal and p_cal must be n × L, and p_test n_test × L.")
+    if not np.all(np.isin(Yc, (0, 1))):
+        raise InputValidationError("y_cal must hold 0/1 label indicators.")
+    for name, P in (("p_cal", Pc), ("p_test", Pt)):
+        if not np.all(np.isfinite(P)) or P.min() < 0 or P.max() > 1:
+            raise InputValidationError(f"{name} must hold probabilities in [0, 1].")
+    keep = Yc.sum(axis=1) > 0  # the false-negative rate is undefined without true labels
+    if not np.any(keep):
+        raise InputValidationError("No calibration example has a true label.")
+    Yk, Pk = Yc[keep].astype(bool), Pc[keep]
+    lambdas = np.linspace(0.0, 1.0, int(grid) + 1)
+    # λ ↦ FNR(λ) per example: the share of true labels whose probability is below 1 − λ
+    true_p = np.where(Yk, Pk, np.inf)
+    order = np.sort(true_p, axis=1)
+    n_true = Yk.sum(axis=1)
+    missed = np.stack([np.searchsorted(row, 1.0 - lambdas, side="left") for row in order])
+    losses = np.minimum(missed, n_true[:, None]) / n_true[:, None]
+    rc = conformal_risk_control(losses, lambdas, alpha=alpha, loss="false-negative rate")
+    sets = Pt >= 1.0 - rc.lambda_hat
+    coverage = None
+    if y_test is not None:
+        Yt = numeric(y_test, "y_test")
+        if Yt.shape != Pt.shape:
+            raise InputValidationError("y_test must be n_test × L like p_test.")
+        coverage = _coverage_block(sets[Yt.astype(bool)], level)
+    return ConformalSets(
+        sets=sets,
+        classes=tuple(range(Pt.shape[1])),
+        threshold=float(1.0 - rc.lambda_hat),
+        alpha=float(alpha),
+        method="multilabel (false-negative rate risk control)",
+        n_calibration=int(keep.sum()),
+        coverage=coverage,
+    )
+
+
+def adaptive_conformal(
+    y: Any,
+    pred: Any,
+    *,
+    alpha: float = 0.1,
+    gamma: float = 0.005,
+    warmup: int = 50,
+    window: Optional[int] = None,
+    level: float = 0.95,
+) -> ConformalIntervals:
+    """Adaptive conformal inference for a time series (Gibbs & Candès 2021). For each step t after ``warmup``
+    the interval is ``pred[t] ± q``, q being the (1 − α_t) quantile of past absolute residuals (the last
+    ``window`` if given); α_t is updated by α_{t+1} = α_t + γ (α − miss_t), so coverage over time approaches
+    1 − α even when the series drifts. ``y`` and ``pred`` are in time order; the result covers steps
+    ``warmup`` onwards, with ``threshold`` the final α_t."""
+    yv, pv = _vec(y, "y"), _vec(pred, "pred")
+    if yv.size != pv.size:
+        raise InputValidationError(f"y has {yv.size} values for {pv.size} predictions.")
+    if not 0 < alpha < 1 or not gamma > 0:
+        raise InputValidationError("alpha must be in (0, 1) and gamma positive.")
+    warmup = int(warmup)
+    if warmup < 1 or warmup >= yv.size:
+        raise InputValidationError(f"warmup must be between 1 and {yv.size - 1}; got {warmup}.")
+    if window is not None and int(window) < 1:
+        raise InputValidationError("window must be at least 1.")
+    resid = np.abs(yv - pv)
+    a_t = float(alpha)
+    m = yv.size - warmup
+    lower, upper, hit = np.empty(m), np.empty(m), np.empty(m, dtype=bool)
+    for i, t in enumerate(range(warmup, yv.size)):
+        past = resid[max(0, t - int(window)) if window else 0 : t]
+        if a_t >= 1:
+            q = 0.0
+        else:  # the ⌈(n + 1)(1 − α_t)⌉-th smallest past residual; infinite when α_t ≤ 0 or history is short
+            k = math.ceil((past.size + 1) * (1 - a_t)) if a_t > 0 else past.size + 1
+            q = float(np.partition(past, k - 1)[k - 1]) if k <= past.size else math.inf
+        lower[i], upper[i] = pv[t] - q, pv[t] + q
+        hit[i] = lower[i] <= yv[t] <= upper[i]
+        a_t += gamma * (alpha - (0.0 if hit[i] else 1.0))
+    return ConformalIntervals(
+        lower=lower,
+        upper=upper,
+        threshold=a_t,
+        alpha=float(alpha),
+        method="adaptive (ACI)",
+        n_calibration=warmup,
+        coverage=_coverage_block(hit, level),
     )

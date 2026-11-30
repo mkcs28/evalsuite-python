@@ -6,6 +6,9 @@
   2010), and its mean over time.
 * :func:`brier_score_survival` / :func:`integrated_brier_score` — Graf et al. (1999) IPCW Brier score at each
   time point and integrated over a time range.
+* :func:`survival_calibration` — calibration of predicted survival at one time point: observed (Kaplan–Meier)
+  against predicted survival by risk group, the observed / expected ratio and a calibration error.
+* The three metrics above take ``n_resamples=`` for subject-level bootstrap intervals.
 * :func:`kaplan_meier` — the Kaplan–Meier estimate (and of the censoring distribution, ``reverse=True``).
 
 Conventions follow scikit-survival, and the results agree with it (tests in ``tests/test_survival.py``):
@@ -33,6 +36,8 @@ __all__ = [
     "concordance_index",
     "integrated_brier_score",
     "kaplan_meier",
+    "SurvivalCalibration",
+    "survival_calibration",
     "time_dependent_auc",
 ]
 
@@ -300,11 +305,30 @@ def time_dependent_auc(
     train_time: Any = None,
     train_event: Any = None,
     tied_tol: float = 1e-8,
+    n_resamples: int = 0,
+    level: float = 0.95,
+    random_state: Optional[int] = 0,
 ) -> MetricResult:
     """Cumulative/dynamic AUC at each of ``times``: how well the risk scores separate subjects with an event by
     time t (cases, IPCW-weighted) from those still event-free after t (controls). ``risk`` is one score per subject
     or one column per time point. ``value`` is the mean AUC weighted by the Kaplan–Meier drop over the times;
-    ``params["auc"]`` the per-time values."""
+    ``params["auc"]`` the per-time values. ``n_resamples`` > 0 adds subject-level bootstrap intervals
+    (``params["ci_low"]`` / ``["ci_high"]`` for the mean, ``["auc_ci_low"]`` / ``["auc_ci_high"]`` per time)."""
+    if n_resamples:
+        return _with_bootstrap(
+            time_dependent_auc,
+            "auc",
+            time,
+            event,
+            risk,
+            times,
+            n_resamples=n_resamples,
+            level=level,
+            random_state=random_state,
+            train_time=train_time,
+            train_event=train_event,
+            tied_tol=tied_tol,
+        )
     t, e = _survival_inputs(time, event)
     ts = _times(t, times)
     est = np.asarray(risk, dtype=float)
@@ -376,10 +400,33 @@ def _estimate(est: Any, n: int, m: int) -> np.ndarray:
 
 
 def brier_score_survival(
-    time: Any, event: Any, estimate: Any, times: Any, *, train_time: Any = None, train_event: Any = None
+    time: Any,
+    event: Any,
+    estimate: Any,
+    times: Any,
+    *,
+    train_time: Any = None,
+    train_event: Any = None,
+    n_resamples: int = 0,
+    level: float = 0.95,
+    random_state: Optional[int] = 0,
 ) -> MetricResult:
     """IPCW Brier score (Graf et al. 1999) of predicted survival probabilities ``estimate[:, k]`` = P(T > times[k])
     at each time point; ``value`` is the mean over times, ``params["brier"]`` the per-time values."""
+    if n_resamples:
+        return _with_bootstrap(
+            brier_score_survival,
+            "brier",
+            time,
+            event,
+            estimate,
+            times,
+            n_resamples=n_resamples,
+            level=level,
+            random_state=random_state,
+            train_time=train_time,
+            train_event=train_event,
+        )
     t, e = _survival_inputs(time, event)
     ts = _times(t, times)
     est = _estimate(estimate, t.size, ts.size)
@@ -393,10 +440,33 @@ def brier_score_survival(
 
 
 def integrated_brier_score(
-    time: Any, event: Any, estimate: Any, times: Any, *, train_time: Any = None, train_event: Any = None
+    time: Any,
+    event: Any,
+    estimate: Any,
+    times: Any,
+    *,
+    train_time: Any = None,
+    train_event: Any = None,
+    n_resamples: int = 0,
+    level: float = 0.95,
+    random_state: Optional[int] = 0,
 ) -> MetricResult:
     """Integrated Brier score: the IPCW Brier score integrated over ``times`` (trapezoidal rule) and divided by
     the time range. Needs at least two time points. Lower is better; 0.25 is the score of predicting 0.5."""
+    if n_resamples:
+        return _with_bootstrap(
+            integrated_brier_score,
+            "brier",
+            time,
+            event,
+            estimate,
+            times,
+            n_resamples=n_resamples,
+            level=level,
+            random_state=random_state,
+            train_time=train_time,
+            train_event=train_event,
+        )
     t, e = _survival_inputs(time, event)
     ts = _times(t, times)
     if ts.size < 2:
@@ -411,4 +481,210 @@ def integrated_brier_score(
         value=value,
         metric="integrated_brier_score",
         params={"times": ts.tolist(), "brier": b.tolist(), "range": [float(ts[0]), float(ts[-1])]},
+    )
+
+
+def _with_bootstrap(
+    fn: Any,
+    key: str,
+    time: Any,
+    event: Any,
+    pred: Any,
+    times: Any,
+    *,
+    n_resamples: int,
+    level: float,
+    random_state: Optional[int],
+    **kwargs: Any,
+) -> MetricResult:
+    """``fn`` on the data plus percentile intervals from resampling subjects (the censoring distribution is
+    re-estimated in every resample unless training data are given). Resamples with no cases or controls at some
+    time are skipped and counted in ``params["n_failed"]``."""
+    if int(n_resamples) < 100:
+        raise InputValidationError(f"n_resamples must be 0 (no intervals) or at least 100; got {n_resamples}.")
+    if not 0 < level < 1:
+        raise InputValidationError(f"level must be strictly between 0 and 1; got {level}.")
+    base = fn(time, event, pred, times, **kwargs)
+    t, e = _survival_inputs(time, event)
+    pr = np.asarray(pred, dtype=float)
+    ts = np.asarray(base.params["times"], dtype=float)
+    rng = np.random.default_rng(random_state)
+    vals, per = [], []
+    failed = 0
+    for _ in range(int(n_resamples)):
+        idx = rng.integers(0, t.size, t.size)
+        try:
+            r = fn(t[idx], e[idx], pr[idx], ts, **kwargs)
+        except InputValidationError:
+            failed += 1
+            continue
+        if math.isfinite(r.value):
+            vals.append(r.value)
+            per.append(r.params[key])
+        else:
+            failed += 1
+    if len(vals) < 0.5 * n_resamples:
+        raise InputValidationError("Too many bootstrap resamples failed; use fewer or earlier time points.")
+    a = (1 - level) / 2
+    arr = np.asarray(per, dtype=float)
+    params = dict(base.params)
+    params.update(
+        {
+            "ci_low": float(np.quantile(vals, a)),
+            "ci_high": float(np.quantile(vals, 1 - a)),
+            f"{key}_ci_low": np.quantile(arr, a, axis=0).tolist(),
+            f"{key}_ci_high": np.quantile(arr, 1 - a, axis=0).tolist(),
+            "level": level,
+            "n_resamples": int(n_resamples),
+            "n_failed": failed,
+            "ci_method": "bootstrap-percentile (subjects resampled)",
+        }
+    )
+    return MetricResult(name=base.name, value=base.value, metric=base.metric, params=params)
+
+
+@dataclass(frozen=True)
+class SurvivalCalibration:
+    """Calibration of predicted survival at ``time``. ``groups``: per risk group the number of subjects, the
+    mean predicted survival, the Kaplan–Meier observed survival with its Greenwood interval. ``oe_ratio``:
+    observed / expected events (1 = calibrated in the large); ``ici``: mean absolute difference between
+    predicted and observed survival across groups, weighted by group size."""
+
+    time: float
+    groups: tuple[dict[str, float], ...]
+    observed: float
+    expected: float
+    oe_ratio: float
+    oe_ci: tuple[float, float]
+    ici: float
+    level: float
+
+    def summary(self) -> str:
+        lines = [
+            f"Survival calibration at t = {self.time:g}: observed survival {self.observed:.3f}, mean predicted "
+            f"{self.expected:.3f}; O/E events {self.oe_ratio:.3f} ({self.oe_ci[0]:.3f}–{self.oe_ci[1]:.3f}); "
+            f"ICI {self.ici:.4f}",
+            "  group      n   predicted   observed (interval)",
+        ]
+        for i, g in enumerate(self.groups, 1):
+            lines.append(
+                f"  {i:>5} {g['n']:>6.0f}   {g['predicted']:.3f}       {g['observed']:.3f} "
+                f"({g['low']:.3f}–{g['high']:.3f})"
+            )
+        return "\n".join(lines)
+
+    def __repr__(self) -> str:
+        return self.summary()
+
+    def to_dict(self) -> dict[str, Any]:
+        return {
+            "time": self.time,
+            "groups": [dict(g) for g in self.groups],
+            "observed": self.observed,
+            "expected": self.expected,
+            "oe_ratio": self.oe_ratio,
+            "oe_ci": list(self.oe_ci),
+            "ici": self.ici,
+            "level": self.level,
+        }
+
+    def to_json(self, *, indent: Optional[int] = 2) -> str:
+        import json
+
+        return json.dumps(self.to_dict(), indent=indent)
+
+    def to_markdown(self) -> str:
+        head = "| group | n | predicted | observed | low | high |\n|---|---|---|---|---|---|"
+        body = "\n".join(
+            f"| {i} | {g['n']:.0f} | {g['predicted']:.4f} | {g['observed']:.4f} | {g['low']:.4f} | {g['high']:.4f} |"
+            for i, g in enumerate(self.groups, 1)
+        )
+        return (
+            f"Calibration at t = {self.time:g}: O/E {self.oe_ratio:.3f} ({self.oe_ci[0]:.3f}–{self.oe_ci[1]:.3f}), "
+            f"ICI {self.ici:.4f}\n\n{head}\n{body}"
+        )
+
+    def to_html(self) -> str:
+        from .html_report import _markdown_tables
+
+        return _markdown_tables(self.to_markdown())
+
+    def _repr_html_(self) -> str:
+        """Rich display in Jupyter and other notebooks."""
+        return str(self.to_html())
+
+
+def _km_at(t: np.ndarray, e: np.ndarray, at: float) -> tuple[float, float]:
+    """Kaplan–Meier survival at ``at`` and its Greenwood variance."""
+    order = np.argsort(t, kind="mergesort")
+    tt, ee = t[order], e[order]
+    uniq = np.unique(tt[ee & (tt <= at)])
+    s, var_sum = 1.0, 0.0
+    for u in uniq:
+        n_risk = float(np.sum(tt >= u))
+        d = float(np.sum((tt == u) & ee))
+        s *= 1.0 - d / n_risk
+        if n_risk > d:
+            var_sum += d / (n_risk * (n_risk - d))
+    return s, s * s * var_sum
+
+
+def survival_calibration(
+    time: Any, event: Any, survival: Any, at: float, *, n_groups: int = 10, level: float = 0.95
+) -> SurvivalCalibration:
+    """Calibration of predicted survival probabilities ``survival`` = P(T > at) (one per subject): subjects are
+    split into ``n_groups`` equal-size groups by predicted survival, and each group's mean prediction is compared
+    with its Kaplan–Meier survival at ``at`` (Greenwood interval, log–log scale). The observed / expected event
+    ratio uses the overall Kaplan–Meier event probability against the mean predicted event probability, with a
+    Poisson-type interval (Riley et al. 2024)."""
+    t, e = _survival_inputs(time, event)
+    sv = numeric(survival, "survival").ravel()
+    if sv.size != t.size:
+        raise InputValidationError(f"survival has {sv.size} values for {t.size} subjects.")
+    if not np.all((sv >= 0) & (sv <= 1)):
+        raise InputValidationError("survival must hold probabilities in [0, 1].")
+    at = float(at)
+    if not (math.isfinite(at) and at > 0):
+        raise InputValidationError(f"at must be a positive time; got {at}.")
+    if int(n_groups) < 2 or t.size < 2 * int(n_groups):
+        raise InputValidationError("Need n_groups >= 2 and at least two subjects per group.")
+    if not 0 < level < 1:
+        raise InputValidationError(f"level must be strictly between 0 and 1; got {level}.")
+    from scipy import stats as _st
+
+    z = float(_st.norm.ppf(0.5 + level / 2))
+    order = np.argsort(sv, kind="mergesort")
+    groups = []
+    ici_num = 0.0
+    for chunk in np.array_split(order, int(n_groups)):
+        s_obs, var = _km_at(t[chunk], e[chunk], at)
+        if 0 < s_obs < 1 and var > 0:
+            se = math.sqrt(var) / (s_obs * abs(math.log(s_obs)))
+            lo, hi = s_obs ** math.exp(z * se), s_obs ** math.exp(-z * se)
+        else:
+            lo = hi = s_obs
+        pred = float(sv[chunk].mean())
+        groups.append({"n": float(chunk.size), "predicted": pred, "observed": s_obs, "low": lo, "high": hi})
+        ici_num += chunk.size * abs(pred - s_obs)
+    observed, _ = _km_at(t, e, at)
+    expected = float(sv.mean())
+    obs_events, exp_events = 1.0 - observed, 1.0 - expected
+    if exp_events <= 0:
+        raise InputValidationError("Predicted survival is 1 for everyone; no events are expected.")
+    oe = obs_events / exp_events
+    n_events = float(np.sum(e & (t <= at)))
+    if oe > 0 and n_events > 0:
+        half = z / math.sqrt(n_events)
+        oe_ci = (oe * math.exp(-half), oe * math.exp(half))
+    else:
+        oe_ci = (oe, oe)
+    return SurvivalCalibration(
+        time=at,
+        groups=tuple(groups),
+        observed=observed,
+        expected=expected,
+        oe_ratio=oe,
+        oe_ci=oe_ci,
+        ici=ici_num / t.size,
+        level=level,
     )
