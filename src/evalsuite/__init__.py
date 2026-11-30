@@ -42,8 +42,8 @@ if TYPE_CHECKING:  # static analysers and IDEs see the full eager API
         evaluate,
     )
     from .auto_report import (
-        auto_report,
         AutoReport,
+        auto_report,
         detect_columns,
         detect_models,
     )
@@ -138,10 +138,10 @@ if TYPE_CHECKING:  # static analysers and IDEs see the full eager API
         UnsupportedTaskError,
     )
     from .core.registry import (
+        MetricInfo,
         explain,
         list_metrics,
         metric_info,
-        MetricInfo,
     )
     from .core.result import (
         EvaluationResult,
@@ -168,11 +168,6 @@ if TYPE_CHECKING:  # static analysers and IDEs see the full eager API
     from .drift import (
         DriftReport,
         drift_report,
-    )
-    from .testing import (
-        assert_metric,
-        assert_no_regression,
-        MetricAssertionError,
     )
     from .fairness import (
         FairnessReport,
@@ -230,7 +225,10 @@ if TYPE_CHECKING:  # static analysers and IDEs see the full eager API
     from .multilabel import (
         MultilabelReport,
         RankingReport,
+        coverage_error,
+        label_ranking_average_precision,
         multilabel_report,
+        ranking_loss,
         ranking_report,
     )
     from .rag_report import (
@@ -313,6 +311,12 @@ if TYPE_CHECKING:  # static analysers and IDEs see the full eager API
         sample_size_sensitivity_specificity,
         sample_size_two_proportions,
     )
+    from .streaming import (
+        StreamingClassification,
+        StreamingRegression,
+        StreamingResult,
+        stream_evaluate,
+    )
     from .survival import (
         SurvivalCalibration,
         brier_score_survival,
@@ -321,6 +325,11 @@ if TYPE_CHECKING:  # static analysers and IDEs see the full eager API
         kaplan_meier,
         survival_calibration,
         time_dependent_auc,
+    )
+    from .testing import (
+        MetricAssertionError,
+        assert_metric,
+        assert_no_regression,
     )
     from .text import *
     from .vision import (
@@ -477,10 +486,13 @@ _EXPORTS: dict[str, tuple[str, ...]] = {
         "rmsse",
     ),
     ".multilabel": (
-        "MultilabelReport",
-        "RankingReport",
+        "coverage_error",
+        "label_ranking_average_precision",
         "multilabel_report",
+        "MultilabelReport",
+        "ranking_loss",
         "ranking_report",
+        "RankingReport",
     ),
     ".recalibration": (
         "Calibrator",
@@ -573,6 +585,12 @@ _EXPORTS: dict[str, tuple[str, ...]] = {
         "MetricAssertionError",
     ),
     ".html_report": ("make_interactive",),
+    ".streaming": (
+        "stream_evaluate",
+        "StreamingClassification",
+        "StreamingRegression",
+        "StreamingResult",
+    ),
     ".fairness": (
         "FairnessReport",
         "fairness_report",
@@ -930,6 +948,9 @@ __all__ = [
     "SegmentationReport",
     "SliceReport",
     "StatisticalTestError",
+    "StreamingClassification",
+    "StreamingRegression",
+    "StreamingResult",
     "SurvivalCalibration",
     "TestResult",
     "TextReport",
@@ -1022,6 +1043,7 @@ __all__ = [
     "conversation_report",
     "cost_quality_report",
     "coverage_at_risk",
+    "coverage_error",
     "coverage_rate",
     "cramers_v",
     "cross_document_consistency",
@@ -1114,6 +1136,7 @@ __all__ = [
     "label_issues",
     "label_issues_multilabel",
     "label_issues_regression",
+    "label_ranking_average_precision",
     "language_consistency",
     "language_id_accuracy",
     "language_parity",
@@ -1200,6 +1223,7 @@ __all__ = [
     "r2",
     "rae",
     "rag_report",
+    "ranking_loss",
     "ranking_report",
     "recalibrate",
     "recall",
@@ -1258,6 +1282,7 @@ __all__ = [
     "stats",
     "steps_per_task",
     "stereotype_preference",
+    "stream_evaluate",
     "summary_coverage",
     "survival_calibration",
     "syntax_validity_rate",
