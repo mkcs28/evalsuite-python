@@ -100,7 +100,7 @@ def _wilson(k: float, n: float, level: float) -> tuple[Optional[float], Optional
         return None, None
     from .stats.intervals import proportion_ci
 
-    ci = proportion_ci(int(round(k)), int(round(n)), level=level)
+    ci = proportion_ci(round(k), round(n), level=level)
     return float(ci.low), float(ci.high)
 
 
@@ -118,7 +118,6 @@ class StreamingClassification:
         self._brier = 0.0
         self._logloss = 0.0
         self._n_prob = 0
-        self._prob_labels: list[Any] = []
 
     @property
     def n(self) -> int:
@@ -132,12 +131,15 @@ class StreamingClassification:
             pr = np.asarray(y_pred).ravel()
             if pr.shape != y.shape:
                 raise InputValidationError(f"y_pred has {pr.size} values for {y.size} labels.")
-            pairs, counts = np.unique(np.stack([y.astype(str), pr.astype(str)]), axis=1, return_counts=True)
-            lookup = {str(v): v for v in np.concatenate([y, pr]).tolist()}
-            for (a, b), c in zip(pairs.T, counts):
-                key = (lookup[a], lookup[b])
-                self._cm[key] = self._cm.get(key, 0) + int(c)
-            self._labels.update(lookup.values())
+            uy, iy = np.unique(y, return_inverse=True)
+            up, ip = np.unique(pr, return_inverse=True)
+            counts = np.bincount(iy.ravel() * up.size + ip.ravel(), minlength=uy.size * up.size)
+            ly, lp = uy.tolist(), up.tolist()  # Python scalars: 1 and 1.0 are the same label, as in evaluate
+            for code in np.flatnonzero(counts):
+                key = (ly[code // up.size], lp[code % up.size])
+                self._cm[key] = self._cm.get(key, 0) + int(counts[code])
+            self._labels.update(ly)
+            self._labels.update(lp)
         if y_prob is not None:
             p = numeric(y_prob, "y_prob")
             if p.ndim == 2 and p.shape[1] == 2:
@@ -164,15 +166,16 @@ class StreamingClassification:
         return self
 
     def _positive(self, y: np.ndarray) -> np.ndarray:
-        labels = set(np.unique(y).tolist()) | set(self._prob_labels)
-        if self.pos_label is None:
-            if len(labels) > 2:
-                raise InputValidationError("Probabilities need a binary outcome; set pos_label for other cases.")
-            self._prob_labels = sorted(labels, key=str)
-            ref = max(labels) if labels else 1
-        else:
-            ref = self.pos_label
-        return (y == ref).astype(float)
+        """1 for the positive class. Outcomes coded 0 / 1 (or False / True) use 1; other labels need
+        ``pos_label``, because a single chunk cannot tell which class is positive."""
+        if self.pos_label is not None:
+            return np.asarray(y == self.pos_label, dtype=float)
+        labels = set(np.unique(y).tolist())
+        if not labels <= {0, 1}:
+            raise InputValidationError(
+                "With probabilities, outcomes must be coded 0 / 1, or set pos_label= to name the positive class."
+            )
+        return np.asarray(y == 1, dtype=float)
 
     def merge(self, other: StreamingClassification) -> StreamingClassification:
         """Add another accumulator's totals (e.g. from a parallel worker)."""
@@ -257,8 +260,8 @@ class StreamingClassification:
                 rec = tp / npos
                 prev = np.concatenate([[0.0], rec[:-1]])
                 out["average_precision"] = {"value": float(np.sum((rec - prev) * prec)), "low": None, "high": None}
-            out["brier_score"] = {"value": self._brier / n, "low": None, "high": None}
-            out["log_loss"] = {"value": self._logloss / n, "low": None, "high": None}
+            out["brier_score"] = {"value": float(self._brier / n), "low": None, "high": None}
+            out["log_loss"] = {"value": float(self._logloss / n), "low": None, "high": None}
         if not out:
             raise InputValidationError("Nothing to evaluate yet; call update() with some data.")
         return StreamingResult("classification", int(self.n), out, level)
@@ -278,22 +281,25 @@ class StreamingRegression:
             raise InputValidationError(f"y_pred has {p.size} values for {y.size} targets.")
         if not (np.all(np.isfinite(y)) and np.all(np.isfinite(p))):
             raise InputValidationError("y_true and y_pred must be finite.")
-        e = p - y
-        ae, se = np.abs(e), e * e
+        with np.errstate(over="ignore", invalid="ignore"):  # huge values give inf, not warnings
+            e = p - y
+            ae, se = np.abs(e), e * e
+            sq = {"y2": y * y, "p2": p * p, "yp": y * p, "ae2": ae * ae, "se2": se * se}
         s = self._s
-        for key, arr in (
-            ("y", y),
-            ("y2", y * y),
-            ("p", p),
-            ("p2", p * p),
-            ("yp", y * p),
-            ("ae", ae),
-            ("ae2", ae * ae),
-            ("se", se),
-            ("se2", se * se),
-            ("e", e),
-        ):
-            s[key] += float(arr.sum())
+        with np.errstate(over="ignore", invalid="ignore"):
+            for key, arr in (
+                ("y", y),
+                ("y2", sq["y2"]),
+                ("p", p),
+                ("p2", sq["p2"]),
+                ("yp", sq["yp"]),
+                ("ae", ae),
+                ("ae2", sq["ae2"]),
+                ("se", se),
+                ("se2", sq["se2"]),
+                ("e", e),
+            ):
+                s[key] += float(arr.sum())
         self.n += int(y.size)
         return self
 
@@ -304,38 +310,40 @@ class StreamingRegression:
         return self
 
     def result(self, *, level: float = 0.95) -> StreamingResult:
-        n, s = self.n, self._s
+        n = self.n
+        s = {k: np.float64(v) for k, v in self._s.items()}  # overflow gives inf, not an exception
         if n < 2:
             raise InputValidationError("Need at least two observations.")
         z = _z(level)
 
-        def mean_ci(total: float, total2: float) -> dict[str, Optional[float]]:
-            m = total / n
-            var = max(0.0, (total2 - n * m * m) / (n - 1))
-            h = z * math.sqrt(var / n)
+        def mean_ci(total: Any, total2: Any) -> dict[str, Optional[float]]:
+            m = float(total / n)
+            var = float(np.maximum(0.0, (total2 - n * np.float64(m) * m) / (n - 1)))
+            h = z * math.sqrt(var / n) if math.isfinite(var) else math.inf
             return {"value": m, "low": m - h, "high": m + h}
 
-        mse = mean_ci(s["se"], s["se2"])
-        sst = s["y2"] - s["y"] ** 2 / n
-        vy = s["y2"] - s["y"] ** 2 / n
-        vp = s["p2"] - s["p"] ** 2 / n
-        cov = s["yp"] - s["y"] * s["p"] / n
-        out: dict[str, dict[str, Optional[float]]] = {
-            "mae": mean_ci(s["ae"], s["ae2"]),
-            "mse": mse,
-            "rmse": {
-                "value": math.sqrt(mse["value"] or 0.0),
-                "low": math.sqrt(max(0.0, mse["low"] or 0.0)),
-                "high": math.sqrt(max(0.0, mse["high"] or 0.0)),
-            },
-            "r2": {"value": 1 - s["se"] / sst if sst > 0 else None, "low": None, "high": None},
-            "mean_error": mean_ci(s["e"], s["se"]),
-            "pearson_r": {
-                "value": cov / math.sqrt(vy * vp) if vy > 0 and vp > 0 else None,
-                "low": None,
-                "high": None,
-            },
-        }
+        with np.errstate(over="ignore", invalid="ignore", divide="ignore"):
+            mse = mean_ci(s["se"], s["se2"])
+            sst = s["y2"] - s["y"] ** 2 / n
+            vy = s["y2"] - s["y"] ** 2 / n
+            vp = s["p2"] - s["p"] ** 2 / n
+            cov = s["yp"] - s["y"] * s["p"] / n
+            out: dict[str, dict[str, Optional[float]]] = {
+                "mae": mean_ci(s["ae"], s["ae2"]),
+                "mse": mse,
+                "rmse": {
+                    "value": math.sqrt(mse["value"] or 0.0),
+                    "low": math.sqrt(max(0.0, mse["low"] or 0.0)),
+                    "high": math.sqrt(max(0.0, mse["high"] or 0.0)),
+                },
+                "r2": {"value": 1 - s["se"] / sst if sst > 0 else None, "low": None, "high": None},
+                "mean_error": mean_ci(s["e"], s["se"]),
+                "pearson_r": {
+                    "value": cov / math.sqrt(vy * vp) if vy > 0 and vp > 0 else None,
+                    "low": None,
+                    "high": None,
+                },
+            }
         return StreamingResult("regression", n, out, level)
 
 
@@ -372,4 +380,5 @@ def stream_evaluate(
             )
     if acc is None:
         raise InputValidationError("No chunks to evaluate.")
-    return acc.result(level=level)
+    result: StreamingResult = acc.result(level=level)
+    return result

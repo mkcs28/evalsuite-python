@@ -584,7 +584,6 @@ _EXPORTS: dict[str, tuple[str, ...]] = {
         "assert_no_regression",
         "MetricAssertionError",
     ),
-    ".html_report": ("make_interactive",),
     ".streaming": (
         "stream_evaluate",
         "StreamingClassification",
@@ -599,7 +598,10 @@ _EXPORTS: dict[str, tuple[str, ...]] = {
         "Leaderboard",
         "leaderboard",
     ),
-    ".html_report": ("html_report",),
+    ".html_report": (
+        "html_report",
+        "make_interactive",
+    ),
     ".judging": (
         "JudgeReport",
         "RubricReport",

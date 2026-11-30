@@ -213,7 +213,17 @@ def auto_report(
     yp = df[found["pred"]].to_numpy() if found["pred"] else None
     pp = None
     if prob_cols:
-        pp = df[prob_cols[0]].to_numpy(dtype=float) if len(prob_cols) == 1 else df[prob_cols].to_numpy(dtype=float)
+        try:
+            pp = (
+                df[prob_cols[0]].to_numpy(dtype=float)
+                if len(prob_cols) == 1
+                else df[prob_cols].to_numpy(dtype=float)
+            )
+        except (TypeError, ValueError):
+            raise InputValidationError(
+                f"Probability column(s) {', '.join(prob_cols)} contain text that is not a number; "
+                "fix the values or name the columns with prob=."
+            ) from None
     cl = df[found["clusters"]].to_numpy() if found["clusters"] else None
     sections: dict[str, Any] = {}
     intro = (

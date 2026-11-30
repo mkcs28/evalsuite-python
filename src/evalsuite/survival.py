@@ -596,12 +596,13 @@ class SurvivalCalibration:
     def to_markdown(self) -> str:
         head = "| group | n | predicted | observed | low | high |\n|---|---|---|---|---|---|"
         body = "\n".join(
-            f"| {i} | {g['n']:.0f} | {g['predicted']:.4f} | {g['observed']:.4f} | {g['low']:.4f} | {g['high']:.4f} |"
+            f"| {i} | {g['n']:.0f} | {g['predicted']:.4f} | {g['observed']:.4f} | {g['low']:.4f} | "
+            f"{g['high']:.4f} |"
             for i, g in enumerate(self.groups, 1)
         )
         return (
-            f"Calibration at t = {self.time:g}: O/E {self.oe_ratio:.3f} ({self.oe_ci[0]:.3f}–{self.oe_ci[1]:.3f}), "
-            f"ICI {self.ici:.4f}\n\n{head}\n{body}"
+            f"Calibration at t = {self.time:g}: O/E {self.oe_ratio:.3f} "
+            f"({self.oe_ci[0]:.3f}–{self.oe_ci[1]:.3f}), ICI {self.ici:.4f}\n\n{head}\n{body}"
         )
 
     def to_html(self) -> str:

@@ -242,8 +242,8 @@ def keypoint_ap(
         if name == "all":
             values["ar_50"] = _mean_valid(rec[0:1])
             values["ar_75"] = _mean_valid(rec[5:6])
-    order = ["ap", "ap_50", "ap_75", "ap_medium", "ap_large", "ar", "ar_50", "ar_75", "ar_medium", "ar_large"]
-    return KeypointReport({k: values[k] for k in order}, len(t), n_obj)
+    names = ["ap", "ap_50", "ap_75", "ap_medium", "ap_large", "ar", "ar_50", "ar_75", "ar_medium", "ar_large"]
+    return KeypointReport({k: values[k] for k in names}, len(t), n_obj)
 
 
 def _accumulate(

@@ -16,11 +16,12 @@ residuals divided by a per-example scale (e.g. a predicted SD) and ``"cqr"`` (co
 Romano et al. 2019) from lower / upper quantile predictions. ``by=`` gives Mondrian (group-conditional) conformal
 prediction: a threshold per group, so coverage holds within every group (classes, sites, subgroups).
 
-Beyond coverage: :func:`conformal_risk_control` picks a threshold so that the expected value of any bounded loss
-that shrinks as the threshold grows stays at or below α (Angelopoulos et al., ICLR 2024); :func:`conformal_multilabel`
-uses it for multi-label prediction sets that miss at most a fraction α of the true labels on average; and
-:func:`adaptive_conformal` gives intervals for time series, where exchangeability fails, by adapting the miscoverage
-level online so long-run coverage approaches 1 − α (adaptive conformal inference, Gibbs & Candès 2021).
+Beyond coverage: :func:`conformal_risk_control` picks a threshold so that the expected value of any bounded
+loss that shrinks as the threshold grows stays at or below α (Angelopoulos et al., ICLR 2024);
+:func:`conformal_multilabel` uses it for multi-label prediction sets that miss at most a fraction α of the true
+labels on average; and :func:`adaptive_conformal` gives intervals for time series, where exchangeability fails,
+by adapting the miscoverage level online so long-run coverage approaches 1 − α (adaptive conformal inference,
+Gibbs & Candès 2021).
 
 With labelled test data, the result reports empirical coverage with a Wilson interval, the coverage per group and
 per set size, and set sizes / interval widths — the checks reviewers ask for.
@@ -517,7 +518,8 @@ def conformal_regression(
 
 @dataclass(frozen=True)
 class RiskControl:
-    """A threshold chosen by conformal risk control: ``lambda_hat`` keeps the expected loss at or below ``alpha``."""
+    """A threshold chosen by conformal risk control: ``lambda_hat`` keeps the expected loss at or below
+    ``alpha``."""
 
     lambda_hat: float
     alpha: float
@@ -626,6 +628,8 @@ def conformal_multilabel(
     Pc, Pt = numeric(p_cal, "p_cal"), numeric(p_test, "p_test")
     if Yc.ndim != 2 or Pc.shape != Yc.shape or Pt.ndim != 2 or Pt.shape[1] != Yc.shape[1]:
         raise InputValidationError("y_cal and p_cal must be n × L, and p_test n_test × L.")
+    if Yc.size == 0 or Pt.size == 0:
+        raise InputValidationError("Need at least one calibration and one test example with at least one label.")
     if not np.all(np.isin(Yc, (0, 1))):
         raise InputValidationError("y_cal must hold 0/1 label indicators.")
     for name, P in (("p_cal", Pc), ("p_test", Pt)):

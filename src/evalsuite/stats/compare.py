@@ -292,7 +292,8 @@ def compare(
     Pairs are every model against ``baseline`` if given, otherwise all pairs. p-values are adjusted within
     each metric (``correction``: "holm", "bonferroni", "hochberg", "bh", "by"); ``significant`` uses the adjusted
     p-value and ``alpha``. ``correction_scope="all"`` adjusts across every metric and pair together (one family,
-    stricter; use it when any significant difference would be reported). ``metric_kwargs`` passes options per metric, e.g. ``{"f1": {"average": "macro"}}``.
+    stricter; use it when any significant difference would be reported). ``metric_kwargs`` passes options per
+    metric, e.g. ``{"f1": {"average": "macro"}}``.
     ``resampling="native"`` (opt-in) draws the bootstrap indices in the compiled core; see :func:`bootstrap_ci`.
     """
     level = _check_level(level)

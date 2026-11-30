@@ -56,28 +56,34 @@ def per_example_loss(
         labels = np.unique(y)
         if labels.size > 2:
             raise InputValidationError("Probability losses need binary y_true; give y_pred for multi-class.")
-        yb = (y == labels.max()).astype(float) if labels.size == 2 else (y.astype(float) > 0).astype(float)
-        kind = loss or "brier"
-        if kind == "brier":
-            return (p - yb) ** 2
-        if kind == "log_loss":
+        if labels.size == 2:
+            yb = (y == labels[-1]).astype(float)
+        else:
+            try:
+                yb = (y.astype(float) > 0).astype(float)
+            except (TypeError, ValueError):
+                raise InputValidationError("With one outcome value, y_true must be 0 / 1.") from None
+        pkind = loss or "brier"
+        if pkind == "brier":
+            return np.asarray((p - yb) ** 2, dtype=float)
+        if pkind == "log_loss":
             q = np.clip(p, 1e-15, 1 - 1e-15)
-            return -(yb * np.log(q) + (1 - yb) * np.log(1 - q))
-        raise InputValidationError(f"loss {kind!r} does not apply to probabilities; use 'brier' or 'log_loss'.")
+            return np.asarray(-(yb * np.log(q) + (1 - yb) * np.log(1 - q)), dtype=float)
+        raise InputValidationError(f"loss {pkind!r} does not apply to probabilities; use 'brier' or 'log_loss'.")
     if y_pred is None:
         raise InputValidationError("Give y_pred or y_prob.")
     pr = np.asarray(y_pred)
     if pr.shape != y.shape:
         raise InputValidationError(f"y_pred has {pr.size} values for {y.size} labels.")
-    kind = loss
+    kind: Optional[str] = loss
     if kind is None:
         is_num = np.issubdtype(y.dtype, np.floating) or np.issubdtype(pr.dtype, np.floating)
         kind = "absolute" if is_num and np.unique(y).size > 20 else "error"
     if kind == "error":
-        return (pr != y).astype(float)
+        return np.asarray(pr != y, dtype=float)
     if kind in ("absolute", "squared"):
         d = numeric(pr, "y_pred") - numeric(y, "y_true")
-        return np.abs(d) if kind == "absolute" else d * d
+        return np.asarray(np.abs(d) if kind == "absolute" else d * d, dtype=float)
     raise InputValidationError(f"loss {kind!r} needs y_prob.")
 
 
@@ -141,14 +147,15 @@ class SliceReport:
 
     def summary(self, k: int = 10) -> str:
         lines = [
-            f"Slice search ({self.loss}; overall {self.overall:.4g}, n={self.n}): {self.n_examined} slices examined, "
-            f"{len(self.failing)} clearly worse ({self.correction}-adjusted p < {self.alpha:g})"
+            f"Slice search ({self.loss}; overall {self.overall:.4g}, n={self.n}): {self.n_examined} slices "
+            f"examined, {len(self.failing)} clearly worse ({self.correction}-adjusted p < {self.alpha:g})"
         ]
         for r in self.top(k):
             mark = " *" if r["failing"] else ""
             lines.append(
                 f"  {r['slice']:<40} n={r['n']:<6} {r['loss']:.4g} vs {r['rest']:.4g}  "
-                f"diff {r['difference']:+.4g} [{r['ci_low']:+.4g}, {r['ci_high']:+.4g}]  p(adj)={r['p_adjusted']:.3g}{mark}"
+                f"diff {r['difference']:+.4g} [{r['ci_low']:+.4g}, {r['ci_high']:+.4g}]  "
+                f"p(adj)={r['p_adjusted']:.3g}{mark}"
             )
         return "\n".join(lines)
 
@@ -180,7 +187,8 @@ class SliceReport:
         )
         body = "\n".join(
             f"| {r['slice']} | {r['n']} | {r['loss']:.4g} | {r['rest']:.4g} | {r['difference']:+.4g} | "
-            f"[{r['ci_low']:+.4g}, {r['ci_high']:+.4g}] | {r['p_adjusted']:.3g} | {'yes' if r['failing'] else ''} |"
+            f"[{r['ci_low']:+.4g}, {r['ci_high']:+.4g}] | {r['p_adjusted']:.3g} | "
+            f"{'yes' if r['failing'] else ''} |"
             for r in self.top(k)
         )
         return (
@@ -256,7 +264,7 @@ def find_failing_slices(
                     candidates.append((f"{da} & {db}", m))
     total, total2 = float(lv.sum()), float((lv * lv).sum())
     z = float(stats.norm.ppf(0.5 + level / 2))
-    rows = []
+    rows: list[dict[str, Any]] = []
     for desc, m in candidates:
         k = int(m.sum())
         if k < min_size or n - k < 2:

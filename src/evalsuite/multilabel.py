@@ -59,7 +59,6 @@ def _prf(tp: np.ndarray, fp: np.ndarray, fn: np.ndarray) -> tuple[np.ndarray, np
 
 def _per_sample(Y: np.ndarray, P: np.ndarray, S: Optional[np.ndarray]) -> dict[str, np.ndarray]:
     """Per-example quantities whose (weighted) mean is a sample-averaged metric."""
-    n, L = Y.shape
     stp = (Y & P).sum(axis=1).astype(float)
     sfp = (~Y & P).sum(axis=1).astype(float)
     sfn = (Y & ~P).sum(axis=1).astype(float)
@@ -229,7 +228,10 @@ def _matrix(x: Any, what: str, *, binary: bool) -> np.ndarray:
         if not np.all(np.isin(a, (0, 1, True, False))):
             raise InputValidationError(f"{what} must contain only 0 / 1.")
         return a.astype(bool)
-    a = a.astype(np.float64)
+    try:
+        a = a.astype(np.float64)
+    except (TypeError, ValueError):
+        raise InputValidationError(f"{what} must be numeric.") from None
     if not np.all(np.isfinite(a)):
         raise InputValidationError(f"{what} must be finite.")
     return a

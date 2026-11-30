@@ -79,7 +79,8 @@ class PanopticReport:
             "| --- | ---: | ---: | ---: | ---: | ---: | ---: |",
         ]
         rows += [
-            f"| {c} | {v['pq']:.4f} | {v['sq']:.4f} | {v['rq']:.4f} | {v['tp']:.0f} | {v['fp']:.0f} | {v['fn']:.0f} |"
+            f"| {c} | {v['pq']:.4f} | {v['sq']:.4f} | {v['rq']:.4f} | {v['tp']:.0f} | {v['fp']:.0f} | "
+            f"{v['fn']:.0f} |"
             for c, v in self.per_class.items()
         ]
         return "\n".join(rows) + "\n"
