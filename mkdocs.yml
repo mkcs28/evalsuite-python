@@ -27,6 +27,12 @@ extra:
     provider: mike
 nav:
   - Home: index.md
+  - Guides:
+      - Conformal prediction: guides/conformal.md
+      - Data quality and leakage: guides/data-quality.md
+      - Reporting checklists: guides/checklists.md
+      - LLMs and AI systems: guides/llm.md
+      - "Workflow: tests, history and CI": guides/workflow.md
   - Deprecation policy: deprecation.md
   - API reference:
       - Evaluate, compare, intervals: api/core.md
@@ -36,4 +42,5 @@ nav:
       - Comparisons, agreement and Bayesian: api/comparisons.md
       - Data quality, drift and forecasting: api/data.md
       - LLM and AI systems: api/llm.md
+      - Computer vision: api/vision.md
       - Reports, workflow and cache: api/reports.md

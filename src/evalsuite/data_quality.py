@@ -125,6 +125,17 @@ def _minhash(sets: list[set[str]], n_perm: int, seed: int) -> np.ndarray:
     prime = (1 << 61) - 1
     a = rng.integers(1, prime, n_perm, dtype=np.uint64).astype(object)
     b = rng.integers(0, prime, n_perm, dtype=np.uint64).astype(object)
+    from ._native import array_view, core
+
+    if core is not None and hasattr(core, "minhash") and sets:
+        flat = [
+            int.from_bytes(hashlib.blake2b(x.encode(), digest_size=8).digest(), "little") for s in sets for x in s
+        ]
+        offsets = np.cumsum([0] + [len(s) for s in sets]).astype(np.uint64).tolist()
+        harr = np.asarray(flat, dtype=np.uint64)
+        _keep, hv = array_view(harr, np.uint64)
+        raw = core.minhash(hv, offsets, [int(x) for x in a], [int(x) for x in b])
+        return np.asarray(raw, dtype=np.uint64).reshape(len(sets), n_perm)
     sig = np.full((len(sets), n_perm), np.iinfo(np.uint64).max, dtype=np.uint64)
     for i, s in enumerate(sets):
         if not s:
@@ -731,30 +742,55 @@ def dataset_card(
 # ----------------------------------------------------------------------------------------------- one data set
 
 
-def _near_text_within(texts: np.ndarray, threshold: float, k: int) -> list[tuple[int, int, float]]:
-    """(i, j, Jaccard) pairs i < j of texts in one column with similarity ≥ threshold (MinHash LSH candidates,
-    exact Jaccard on the candidates)."""
-    sets = [_shingles(t, k) for t in texts]
-    n_perm, bands = 64, 16
-    rows = n_perm // bands
-    sig = _minhash(sets, n_perm, 0)
-    buckets: dict[tuple[int, bytes], list[int]] = {}
-    for i, st in enumerate(sets):
+def _near_text_within(
+    texts: np.ndarray, threshold: float, k: int, max_pairs: int = 1000
+) -> tuple[int, list[int], list[tuple[int, int, float]]]:
+    """Near-duplicate texts within one column: (number of pairs i < j with Jaccard ≥ threshold, the rows j that
+    have an earlier near-duplicate, up to ``max_pairs`` example pairs). Identical shingle sets are grouped
+    first, so the MinHash search runs over distinct texts only."""
+    groups: dict[frozenset[str], list[int]] = {}
+    for i, t in enumerate(texts):
+        st = frozenset(_shingles(t, k))
         if st:
-            for bnd in range(bands):
-                buckets.setdefault((bnd, sig[i, bnd * rows : (bnd + 1) * rows].tobytes()), []).append(i)
-    pairs: set[tuple[int, int]] = set()
-    for members in buckets.values():
-        if len(members) > 1:
-            for a_i in range(len(members)):
-                for b_i in range(a_i + 1, len(members)):
-                    pairs.add((members[a_i], members[b_i]))
-    out = []
-    for i, j in sorted(pairs):
-        jac = len(sets[i] & sets[j]) / len(sets[i] | sets[j])
-        if jac >= threshold:
-            out.append((i, j, jac))
-    return out
+            groups.setdefault(st, []).append(i)
+    uniq = list(groups)
+    members = [groups[u] for u in uniq]
+    count = sum(len(m) * (len(m) - 1) // 2 for m in members)
+    rows: set[int] = set()
+    examples: list[tuple[int, int, float]] = []
+    for m in members:  # identical texts (Jaccard 1)
+        rows.update(m[1:])
+        for a_i in range(len(m)):
+            for b_i in range(a_i + 1, len(m)):
+                if len(examples) >= max_pairs:
+                    break
+                examples.append((m[a_i], m[b_i], 1.0))
+    sets = [set(u) for u in uniq]
+    n_perm, bands = 64, 16
+    r = n_perm // bands
+    sig = _minhash(sets, n_perm, 0) if sets else np.zeros((0, n_perm), dtype=np.uint64)
+    buckets: dict[tuple[int, bytes], list[int]] = {}
+    for u in range(len(sets)):
+        for bnd in range(bands):
+            buckets.setdefault((bnd, sig[u, bnd * r : (bnd + 1) * r].tobytes()), []).append(u)
+    cand: set[tuple[int, int]] = set()
+    for mem in buckets.values():
+        for a_i in range(len(mem)):
+            for b_i in range(a_i + 1, len(mem)):
+                cand.add((mem[a_i], mem[b_i]))
+    for u, v in sorted(cand):
+        jac = len(sets[u] & sets[v]) / len(sets[u] | sets[v])
+        if jac < threshold:
+            continue
+        mu, mv = members[u], members[v]
+        count += len(mu) * len(mv)
+        lo_u, lo_v = mu[0], mv[0]
+        rows.update(x for x in mu if x > lo_v)
+        rows.update(x for x in mv if x > lo_u)
+        if len(examples) < max_pairs:
+            a, b = min(lo_u, lo_v), max(lo_u, lo_v)
+            examples.append((a, b, jac))
+    return count, sorted(rows), sorted(examples)
 
 
 @dataclass(frozen=True)
@@ -904,14 +940,14 @@ def data_issues(
             }
         )
     for c in texts:
-        hits = _near_text_within(cols[c], text_threshold, shingle)
+        n_pairs, rows_c, examples = _near_text_within(cols[c], text_threshold, shingle)
         findings.append(
             {
                 "kind": "near-duplicate text",
-                "count": len(hits),
+                "count": n_pairs,
                 "detail": f"{c!r}: Jaccard ≥ {text_threshold:g} on {shingle}-word shingles",
-                "rows": sorted({j for _, j, _ in hits}),
-                "pairs": hits[:1000],
+                "rows": rows_c,
+                "pairs": examples,
             }
         )
     # outliers

@@ -27,7 +27,15 @@ import numpy as np
 
 from .core.exceptions import InputValidationError
 
-__all__ = ["MultilabelReport", "multilabel_report", "RankingReport", "ranking_report"]
+__all__ = [
+    "MultilabelReport",
+    "multilabel_report",
+    "RankingReport",
+    "ranking_report",
+    "label_ranking_average_precision",
+    "coverage_error",
+    "ranking_loss",
+]
 
 
 def _ci(draws: np.ndarray, level: float) -> tuple[float, float]:
@@ -65,6 +73,13 @@ def _per_sample(Y: np.ndarray, P: np.ndarray, S: Optional[np.ndarray]) -> dict[s
     }
     if S is None:
         return out
+    out.update(_ranking_parts(Y, S))
+    return out
+
+
+def _ranking_parts(Y: np.ndarray, S: np.ndarray) -> dict[str, np.ndarray]:
+    """Per-example label-ranking average precision, coverage error and ranking loss."""
+    n, L = Y.shape
     nrel = Y.sum(axis=1)
     lrap = np.ones(n)
     cov = np.zeros(n)
@@ -83,8 +98,7 @@ def _per_sample(Y: np.ndarray, P: np.ndarray, S: Optional[np.ndarray]) -> dict[s
         cov[a : a + step] = np.where(nr > 0, (sc >= low[:, None]).sum(axis=1), 0.0)
         wrong = (ge & y[:, :, None] & ~y[:, None, :]).sum(axis=(1, 2))  # relevant l scored ≤ irrelevant m
         rl[a : a + step] = np.where(ok, wrong / np.where(ok, nr * (L - nr), 1), 0.0)
-    out.update(label_ranking_average_precision=lrap, coverage_error=cov, ranking_loss=rl)
-    return out
+    return {"label_ranking_average_precision": lrap, "coverage_error": cov, "ranking_loss": rl}
 
 
 def _all_metrics(Y: np.ndarray, P: np.ndarray, S: Optional[np.ndarray], M: np.ndarray) -> dict[str, np.ndarray]:
@@ -481,3 +495,46 @@ def ranking_report(
         "n_permutations": n_permutations,
     }
     return RankingReport(tuple(rows), per, settings)
+
+
+def _ranking_inputs(
+    y_true: Any, y_score: Any, sample_weight: Any
+) -> tuple[np.ndarray, np.ndarray, Optional[np.ndarray]]:
+    Y = _matrix(y_true, "y_true", binary=True)
+    S = _matrix(y_score, "y_score", binary=False)
+    if S.shape != Y.shape:
+        raise InputValidationError(f"y_score has shape {S.shape} but y_true has {Y.shape}.")
+    if Y.shape[0] == 0:
+        raise InputValidationError("No examples to evaluate.")
+    w = None
+    if sample_weight is not None:
+        w = np.asarray(sample_weight, dtype=np.float64).ravel()
+        if w.shape != (Y.shape[0],) or np.any(w < 0) or not np.all(np.isfinite(w)) or w.sum() <= 0:
+            raise InputValidationError("sample_weight must hold one non-negative weight per example.")
+    return Y, S, w
+
+
+def label_ranking_average_precision(y_true: Any, y_score: Any, *, sample_weight: Any = None) -> float:
+    """Label-ranking average precision (as scikit-learn's ``label_ranking_average_precision_score``): for each
+    relevant label, the share of labels ranked at or above it that are relevant, averaged over relevant labels
+    and examples (1 for examples with no or all labels relevant). Higher is better; 1 is perfect."""
+    Y, S, w = _ranking_inputs(y_true, y_score, sample_weight)
+    return float(np.average(_ranking_parts(Y, S)["label_ranking_average_precision"], weights=w))
+
+
+def coverage_error(y_true: Any, y_score: Any, *, sample_weight: Any = None) -> float:
+    """Coverage error (as scikit-learn's ``coverage_error``): how far down the ranking one must go, on average,
+    to cover every relevant label (ties count against). Lower is better; the best value is the mean number of
+    relevant labels."""
+    Y, S, w = _ranking_inputs(y_true, y_score, sample_weight)
+    nrel = Y.sum(axis=1)
+    low = np.where(Y, S, np.inf).min(axis=1)
+    cov = np.where(nrel > 0, (low[:, None] <= S).sum(axis=1), 0.0)  # as _ranking_parts
+    return float(np.average(cov, weights=w))
+
+
+def ranking_loss(y_true: Any, y_score: Any, *, sample_weight: Any = None) -> float:
+    """Ranking loss (as scikit-learn's ``label_ranking_loss``): the share of (relevant, irrelevant) label pairs
+    ordered wrongly, averaged over examples. Lower is better; 0 is perfect."""
+    Y, S, w = _ranking_inputs(y_true, y_score, sample_weight)
+    return float(np.average(_ranking_parts(Y, S)["ranking_loss"], weights=w))

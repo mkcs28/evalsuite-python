@@ -20,3 +20,8 @@
       show_root_heading: true
       members_order: source
 
+
+::: evalsuite.slices
+    options:
+      show_root_heading: true
+      members_order: source

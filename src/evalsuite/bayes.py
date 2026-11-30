@@ -313,20 +313,32 @@ def bayes_correlated_ttest(
         lo = hi = mean
     else:
         scale = math.sqrt((1.0 / n + rho / (1.0 - rho)) * var)
-        post = stats.t(df=n - 1, loc=mean, scale=scale)
-        # exact probabilities on the "A better" orientation
+        # Student-t posterior; cdf / sf / ppf through scipy.special exactly as scipy.stats.t computes them
+        # (standardise, then stdtr / stdtrit), without building a frozen distribution
+        from scipy.special import stdtr, stdtrit
+
+        dfree = n - 1
+
+        def cdf(x: float) -> float:
+            return float(stdtr(dfree, (x - mean) / scale))
+
+        def sf(x: float) -> float:
+            return float(stdtr(dfree, -((x - mean) / scale)))
+
         lo_r, hi_r = rp
         if sign > 0:
-            pa = float(post.sf(hi_r))
-            pb = float(post.cdf(lo_r))
+            pa = sf(hi_r)
+            pb = cdf(lo_r)
         else:
-            pa = float(post.cdf(-hi_r))
-            pb = float(post.sf(-lo_r))
+            pa = cdf(-hi_r)
+            pb = sf(-lo_r)
         pr = float(1.0 - pa - pb)
         a_ = (1 - level) / 2
-        lo, hi = float(post.ppf(a_)), float(post.ppf(1 - a_))
+        lo = float(stdtrit(dfree, a_) * scale + mean)
+        hi = float(stdtrit(dfree, 1 - a_) * scale + mean)
 
-        def _later(post: Any = post) -> Any:  # only feeds ``samples`` (plots): drawn on first access, same draws
+        def _later() -> Any:  # only feeds ``samples`` (plots): drawn on first access, same draws as before
+            post = stats.t(df=dfree, loc=mean, scale=scale)
             return post.rvs(size=n_samples, random_state=np.random.default_rng(random_state))
 
         draws = _later
