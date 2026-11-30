@@ -93,6 +93,9 @@ Changelog = "https://github.com/mkcs28/evalsuite-python/blob/main/CHANGELOG.md"
 [project.scripts]
 evalsuite = "evalsuite.cli.main:main"
 
+[project.entry-points.pytest11]
+evalsuite = "evalsuite.pytest_plugin"
+
 [tool.hatch.version]
 path = "src/evalsuite/version.py"
 

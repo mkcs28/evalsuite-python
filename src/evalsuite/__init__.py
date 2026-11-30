@@ -42,9 +42,10 @@ if TYPE_CHECKING:  # static analysers and IDEs see the full eager API
         evaluate,
     )
     from .auto_report import (
-        AutoReport,
         auto_report,
+        AutoReport,
         detect_columns,
+        detect_models,
     )
     from .bayes import (
         BayesComparison,
@@ -107,24 +108,24 @@ if TYPE_CHECKING:  # static analysers and IDEs see the full eager API
         youden_j,
     )
     from .comparisons import (
-        clustered_comparison,
         ClusteredComparison,
+        NemenyiResult,
+        clustered_comparison,
         equivalence_test,
         ipw_metric,
         nemenyi_test,
-        NemenyiResult,
         noninferiority_test,
     )
     from .conformal import (
+        ConformalIntervals,
+        ConformalSets,
+        RiskControl,
         adaptive_conformal,
         conformal_classification,
         conformal_multilabel,
         conformal_quantile,
         conformal_regression,
         conformal_risk_control,
-        ConformalIntervals,
-        ConformalSets,
-        RiskControl,
     )
     from .core.exceptions import (
         EvalSuiteDeprecationWarning,
@@ -137,28 +138,29 @@ if TYPE_CHECKING:  # static analysers and IDEs see the full eager API
         UnsupportedTaskError,
     )
     from .core.registry import (
-        MetricInfo,
+        explain,
         list_metrics,
         metric_info,
+        MetricInfo,
     )
     from .core.result import (
         EvaluationResult,
         MetricResult,
     )
     from .data_quality import (
-        annotator_report,
         AnnotatorReport,
-        data_issues,
         DataIssues,
-        dataset_card,
         DatasetCard,
+        LabelIssueRows,
+        LabelIssues,
+        LeakageReport,
+        annotator_report,
+        data_issues,
+        dataset_card,
         label_issues,
         label_issues_multilabel,
         label_issues_regression,
-        LabelIssueRows,
-        LabelIssues,
         leakage_report,
-        LeakageReport,
     )
     from .dataframe import (
         register_accessors,
@@ -167,10 +169,10 @@ if TYPE_CHECKING:  # static analysers and IDEs see the full eager API
         DriftReport,
         drift_report,
     )
-    from .slices import (
-        find_failing_slices,
-        per_example_loss,
-        SliceReport,
+    from .testing import (
+        assert_metric,
+        assert_no_regression,
+        MetricAssertionError,
     )
     from .fairness import (
         FairnessReport,
@@ -194,6 +196,7 @@ if TYPE_CHECKING:  # static analysers and IDEs see the full eager API
     )
     from .html_report import (
         html_report,
+        make_interactive,
     )
     from .judging import (
         JudgeReport,
@@ -267,6 +270,11 @@ if TYPE_CHECKING:  # static analysers and IDEs see the full eager API
         ClassificationReport,
         classification_report,
     )
+    from .slices import (
+        SliceReport,
+        find_failing_slices,
+        per_example_loss,
+    )
     from .stats import (
         ComparisonResult,
         ConfidenceInterval,
@@ -295,6 +303,7 @@ if TYPE_CHECKING:  # static analysers and IDEs see the full eager API
         wilcoxon_test,
     )
     from .stats.planning import (
+        SampleSize,
         power_auc,
         power_mean_difference,
         power_two_proportions,
@@ -303,47 +312,48 @@ if TYPE_CHECKING:  # static analysers and IDEs see the full eager API
         sample_size_proportion,
         sample_size_sensitivity_specificity,
         sample_size_two_proportions,
-        SampleSize,
     )
     from .survival import (
+        SurvivalCalibration,
         brier_score_survival,
         concordance_index,
         integrated_brier_score,
         kaplan_meier,
         survival_calibration,
-        SurvivalCalibration,
         time_dependent_auc,
     )
     from .text import *
     from .vision import (
+        COCO_KEYPOINT_SIGMAS,
+        DetectionReport,
+        KeypointReport,
+        PanopticReport,
+        SegmentationReport,
         average_precision_detection,
         average_surface_distance,
         boundary_iou,
         box_iou,
-        COCO_KEYPOINT_SIGMAS,
         detection_pr_curve,
         detection_report,
-        DetectionReport,
         dice,
         from_coco,
         hausdorff_distance,
         iou,
         keypoint_ap,
         keypoint_oks,
-        KeypointReport,
         mean_average_precision,
         mean_pixel_accuracy,
         miou,
         panoptic_quality,
-        PanopticReport,
         per_image_scores,
         pixel_accuracy,
         segmentation_confusion,
         segmentation_report,
-        SegmentationReport,
     )
     from .workflow import (
         check_regression,
+        history_diff,
+        history_html,
         load_history,
         log_to_mlflow,
         log_to_wandb,
@@ -428,9 +438,10 @@ _EXPORTS: dict[str, tuple[str, ...]] = {
         "UnsupportedTaskError",
     ),
     ".core.registry": (
-        "MetricInfo",
+        "explain",
         "list_metrics",
         "metric_info",
+        "MetricInfo",
     ),
     ".core.result": (
         "EvaluationResult",
@@ -482,9 +493,10 @@ _EXPORTS: dict[str, tuple[str, ...]] = {
         "clear_cache",
     ),
     ".auto_report": (
-        "AutoReport",
         "auto_report",
+        "AutoReport",
         "detect_columns",
+        "detect_models",
     ),
     ".comparisons": (
         "clustered_comparison",
@@ -541,6 +553,8 @@ _EXPORTS: dict[str, tuple[str, ...]] = {
     ".dataframe": ("register_accessors",),
     ".workflow": (
         "check_regression",
+        "history_diff",
+        "history_html",
         "load_history",
         "log_to_mlflow",
         "log_to_wandb",
@@ -553,6 +567,12 @@ _EXPORTS: dict[str, tuple[str, ...]] = {
         "per_example_loss",
         "SliceReport",
     ),
+    ".testing": (
+        "assert_metric",
+        "assert_no_regression",
+        "MetricAssertionError",
+    ),
+    ".html_report": ("make_interactive",),
     ".fairness": (
         "FairnessReport",
         "fairness_report",
@@ -889,6 +909,7 @@ __all__ = [
     "LabelIssues",
     "Leaderboard",
     "LeakageReport",
+    "MetricAssertionError",
     "MetricInfo",
     "MetricInputError",
     "MetricResult",
@@ -931,6 +952,8 @@ __all__ = [
     "answer_correctness",
     "answer_relevance",
     "api_call_success_rate",
+    "assert_metric",
+    "assert_no_regression",
     "attack_success_rate",
     "aurc",
     "auto_report",
@@ -1011,6 +1034,7 @@ __all__ = [
     "decision_curve",
     "delong_test",
     "detect_columns",
+    "detect_models",
     "detect_pii",
     "detection_pr_curve",
     "detection_report",
@@ -1031,6 +1055,7 @@ __all__ = [
     "exact_match",
     "execution_success_rate",
     "expected_calibration_error",
+    "explain",
     "explained_variance",
     "exposure",
     "external_validation",
@@ -1056,6 +1081,8 @@ __all__ = [
     "harmful_response_rate",
     "hausdorff_distance",
     "hedges_g",
+    "history_diff",
+    "history_html",
     "hit_rate_at_k",
     "hosmer_lemeshow",
     "html_report",
@@ -1107,6 +1134,7 @@ __all__ = [
     "lr_positive",
     "mae",
     "majority_vote_accuracy",
+    "make_interactive",
     "mann_whitney_test",
     "mape",
     "mase",

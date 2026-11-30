@@ -61,6 +61,19 @@ def detect_columns(columns: Sequence[str]) -> dict[str, Any]:
     return found
 
 
+def detect_models(columns: Sequence[str]) -> dict[str, dict[str, str]]:
+    """Model prediction columns for a comparison: ``pred_<model>`` / ``<model>_pred`` (labels or values) and
+    ``prob_<model>`` / ``<model>_prob`` (probabilities). Returns ``{"pred": {model: column}, "prob": {...}}``."""
+    out: dict[str, dict[str, str]] = {"pred": {}, "prob": {}}
+    for c in (str(x) for x in columns):
+        for role, words in (("pred", "pred|prediction|yhat"), ("prob", "prob|proba|risk|score")):
+            m = re.fullmatch(rf"(?i)(?:{words})[_:\-](.+)", c) or re.fullmatch(rf"(?i)(.+?)[_:\-](?:{words})", c)
+            if m and m.group(1).lower() not in ("y", "true", "label", "class"):
+                out[role][m.group(1)] = c
+                break
+    return out
+
+
 @dataclass(frozen=True)
 class AutoReport:
     """The detected set-up, the results that went into the report, and the report's HTML."""
@@ -153,9 +166,12 @@ def auto_report(
     path: Optional[str] = None,
     title: Optional[str] = None,
     random_state: Optional[int] = 0,
+    interactive: bool = True,
 ) -> AutoReport:
     """Detect the columns and task (see the module docstring), evaluate, and build one HTML report. With a file
-    path as ``data``, the report is written next to it as ``<name>.report.html`` unless ``path`` is given."""
+    path as ``data``, the report is written next to it as ``<name>.report.html`` unless ``path`` is given.
+    ``interactive`` (default) adds sortable tables, a row filter, a section menu, metric definitions on hover and
+    a light / dark switch (one self-contained file); ``False`` gives the plain static page."""
     import evalsuite as es
 
     df = _load(data)
@@ -243,6 +259,10 @@ def auto_report(
         intro=intro,
         metadata={"Outcome": t, "Task": task},
     )
+    if interactive:
+        from .html_report import make_interactive
+
+        page = make_interactive(page)
     out = path
     if out is None and isinstance(data, (str, os.PathLike)):
         out = os.path.splitext(str(data))[0] + ".report.html"
