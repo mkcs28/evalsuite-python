@@ -20,7 +20,7 @@ evalsuite-core = { path = "../evalsuite-core", version = "2.0.0" }
 libm = "0.2"
 rayon = "1.12"
 regex = "1"
-fancy-regex = "0.14"
+fancy-regex = "0.20"
 roxmltree = "0.21"
 serde_json = { version = "1", features = ["preserve_order", "float_roundtrip"] }
 rustpython-parser = { version = "0.4", optional = true }
