@@ -3,6 +3,7 @@
 [![CI](https://github.com/mkcs28/evalsuite-python/actions/workflows/ci.yml/badge.svg)](https://github.com/mkcs28/evalsuite-python/actions/workflows/ci.yml)
 [![PyPI](https://img.shields.io/pypi/v/evalsuite-python)](https://pypi.org/project/evalsuite-python/)
 [![Python](https://img.shields.io/pypi/pyversions/evalsuite-python)](https://pypi.org/project/evalsuite-python/)
+[![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/mkcs28/evalsuite-python/badge)](https://scorecard.dev/viewer/?uri=github.com/mkcs28/evalsuite-python)
 [![License: MIT OR Apache-2.0](https://img.shields.io/badge/License-MIT%20OR%20Apache--2.0-blue.svg)](#license)
 
 **Unified, reproducible evaluation for machine learning, LLM and research.**
@@ -13,11 +14,17 @@ evaluation into one consistent, validated, documented framework.
 > **On an older version? Upgrade once:** `pip install -U evalsuite-python`. From 1.1.2 on, EvalSuite tells you
 > when a newer release is out (`evalsuite upgrade`).
 
-> **Status: stable (2.0.0).** [Example notebooks](notebooks/README.md) (Colab) ·
+> **Status: stable (2.1.0).** [Example notebooks](notebooks/README.md) (Colab) ·
 > [in-browser tools](https://evalsuite-nine.vercel.app/tools) · [changelog](CHANGELOG.md)
 
 **What's new**
 
+- **2.1** — interactive HTML reports; `es.explain`; a pytest plugin (`assert_metric`) and evaluation history with
+  regression checks in the CLI and the GitHub Action; streaming evaluation for data larger than memory; subgroup
+  failure search; conformal risk control, multi-label and time-series conformal; GEE / mixed-model comparison
+  for clustered data; decision-curve and survival intervals, survival calibration; TRIPOD-LLM and DECIDE-AI
+  checklists; `data_issues`, multi-label and regression label issues, annotator reports; panoptic quality and
+  keypoint AP; Gemini, Mistral and local OpenAI-compatible models in `run_model`.
 - **2.0** — conformal prediction (LAC / APS / RAPS sets, absolute / normalized / CQR intervals, per-group
   coverage); `evalsuite report data.csv` works out the task and writes a full HTML report; leakage checks
   (exact and near duplicates, shared IDs, text near-duplicates, target leakage), label-issue finding
@@ -536,7 +543,7 @@ scripts, no external requests).
 ## Evaluation in pull requests
 
 ```yaml
-- uses: mkcs28/evalsuite-python@v2.0.0
+- uses: mkcs28/evalsuite-python@v2.1.0
   with:
     predictions: predictions.csv
     y-true: label
@@ -657,11 +664,10 @@ metric calls. At 1,000,000 samples (pixels for segmentation; 1,000 images for de
 | text: ROUGE-1, ROUGE-2, ROUGE-L (10000 sentences) | rouge-score | 219.5 | 889.0 | **4.05×** |
 | text: corpus BLEU and chrF (10000 sentences) | sacreBLEU | 266.7 | 2399.8 | **9.00×** |
 
-**Every metric is benchmarked too** (`evalsuite benchmark --suite metrics`, re-run on 2.0.0, now including the
-1.3 and 2.0 functions): all 238 registered metrics and statistics functions at 10,000 and 100,000 samples. 90 are
-compared with a reference library (now also pingouin, cleanlab, scikit-posthocs, baycomp and properscoring), 120
-with an independent textbook formula and 28 are timed alone; **all 210 comparisons agree**, and against the
-libraries the geometric-mean speed-up is **5.88×** (169 of 180 measurements faster). Per-metric table in BENCHMARKS.md.
+**Every metric is benchmarked too** (`evalsuite benchmark --suite metrics`, re-run on 2.1.0): all 240 registered
+metrics and statistics functions at 10,000 and 100,000 samples. 92 are compared with a reference library, 120 with
+an independent textbook formula and 28 are timed alone; **all 212 comparisons agree**, and against the libraries
+the geometric-mean speed-up is **6.78×** (177 of 184 measurements faster). Per-metric table in BENCHMARKS.md.
 
 **Nearly every workload is faster than its reference.** The text metrics (BLEU, chrF, TER, ROUGE, METEOR, CIDEr,
 CodeBLEU's n-gram terms, distinct-n), the whole COCO evaluation (IoU, score sort, matching, accumulation),

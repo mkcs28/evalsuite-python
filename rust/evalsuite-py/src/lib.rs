@@ -409,10 +409,14 @@ fn minhash(
 ) -> PyResult<Vec<u64>> {
     let hs: &[u64] = view(hashes.0, hashes.1)?;
     if a.len() != b.len() || offsets.is_empty() {
-        return Err(PyValueError::new_err("a and b must match and offsets must not be empty"));
+        return Err(PyValueError::new_err(
+            "a and b must match and offsets must not be empty",
+        ));
     }
     if *offsets.last().unwrap() as usize != hs.len() || offsets.windows(2).any(|w| w[0] > w[1]) {
-        return Err(PyValueError::new_err("offsets must be non-decreasing and end at the number of hashes"));
+        return Err(PyValueError::new_err(
+            "offsets must be non-decreasing and end at the number of hashes",
+        ));
     }
     const P: u128 = (1u128 << 61) - 1;
     let n = offsets.len() - 1;

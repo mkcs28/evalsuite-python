@@ -152,6 +152,15 @@ jobs:
         run: |
           python -m venv /tmp/sbom && /tmp/sbom/bin/pip install -q dist/evalsuite_python-*-cp39-abi3-manylinux*x86_64.whl cyclonedx-bom
           /tmp/sbom/bin/cyclonedx-py environment /tmp/sbom/bin/python --output-format JSON -o "dist/evalsuite_python-${{ needs.build.outputs.version }}.cdx.json"
+      - name: Per-metric benchmark of this release (attached as JSON; never blocks the release)
+        continue-on-error: true
+        timeout-minutes: 60
+        env:
+          EVALSUITE_NO_UPDATE_CHECK: "1"
+        run: |
+          python -m venv /tmp/bench && /tmp/bench/bin/pip install -q dist/evalsuite_python-*-cp39-abi3-manylinux*x86_64.whl scikit-learn scipy pandas
+          /tmp/bench/bin/evalsuite benchmark --suite metrics --sizes 10000 --format json \
+            --output "dist/evalsuite_python-${{ needs.build.outputs.version }}.benchmark-metrics.json"
       - name: Create the GitHub release, or attach the files if it already exists
         env:
           GH_TOKEN: ${{ github.token }}
