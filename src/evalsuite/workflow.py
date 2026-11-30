@@ -19,7 +19,7 @@ import datetime as _dt
 import json
 import math
 import os
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from typing import Any, Optional
 
 from .core.exceptions import InputValidationError, OptionalDependencyError
@@ -250,7 +250,7 @@ def _sparkline_svg(xs: list[float], lows: list[Optional[float]], highs: list[Opt
     return f'<svg viewBox="0 0 {w} {h}" width="{w}" height="{h}">{band}<polyline points="{line}"/>{dots}</svg>'
 
 
-def history_html(entries: list[Mapping[str, Any]], *, title: str = "Evaluation history") -> str:
+def history_html(entries: Sequence[Mapping[str, Any]], *, title: str = "Evaluation history") -> str:
     """A self-contained HTML page with one trend line (and interval band) per metric and model, and a table
     of every recorded evaluation."""
     import html as _h

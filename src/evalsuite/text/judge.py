@@ -245,17 +245,17 @@ def bradley_terry(
                 failed += 1
         if len(draws) < 0.5 * n_resamples:
             raise InputValidationError("Too many bootstrap resamples have no Bradley–Terry MLE; add comparisons.")
-        d = np.asarray(draws)
+        dr: np.ndarray = np.asarray(draws, dtype=float)
         if scale == "elo":
-            d = 1000 + 400 * d / math.log(10)
-        a = (1 - level) / 2
-        ranks = 1 + np.argsort(np.argsort(-d, axis=1, kind="stable"), axis=1, kind="stable")
+            dr = 1000 + 400 * dr / math.log(10)
+        tail = (1 - level) / 2
+        ranks = 1 + np.argsort(np.argsort(-dr, axis=1, kind="stable"), axis=1, kind="stable")
         params.update(
             {
-                "ci_low": np.quantile(d, a, axis=0).tolist(),
-                "ci_high": np.quantile(d, 1 - a, axis=0).tolist(),
-                "rank_low": np.quantile(ranks, a, axis=0, method="lower").astype(int).tolist(),
-                "rank_high": np.quantile(ranks, 1 - a, axis=0, method="higher").astype(int).tolist(),
+                "ci_low": np.quantile(dr, tail, axis=0).tolist(),
+                "ci_high": np.quantile(dr, 1 - tail, axis=0).tolist(),
+                "rank_low": np.quantile(ranks, tail, axis=0, method="lower").astype(int).tolist(),
+                "rank_high": np.quantile(ranks, 1 - tail, axis=0, method="higher").astype(int).tolist(),
                 "level": level,
                 "n_resamples": int(n_resamples),
                 "n_failed": failed,

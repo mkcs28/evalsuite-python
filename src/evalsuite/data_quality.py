@@ -575,6 +575,8 @@ def label_issues_multilabel(y: Any, pred_probs: Any, *, labels: Optional[Sequenc
     P = numeric(pred_probs, "pred_probs")
     if Y.ndim != 2 or P.shape != Y.shape:
         raise InputValidationError("y and pred_probs must both be n × L.")
+    if Y.size == 0:
+        raise InputValidationError("No examples to check.")
     if not np.all(np.isin(Y, (0, 1))):
         raise InputValidationError("y must hold 0/1 label indicators.")
     if not np.all(np.isfinite(P)) or P.min() < 0 or P.max() > 1:
@@ -1026,7 +1028,8 @@ def data_issues(
             {
                 "kind": "repeated identifiers",
                 "count": sum(len(g) for g in rep),
-                "detail": f"{len(rep)} {id_column!r} values occur more than once (split by {id_column!r} to avoid leakage)",
+                "detail": f"{len(rep)} {id_column!r} values occur more than once "
+                f"(split by {id_column!r} to avoid leakage)",
                 "rows": sorted(i for g in rep for i in g),
                 "groups": rep[:1000],
             }

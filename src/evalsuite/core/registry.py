@@ -147,9 +147,10 @@ def explain(metric: str) -> str:
             import difflib
 
             shorts = sorted({k.split(".")[-1] for k in _REGISTRY})
-            close = difflib.get_close_matches(low, shorts, n=5, cutoff=0.6) or [
-                x for x in shorts if len(x) > 1 and low.startswith(x)
-            ][:5]
+            close = (
+                difflib.get_close_matches(low, shorts, n=5, cutoff=0.6)
+                or [x for x in shorts if len(x) > 1 and low.startswith(x)][:5]
+            )
             hint = f" Did you mean: {', '.join(close)}?" if close else " Use evalsuite.list_metrics() to see all."
             raise KeyError(f"Unknown metric '{metric}'.{hint}")
         info = _REGISTRY[hits[0]]

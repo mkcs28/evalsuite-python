@@ -121,7 +121,7 @@ def _call_anthropic(model: str, prompt: str, system: Optional[str], params: Mapp
 
 def _call_gemini(model: str, prompt: str, system: Optional[str], params: Mapping[str, Any]) -> dict[str, Any]:
     try:
-        from google import genai  # type: ignore[import-not-found, attr-defined, unused-ignore]
+        from google import genai  # type: ignore[import-not-found, import-untyped, attr-defined, unused-ignore]
     except ImportError as exc:
         raise OptionalDependencyError("google-genai", "gemini", "run_model") from exc
     client = genai.Client()  # reads GEMINI_API_KEY / GOOGLE_API_KEY from the environment
@@ -176,7 +176,7 @@ def _backoff(attempt: int, exc: BaseException) -> float:
     if after is not None:
         return after
     base = 2.0 if _rate_limited(exc) else 0.5
-    return min(60.0, base * 2**attempt) * (0.5 + random.random() / 2)  # noqa: S311 - jitter, not security
+    return float(min(60.0, base * 2**attempt) * (0.5 + random.random() / 2))  # noqa: S311 - jitter only
 
 
 def run_model(
