@@ -3,7 +3,7 @@
 >>> import evalsuite as es
 >>> y_true = [{"keypoints": [[[x, y, v], ...]], "area": [a]}, ...]       # per image: G × K × 3, v > 0 visible
 >>> y_pred = [{"keypoints": [[[x, y], ...]], "scores": [s]}, ...]        # per image: D × K × 2 (or × 3)
->>> es.keypoint_oks(y_true[0]["keypoints"], y_pred[0]["keypoints"], area=y_true[0]["area"])   # D × G matrix
+>>> es.keypoint_oks(true_keypoints, predicted_keypoints, area=areas)   # one image: a D × G matrix
 >>> es.keypoint_ap(y_true, y_pred)       # AP@[.50:.95], AP50, AP75, AP medium / large, AR — pycocotools numbers
 
 OKS (Ronchi & Perona 2017; COCO): OKS = Σᵢ exp(−dᵢ² / (2 s² kᵢ²)) δ(vᵢ > 0) / Σᵢ δ(vᵢ > 0), with dᵢ the distance
