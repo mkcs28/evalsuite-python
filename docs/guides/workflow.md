@@ -5,9 +5,10 @@
 ```python
 import evalsuite as es
 
-def test_model_quality(assert_metric):          # fixture provided by EvalSuite's pytest plugin
+
+def test_model_quality(assert_metric):  # fixture provided by EvalSuite's pytest plugin
     result = es.evaluate(y, pred, y_prob=prob)
-    assert_metric(result, "roc_auc", ">=", 0.80, using="ci_low")   # the whole interval clears the bar
+    assert_metric(result, "roc_auc", ">=", 0.80, using="ci_low")  # the whole interval clears the bar
 ```
 
 ## Evaluation history

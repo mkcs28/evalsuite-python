@@ -9,8 +9,8 @@ import evalsuite as es
 
 # classification: sets of labels
 sets = es.conformal_classification(y_cal, p_cal, p_test, alpha=0.1, method="aps", y_test=y_test)
-print(sets.summary())          # coverage, mean set size, singleton and empty rates
-sets.labels(0)                 # the labels in the first test case's set
+print(sets.summary())  # coverage, mean set size, singleton and empty rates
+sets.labels(0)  # the labels in the first test case's set
 
 # regression: intervals (absolute, normalized or CQR)
 iv = es.conformal_regression(y_cal, pred_cal, pred_test, alpha=0.1, y_test=y_test)

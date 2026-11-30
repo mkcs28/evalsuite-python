@@ -6,11 +6,11 @@ still need your own text.
 ```python
 import evalsuite as es
 
-card = es.report_card(y, risk, standard="tripod-ai")    # prediction models
-card = es.report_card(y, risk, standard="stard")        # diagnostic accuracy, with the 2×2 table
-card = es.report_card(y, risk, standard="consort-ai")   # trials of AI interventions
-card = es.report_card(y, risk, standard="tripod-llm")   # studies of large language models
-card = es.report_card(y, risk, standard="decide-ai")    # early clinical evaluation
+card = es.report_card(y, risk, standard="tripod-ai")  # prediction models
+card = es.report_card(y, risk, standard="stard")  # diagnostic accuracy, with the 2×2 table
+card = es.report_card(y, risk, standard="consort-ai")  # trials of AI interventions
+card = es.report_card(y, risk, standard="tripod-llm")  # studies of large language models
+card = es.report_card(y, risk, standard="decide-ai")  # early clinical evaluation
 card.save("results.html")
 ```
 
