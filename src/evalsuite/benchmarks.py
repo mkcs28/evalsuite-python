@@ -646,6 +646,7 @@ _GROUPS = (
             "multilabel.",
             "method_agreement.",
             "recalibration.",
+            "streaming.",
             "bayes.",
             "conformal.",
             "comparisons.",

@@ -6,6 +6,51 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [2.1.0] - 2026-11-30
+
+Existing results are unchanged; everything below is new API, opt-in options or speed-ups with identical results,
+apart from the fixes listed.
+
+### Added
+- **Statistics**: `sample_size_sensitivity_specificity` (Buderer 1996); `clustered_comparison` (GEE or linear mixed
+  model for repeated measures per patient, site or reader; `pip install evalsuite-python[stats]`);
+  `compare(..., correction_scope="all")` to adjust p-values across every metric at once.
+- **Conformal**: `conformal_risk_control`, `conformal_multilabel` (false-negative-rate control) and
+  `adaptive_conformal` (adaptive conformal inference for time series).
+- **Clinical**: `decision_curve(..., n_resamples=)` bootstrap intervals and paired two-model differences;
+  `n_resamples=` intervals for `time_dependent_auc`, `brier_score_survival` and `integrated_brier_score`;
+  `survival_calibration` (observed vs predicted survival at a time, O/E ratio, ICI); `find_failing_slices`
+  (subgroup failure search with FDR-adjusted tests); TRIPOD-LLM and DECIDE-AI checklists in `report_card`.
+- **LLM**: `bradley_terry(..., n_resamples=)` rating and rank intervals; `run_model` with Gemini, Mistral and any
+  OpenAI-compatible server (Ollama, vLLM, `base_url=`), rate-limit back-off honouring `Retry-After`, no retries on
+  errors that cannot succeed, and atomic cache writes with automatic repair of damaged entries.
+- **Data quality**: `data_issues` (duplicates, near duplicates, conflicting labels, outliers, constant / sparse /
+  mixed-type columns, repeated IDs); `label_issues_multilabel` (matches cleanlab) and `label_issues_regression`;
+  `annotator_report` (per-annotator agreement and kappa, Krippendorff's alpha, flagged annotators).
+- **Vision**: `panoptic_quality` (PQ / SQ / RQ, matches panopticapi) and `keypoint_oks` / `keypoint_ap` (matches
+  pycocotools' keypoint evaluation).
+- **Ease of use**: interactive HTML reports (sortable tables, row filter, section menu, metric definitions on hover,
+  light / dark switch; `auto_report(..., interactive=False)` for the static page); `es.explain("mcc")`;
+  `evalsuite report --dry-run`, `--target / --pred / --prob`; `evalsuite compare file.csv` finds `pred_<model>` /
+  `prob_<model>` columns; `detect_models`.
+- **Workflow**: `assert_metric` / `assert_no_regression` and a pytest plugin with those fixtures;
+  `evalsuite evaluate --record / --check-history`; `evalsuite history diff | html` (trend page with intervals);
+  `history` / `model` / `record` inputs for the GitHub Action; `evalsuite serve --token` (or `$EVALSUITE_TOKEN`)
+  and a request time limit.
+- **Engine**: `StreamingClassification`, `StreamingRegression` and `stream_evaluate` for data larger than memory
+  (results equal `evaluate` on all the data); standalone `label_ranking_average_precision`, `coverage_error` and
+  `ranking_loss` (match scikit-learn; LRAP about 100× faster).
+- Getting-started guides in the documentation (conformal, data quality, checklists, LLMs, workflow) and a computer
+  vision API page.
+
+### Changed
+- Faster, with identical results: the Bayesian correlated t-test (about 10×), MinHash text signatures in the
+  compiled core (about 8×), and near-duplicate text search, which now groups identical texts first (3,000 notes:
+  10 s → 0.05 s).
+
+### Fixed
+- The per-metric benchmark's multi-label rows now time single metrics against single scikit-learn functions.
+
 ## [2.0.0] - 2026-11-28
 
 A major feature release. Existing results are unchanged; every addition is new API.

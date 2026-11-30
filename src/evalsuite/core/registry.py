@@ -116,3 +116,59 @@ def metric_info(metric_id: str) -> MetricInfo:
         close = [k for k in _REGISTRY if metric_id.split(".")[-1] in k]
         hint = f" Did you mean: {', '.join(close)}?" if close else " Use evalsuite.list_metrics() to see all ids."
         raise KeyError(f"Unknown metric '{metric_id}'.{hint}") from None
+
+
+_NEEDS = {
+    "y_true": "the true labels or values",
+    "y_pred": "predicted labels or values",
+    "y_prob": "predicted probabilities",
+    "y_score": "scores",
+    "comparisons": "pairwise outcomes between models",
+    "ratings": "ratings from several raters",
+}
+
+
+def explain(metric: str) -> str:
+    """A plain-language description of a metric: what it measures, its formula and range, which direction is
+    better, what it needs, and where it comes from. ``metric`` is an id (``"classification.mcc"``) or a short
+    name (``"mcc"``, ``"brier"``); ambiguous short names list the candidates."""
+    _load_all()
+    key = str(metric).strip()
+    if key in _REGISTRY:
+        info = _REGISTRY[key]
+    else:
+        low = key.lower().replace(" ", "_").replace("-", "_")
+        hits = [k for k, v in _REGISTRY.items() if k.split(".")[-1] == low or v.name.lower() == key.lower()]
+        if not hits:
+            hits = [k for k in _REGISTRY if low in k.split(".")[-1]]
+        if len(hits) != 1:
+            if hits:
+                raise KeyError(f"'{metric}' matches several metrics: {', '.join(sorted(hits)[:12])}.")
+            import difflib
+
+            shorts = sorted({k.split(".")[-1] for k in _REGISTRY})
+            close = (
+                difflib.get_close_matches(low, shorts, n=5, cutoff=0.6)
+                or [x for x in shorts if len(x) > 1 and low.startswith(x)][:5]
+            )
+            hint = f" Did you mean: {', '.join(close)}?" if close else " Use evalsuite.list_metrics() to see all."
+            raise KeyError(f"Unknown metric '{metric}'.{hint}")
+        info = _REGISTRY[hits[0]]
+    direction = {True: "Higher is better.", False: "Lower is better.", None: "Neither direction is better."}[
+        info.higher_is_better
+    ]
+    needs = ", ".join(_NEEDS.get(r, r.replace("_", " ")) for r in info.input_requirements)
+    lines = [
+        f"{info.name}  (evalsuite.{info.id})",
+        "",
+        info.definition,
+        "",
+        f"Formula: {info.formula}",
+        f"Range:   {info.range}. {direction}",
+        f"Task:    {info.task} ({info.category})",
+    ]
+    if needs:
+        lines.append(f"Needs:   {needs}")
+    if info.references:
+        lines += ["", "References:"] + [f"  - {r}" for r in info.references]
+    return "\n".join(lines)

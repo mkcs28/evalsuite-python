@@ -46,6 +46,20 @@ inputs:
     description: fail the step when a metric is significantly worse than the baseline (Holm-adjusted p < 0.05)
     required: false
     default: "false"
+  history:
+    description: >-
+      evaluation history file in the repository (e.g. .evalsuite/history.jsonl); when set, the result is also
+      checked against the model's latest recorded evaluation and a clear drop counts as a regression
+    required: false
+    default: ""
+  model:
+    description: model name in the history
+    required: false
+    default: model
+  record:
+    description: append this evaluation to the history file (commit it in a later step to keep it)
+    required: false
+    default: "false"
   comment:
     description: post (or update) a comment with the results on the pull request
     required: false
@@ -99,6 +113,9 @@ runs:
         IN_CI: ${{ inputs.ci }}
         IN_FAIL: ${{ inputs.fail-on-regression }}
         IN_TITLE: ${{ inputs.title }}
+        IN_HISTORY: ${{ inputs.history }}
+        IN_MODEL: ${{ inputs.model }}
+        IN_RECORD: ${{ inputs.record }}
       run: |
         args=(evaluate "$IN_FILE" --y-true "$IN_Y_TRUE" --ci "$IN_CI" -f markdown)
         [ -n "$IN_Y_PRED" ] && args+=(--y-pred "$IN_Y_PRED")
@@ -108,6 +125,8 @@ runs:
         [ -n "$IN_CLUSTERS" ] && args+=(--clusters "$IN_CLUSTERS")
         [ -n "$IN_METRICS" ] && args+=(--metrics "$IN_METRICS")
         [ -n "$IN_B_PRED$IN_B_PROB" ] && args+=(--fail-on-regression)
+        [ -n "$IN_HISTORY" ] && args+=(--history "$IN_HISTORY" --check-history "$IN_MODEL")
+        [ -n "$IN_HISTORY" ] && [ "$IN_RECORD" = "true" ] && args+=(--record "$IN_MODEL")
         report="$RUNNER_TEMP/evalsuite-report.md"
         set +e
         evalsuite "${args[@]}" > "$RUNNER_TEMP/table.md" 2> "$RUNNER_TEMP/err.txt"
@@ -121,7 +140,7 @@ runs:
           echo
           cat "$RUNNER_TEMP/table.md"
           echo
-          if [ "$regressed" = true ]; then echo "**⚠ Significant regression against the baseline:** $(cat "$RUNNER_TEMP/err.txt" | sed 's/^Significant regressions against the baseline: //')"; fi
+          if [ "$regressed" = true ]; then echo "**⚠ Regression:** $(grep -E '^(Significant regressions|Regressions against)' "$RUNNER_TEMP/err.txt" | sed 's/^Significant regressions against the baseline: /against the baseline: /; s/^Regressions against the recorded history: /against the recorded history: /' | paste -sd ' ')"; fi
           echo
           echo "<sub>$(evalsuite --version) · intervals: $IN_CI$([ -n "$IN_CLUSTERS" ] && echo ", clustered by $IN_CLUSTERS") · paired tests Holm-adjusted</sub>"
         } > "$report"

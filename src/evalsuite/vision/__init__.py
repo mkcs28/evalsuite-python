@@ -1,4 +1,4 @@
-"""Computer vision evaluation: semantic segmentation and object detection."""
+"""Computer vision evaluation: semantic and panoptic segmentation, object detection and keypoints."""
 
 from .detection import (
     DetectionReport,
@@ -9,6 +9,8 @@ from .detection import (
     from_coco,
     mean_average_precision,
 )
+from .keypoints import COCO_KEYPOINT_SIGMAS, KeypointReport, keypoint_ap, keypoint_oks
+from .panoptic import PanopticReport, panoptic_quality
 from .segmentation import (
     SegmentationReport,
     average_surface_distance,
@@ -25,6 +27,12 @@ from .segmentation import (
 )
 
 __all__ = [
+    "COCO_KEYPOINT_SIGMAS",
+    "KeypointReport",
+    "keypoint_ap",
+    "keypoint_oks",
+    "PanopticReport",
+    "panoptic_quality",
     "SegmentationReport",
     "segmentation_report",
     "DetectionReport",
