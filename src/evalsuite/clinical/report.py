@@ -255,6 +255,10 @@ class DecisionCurve:
     treat_all: NDArray[np.float64]
     prevalence: float
     n: int
+    ci_low: Any = None  # model name -> array (when bootstrap intervals were asked for)
+    ci_high: Any = None
+    level: Optional[float] = None
+    differences: Any = None  # "a - b" -> {"difference", "ci_low", "ci_high"} arrays (paired bootstrap)
 
     def __post_init__(self) -> None:
         for name in ("thresholds", "treat_all"):
@@ -267,6 +271,24 @@ class DecisionCurve:
             arr.setflags(write=False)
             models[k] = arr
         object.__setattr__(self, "net_benefit", MappingProxyType(models))
+        for name in ("ci_low", "ci_high"):
+            if getattr(self, name) is not None:
+                object.__setattr__(
+                    self,
+                    name,
+                    MappingProxyType({k: np.asarray(v, dtype=np.float64) for k, v in getattr(self, name).items()}),
+                )
+        if self.differences is not None:
+            object.__setattr__(
+                self,
+                "differences",
+                MappingProxyType(
+                    {
+                        k: {q: np.asarray(a, dtype=np.float64) for q, a in v.items()}
+                        for k, v in self.differences.items()
+                    }
+                ),
+            )
 
     @property
     def treat_none(self) -> NDArray[np.float64]:
@@ -295,6 +317,13 @@ class DecisionCurve:
         data: dict[str, Any] = {"threshold": self.thresholds}
         for k, v in self.net_benefit.items():
             data[f"net_benefit[{k}]"] = v
+            if self.ci_low is not None:
+                data[f"ci_low[{k}]"] = self.ci_low[k]
+                data[f"ci_high[{k}]"] = self.ci_high[k]
+        for k, v in (self.differences or {}).items():
+            data[f"difference[{k}]"] = v["difference"]
+            data[f"difference_ci_low[{k}]"] = v["ci_low"]
+            data[f"difference_ci_high[{k}]"] = v["ci_high"]
         data["treat_all"] = self.treat_all
         data["treat_none"] = self.treat_none
         frame: pd.DataFrame = pd.DataFrame(data)
@@ -310,6 +339,16 @@ class DecisionCurve:
                     "treat_all": self.treat_all,
                     "prevalence": self.prevalence,
                     "n": self.n,
+                    **(
+                        {"ci_low": dict(self.ci_low), "ci_high": dict(self.ci_high), "level": self.level}
+                        if self.ci_low is not None
+                        else {}
+                    ),
+                    **(
+                        {"differences": {k: dict(v) for k, v in self.differences.items()}}
+                        if self.differences is not None
+                        else {}
+                    ),
                 }
             ),
         )
@@ -343,12 +382,19 @@ def decision_curve(
     thresholds: Optional[ArrayLike] = None,
     pos_label: Any = None,
     sample_weight: Optional[ArrayLike] = None,
+    n_resamples: int = 0,
+    level: float = 0.95,
+    random_state: Optional[int] = 0,
 ) -> DecisionCurve:
     """Decision curve analysis (Vickers & Elkin 2006).
 
     ``y_prob`` is one array of predicted risks, or a dict ``{"model name": risks}`` to compare models.
     ``thresholds`` defaults to 0.01, 0.02, …, 0.99. Treat-all net benefit is prevalence − (1 − prevalence) ·
     pₜ / (1 − pₜ); treat-none is 0.
+
+    ``n_resamples`` > 0 adds percentile bootstrap intervals per model and threshold (``ci_low`` / ``ci_high``)
+    and, with two or more models, the paired difference in net benefit of every other model against the first
+    with its interval (``differences``; an interval excluding 0 means a clear difference at that threshold).
     """
     t = _check_thresholds(np.arange(1, 100) / 100 if thresholds is None else thresholds)
     if not np.all(np.diff(t) > 0):
@@ -367,4 +413,62 @@ def decision_curve(
         prevalence, n = float((w * y).sum() / w.sum()), int(y.shape[0])
     if treat_all is None:  # pragma: no cover - models is non-empty
         raise InputValidationError("Give at least one model's predicted risks.")
-    return DecisionCurve(t, curves, treat_all, prevalence, n)
+    if not n_resamples:
+        return DecisionCurve(t, curves, treat_all, prevalence, n)
+    if int(n_resamples) < 100:
+        raise InputValidationError(f"n_resamples must be 0 (no intervals) or at least 100; got {n_resamples}.")
+    if not 0 < level < 1:
+        raise InputValidationError(f"level must be strictly between 0 and 1; got {level}.")
+    data = {str(k): _binary_risk(y_true, v, pos_label, sample_weight) for k, v in models.items()}
+    boot = _net_benefit_bootstrap(data, t, int(n_resamples), random_state)
+    a = (1 - level) / 2
+    lo = {k: np.quantile(b, a, axis=0) for k, b in boot.items()}
+    hi = {k: np.quantile(b, 1 - a, axis=0) for k, b in boot.items()}
+    diffs = None
+    names = list(boot)
+    if len(names) > 1:
+        ref = names[0]
+        diffs = {}
+        for m in names[1:]:
+            d = boot[m] - boot[ref]
+            diffs[f"{m} - {ref}"] = {
+                "difference": curves[m] - curves[ref],
+                "ci_low": np.quantile(d, a, axis=0),
+                "ci_high": np.quantile(d, 1 - a, axis=0),
+            }
+    return DecisionCurve(t, curves, treat_all, prevalence, n, lo, hi, float(level), diffs)
+
+
+def _net_benefit_bootstrap(
+    data: dict[str, tuple[np.ndarray, np.ndarray, np.ndarray]],
+    t: np.ndarray,
+    n_resamples: int,
+    random_state: Optional[int],
+) -> dict[str, np.ndarray]:
+    """Net benefit per (resample, threshold) for every model on the same resamples, using multinomial
+    resample counts as weights (one sort per model, cumulative sums per resample)."""
+    first = next(iter(data.values()))
+    n = first[0].shape[0]
+    rng = np.random.default_rng(random_state)
+    odds = t / (1 - t)
+    prepared = {}
+    for k, (y, p, w) in data.items():
+        order = np.argsort(p, kind="mergesort")
+        cut = np.searchsorted(p[order], t, side="left")
+        prepared[k] = (order, cut, (w * y)[order], (w * (1 - y))[order])
+    out = {k: np.empty((n_resamples, t.size)) for k in data}
+    chunk = max(1, min(n_resamples, 20_000_000 // max(n, 1)))
+    done = 0
+    while done < n_resamples:
+        b = min(chunk, n_resamples - done)
+        counts = rng.multinomial(n, np.full(n, 1.0 / n), size=b).astype(np.float64)
+        for k, (order, cut, wy, w0) in prepared.items():
+            c = counts[:, order]
+            pos = np.concatenate([np.zeros((b, 1)), np.cumsum(c * wy, axis=1)], axis=1)
+            neg = np.concatenate([np.zeros((b, 1)), np.cumsum(c * w0, axis=1)], axis=1)
+            total = pos[:, -1:] + neg[:, -1:]
+            tp = pos[:, -1:] - pos[:, cut]
+            fp = neg[:, -1:] - neg[:, cut]
+            out[k][done : done + b] = tp / total - fp / total * odds
+        done += b
+    return out

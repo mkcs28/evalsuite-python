@@ -28,8 +28,23 @@ from typing import Any, Optional
 import numpy as np
 
 from .core.exceptions import InputValidationError
+from .core.validation import numeric
 
-__all__ = ["LeakageReport", "leakage_report", "LabelIssues", "label_issues", "DatasetCard", "dataset_card"]
+__all__ = [
+    "LeakageReport",
+    "leakage_report",
+    "LabelIssues",
+    "label_issues",
+    "DatasetCard",
+    "dataset_card",
+    "DataIssues",
+    "data_issues",
+    "LabelIssueRows",
+    "label_issues_multilabel",
+    "label_issues_regression",
+    "AnnotatorReport",
+    "annotator_report",
+]
 
 
 def _table(data: Any, what: str) -> dict[str, np.ndarray]:
@@ -470,6 +485,136 @@ def label_issues(y: Any, pred_probs: Any, *, classes: Any = None) -> LabelIssues
     )
 
 
+def _confident_learning_flags(yi: np.ndarray, p: np.ndarray) -> np.ndarray:
+    """Confident-learning off-diagonal flags (as :func:`label_issues` and cleanlab's ``confident_learning``)."""
+    k = p.shape[1]
+    thresholds = np.array([p[yi == j, j].mean() if np.any(yi == j) else np.inf for j in range(k)])
+    above = p >= thresholds[None, :] - 1e-6
+    n_conf = above.sum(axis=1)
+    argmax = np.argmax(p, axis=1)
+    pred = np.where(n_conf > 1, argmax, np.argmax(above, axis=1))
+    return np.asarray((n_conf > 0) & (pred != yi) & (argmax != yi))
+
+
+@dataclass(frozen=True)
+class LabelIssueRows:
+    """Rows with a suspicious label: ``indices`` (most suspicious first), a ``score`` per row (lower = more
+    suspicious) and a plain ``detail`` per row."""
+
+    kind: str
+    indices: np.ndarray
+    scores: np.ndarray
+    details: tuple[str, ...]
+    n: int
+    method: str
+
+    def _repr_html_(self) -> str:
+        """Rich display in Jupyter and other notebooks."""
+        return str(self.to_html())
+
+    def summary(self) -> str:
+        lines = [
+            f"Label issues ({self.kind}, {self.method}): {self.indices.size} of {self.n} examples "
+            f"({self.indices.size / max(1, self.n):.1%})"
+        ]
+        for i, d in list(zip(self.indices, self.details))[:10]:
+            lines.append(f"  row {int(i):<7} {d}")
+        return "\n".join(lines)
+
+    def __repr__(self) -> str:
+        return self.summary()
+
+    def to_dict(self) -> dict[str, Any]:
+        from .core.result import _json_safe
+
+        out: dict[str, Any] = _json_safe(
+            {
+                "kind": self.kind,
+                "method": self.method,
+                "indices": self.indices.tolist(),
+                "scores": self.scores.tolist(),
+                "details": list(self.details),
+                "n": self.n,
+            }
+        )
+        return out
+
+    def to_json(self, *, indent: Optional[int] = 2) -> str:
+        return json.dumps(self.to_dict(), indent=indent)
+
+    def to_markdown(self, *, digits: int = 3) -> str:
+        rows = ["| Row | Score | Detail |", "| ---: | ---: | --- |"]
+        rows += [
+            f"| {int(i)} | {s:.{digits}g} | {d} |" for i, s, d in zip(self.indices, self.scores, self.details)
+        ]
+        return "\n".join(rows) + "\n"
+
+    def to_html(self, *, digits: int = 3) -> str:
+        from .html_report import _markdown_tables
+
+        return _markdown_tables(self.to_markdown(digits=digits))
+
+
+def label_issues_multilabel(y: Any, pred_probs: Any, *, labels: Optional[Sequence[Any]] = None) -> LabelIssueRows:
+    """Likely label errors in multi-label data: confident learning one label at a time (one-vs-rest), an example
+    being flagged when any of its labels is (as cleanlab's multi-label ``find_label_issues`` with
+    ``filter_by="confident_learning"``). ``y``: n × L 0/1 indicators; ``pred_probs``: n × L out-of-sample
+    probabilities. ``score`` is the lowest probability the model gives to the example's given label values."""
+    Y = numeric(y, "y")
+    P = numeric(pred_probs, "pred_probs")
+    if Y.ndim != 2 or P.shape != Y.shape:
+        raise InputValidationError("y and pred_probs must both be n × L.")
+    if not np.all(np.isin(Y, (0, 1))):
+        raise InputValidationError("y must hold 0/1 label indicators.")
+    if not np.all(np.isfinite(P)) or P.min() < 0 or P.max() > 1:
+        raise InputValidationError("pred_probs must hold probabilities in [0, 1].")
+    names = list(labels) if labels is not None else list(range(Y.shape[1]))
+    if len(names) != Y.shape[1]:
+        raise InputValidationError(f"labels has {len(names)} names for {Y.shape[1]} columns.")
+    Yi = Y.astype(np.int64)
+    flags = np.zeros(Y.shape, dtype=bool)
+    for j in range(Y.shape[1]):
+        flags[:, j] = _confident_learning_flags(Yi[:, j], np.column_stack([1 - P[:, j], P[:, j]]))
+    given_p = np.where(Yi == 1, P, 1 - P)
+    score = given_p.min(axis=1)
+    rows = np.flatnonzero(flags.any(axis=1))
+    rows = rows[np.argsort(score[rows], kind="stable")]
+    details = tuple(
+        "; ".join(
+            f"{names[j]}: labelled {'present' if Yi[i, j] else 'absent'}, p(present)={P[i, j]:.3f}"
+            for j in np.flatnonzero(flags[i])
+        )
+        for i in rows
+    )
+    return LabelIssueRows(
+        "multi-label", rows, score[rows], details, int(Y.shape[0]), "confident learning, one-vs-rest"
+    )
+
+
+def label_issues_regression(y: Any, pred: Any, *, threshold: float = 3.5) -> LabelIssueRows:
+    """Likely label errors in regression: targets far from an out-of-sample (e.g. cross-validated) prediction,
+    by the modified z-score of the residual, |0.6745 (r − median r) / MAD(r)| > ``threshold`` (Iglewicz &
+    Hoaglin 1993). ``score`` is the negative modified z-score (lower = more suspicious)."""
+    yv = numeric(y, "y").ravel()
+    pv = numeric(pred, "pred").ravel()
+    if yv.size != pv.size or yv.size < 3:
+        raise InputValidationError("y and pred must have the same length (at least 3).")
+    if not (np.all(np.isfinite(yv)) and np.all(np.isfinite(pv))):
+        raise InputValidationError("y and pred must be finite.")
+    if threshold <= 0:
+        raise InputValidationError("threshold must be positive.")
+    r = yv - pv
+    med = float(np.median(r))
+    mad = float(np.median(np.abs(r - med)))
+    if mad == 0:
+        mad = float(np.mean(np.abs(r - med))) / 0.7979 or 1.0  # mean absolute deviation fallback
+    z = 0.6745 * (r - med) / mad
+    rows = np.flatnonzero(np.abs(z) > threshold)
+    rows = rows[np.argsort(-np.abs(z[rows]), kind="stable")]
+    details = tuple(f"label {yv[i]:.4g}, predicted {pv[i]:.4g} (modified z {z[i]:+.2f})" for i in rows)
+    return LabelIssueRows("regression", rows, -np.abs(z[rows]), details, int(yv.size), "robust residual z-score")
+
+
 # -------------------------------------------------------------------------------------------------- data cards
 
 
@@ -581,3 +726,469 @@ def dataset_card(
         gtab[g] = {str(a): int(b) for a, b in zip(gvals, gcounts)}
     hashes = _row_hashes(cols, list(cols))
     return DatasetCard(n, tuple(info), tgt, gtab, n - len(set(hashes)))
+
+
+# ----------------------------------------------------------------------------------------------- one data set
+
+
+def _near_text_within(texts: np.ndarray, threshold: float, k: int) -> list[tuple[int, int, float]]:
+    """(i, j, Jaccard) pairs i < j of texts in one column with similarity ≥ threshold (MinHash LSH candidates,
+    exact Jaccard on the candidates)."""
+    sets = [_shingles(t, k) for t in texts]
+    n_perm, bands = 64, 16
+    rows = n_perm // bands
+    sig = _minhash(sets, n_perm, 0)
+    buckets: dict[tuple[int, bytes], list[int]] = {}
+    for i, st in enumerate(sets):
+        if st:
+            for bnd in range(bands):
+                buckets.setdefault((bnd, sig[i, bnd * rows : (bnd + 1) * rows].tobytes()), []).append(i)
+    pairs: set[tuple[int, int]] = set()
+    for members in buckets.values():
+        if len(members) > 1:
+            for a_i in range(len(members)):
+                for b_i in range(a_i + 1, len(members)):
+                    pairs.add((members[a_i], members[b_i]))
+    out = []
+    for i, j in sorted(pairs):
+        jac = len(sets[i] & sets[j]) / len(sets[i] | sets[j])
+        if jac >= threshold:
+            out.append((i, j, jac))
+    return out
+
+
+@dataclass(frozen=True)
+class DataIssues:
+    """Problems inside one data set. ``findings``: one entry per check with ``kind``, ``count``, ``detail`` and
+    the affected ``rows`` (and ``pairs`` / ``groups`` / ``columns`` where relevant)."""
+
+    findings: tuple[dict[str, Any], ...]
+    n: int
+    settings: Mapping[str, Any]
+
+    def _repr_html_(self) -> str:
+        """Rich display in Jupyter and other notebooks."""
+        return str(self.to_html())
+
+    @property
+    def clean(self) -> bool:
+        return all(f["count"] == 0 for f in self.findings)
+
+    def rows(self, kind: Optional[str] = None) -> list[int]:
+        """Rows flagged by any check, or by the check named ``kind`` (sorted)."""
+        out: set[int] = set()
+        for f in self.findings:
+            if kind is None or f["kind"] == kind:
+                out.update(f.get("rows", []))
+        return sorted(out)
+
+    def summary(self) -> str:
+        lines = [f"Data issues ({self.n} rows): " + ("none found" if self.clean else "")]
+        for f in self.findings:
+            mark = "!" if f["count"] else " "
+            lines.append(f"  {mark} {f['kind']:<28} {f['count']:>6}  {f['detail']}")
+        return "\n".join(lines)
+
+    def __repr__(self) -> str:
+        return self.summary()
+
+    def to_dict(self) -> dict[str, Any]:
+        from .core.result import _json_safe
+
+        out: dict[str, Any] = _json_safe(
+            {"n": self.n, "findings": list(self.findings), "settings": dict(self.settings)}
+        )
+        return out
+
+    def to_json(self, *, indent: Optional[int] = 2) -> str:
+        return json.dumps(self.to_dict(), indent=indent)
+
+    def to_markdown(self) -> str:
+        rows = ["| Check | Count | Detail |", "| --- | ---: | --- |"]
+        rows += [f"| {f['kind']} | {f['count']} | {f['detail']} |" for f in self.findings]
+        return "\n".join(rows) + "\n"
+
+    def to_html(self) -> str:
+        from .html_report import _markdown_tables
+
+        return _markdown_tables(self.to_markdown())
+
+
+def data_issues(
+    data: Any,
+    *,
+    target: Optional[str] = None,
+    text_columns: Optional[Sequence[str]] = None,
+    id_column: Optional[str] = None,
+    near_tol: float = 1e-6,
+    text_threshold: float = 0.9,
+    shingle: int = 3,
+    outlier_z: float = 3.5,
+    max_missing: float = 0.5,
+) -> DataIssues:
+    """Check one data set for: exact duplicate rows; near-duplicate numeric rows (within ``near_tol``
+    standardised units per feature); near-duplicate texts (Jaccard ≥ ``text_threshold`` on ``shingle``-word
+    shingles); **conflicting labels** (identical features with different ``target`` values); outliers (modified
+    z-score |0.6745 (x − median) / MAD| > ``outlier_z`` in any numeric column; Iglewicz & Hoaglin 1993);
+    constant columns; columns missing more than ``max_missing``; columns mixing numbers and text; and repeated
+    values in ``id_column``."""
+    cols = _table(data, "data")
+    n = len(next(iter(cols.values())))
+    texts = list(text_columns or [])
+    for c in [*texts, *(x for x in (target, id_column) if x is not None)]:
+        if c not in cols:
+            raise InputValidationError(f"Column {c!r} is not in the data.")
+    if not 0 < text_threshold <= 1 or near_tol < 0 or outlier_z <= 0 or not 0 < max_missing <= 1:
+        raise InputValidationError("Check text_threshold (0, 1], near_tol ≥ 0, outlier_z > 0, max_missing (0, 1].")
+    feats = [c for c in cols if c not in (target, id_column)]
+    findings: list[dict[str, Any]] = []
+    # exact duplicates (all feature columns, target included)
+    keys = _row_hashes(cols, [c for c in cols if c != id_column])
+    groups: dict[str, list[int]] = {}
+    for i, k in enumerate(keys):
+        groups.setdefault(k, []).append(i)
+    dup_groups = [g for g in groups.values() if len(g) > 1]
+    findings.append(
+        {
+            "kind": "exact duplicate rows",
+            "count": sum(len(g) - 1 for g in dup_groups),
+            "detail": f"{len(dup_groups)} groups of identical rows"
+            + (" (ignoring the id column)" if id_column else ""),
+            "rows": sorted(i for g in dup_groups for i in g[1:]),
+            "groups": dup_groups[:1000],
+        }
+    )
+    # conflicting labels
+    if target is not None and feats:
+        fkeys = _row_hashes(cols, feats)
+        by_feat: dict[str, list[int]] = {}
+        for i, k in enumerate(fkeys):
+            by_feat.setdefault(k, []).append(i)
+        conflicts = [
+            g for g in by_feat.values() if len(g) > 1 and len({_norm_cell(cols[target][i]) for i in g}) > 1
+        ]
+        findings.append(
+            {
+                "kind": "conflicting labels",
+                "count": sum(len(g) for g in conflicts),
+                "detail": f"{len(conflicts)} groups of identical features with different {target!r}",
+                "rows": sorted(i for g in conflicts for i in g),
+                "groups": conflicts[:1000],
+            }
+        )
+    num = [c for c in feats if c not in texts and _is_numeric(cols[c]) and cols[c].dtype.kind != "b"]
+    # near duplicates (numeric)
+    exact_dups = {i for g in dup_groups for i in g}
+    if len(num) and n > 1:
+        from scipy.spatial import cKDTree
+
+        x = np.column_stack([cols[c].astype(float) for c in num])
+        ok = np.all(np.isfinite(x), axis=1)
+        near: list[tuple[int, int]] = []
+        if ok.sum() > 1:
+            xs = x[ok]
+            sd = xs.std(axis=0)
+            z = (xs - xs.mean(axis=0)) / np.where(sd > 0, sd, 1.0)
+            idx = np.flatnonzero(ok)
+            for a, b in sorted(cKDTree(z).query_pairs(near_tol * math.sqrt(len(num)) + 1e-12)):
+                i, j = int(idx[a]), int(idx[b])
+                if not (i in exact_dups and j in exact_dups and keys[i] == keys[j]):
+                    near.append((i, j))
+        findings.append(
+            {
+                "kind": "near-duplicate rows",
+                "count": len(near),
+                "detail": f"numeric rows within {near_tol:g} standardised units per feature",
+                "rows": sorted({j for _, j in near}),
+                "pairs": near[:1000],
+            }
+        )
+    for c in texts:
+        hits = _near_text_within(cols[c], text_threshold, shingle)
+        findings.append(
+            {
+                "kind": "near-duplicate text",
+                "count": len(hits),
+                "detail": f"{c!r}: Jaccard ≥ {text_threshold:g} on {shingle}-word shingles",
+                "rows": sorted({j for _, j, _ in hits}),
+                "pairs": hits[:1000],
+            }
+        )
+    # outliers
+    out_rows: set[int] = set()
+    per_col = {}
+    for c in num:
+        v = cols[c].astype(float)
+        ok = np.isfinite(v)
+        if ok.sum() < 3:
+            continue
+        med = float(np.median(v[ok]))
+        mad = float(np.median(np.abs(v[ok] - med)))
+        if mad == 0:
+            continue
+        zc = 0.6745 * (v - med) / mad
+        hit = np.flatnonzero(ok & (np.abs(zc) > outlier_z))
+        if hit.size:
+            per_col[c] = int(hit.size)
+            out_rows.update(hit.tolist())
+    findings.append(
+        {
+            "kind": "outliers",
+            "count": len(out_rows),
+            "detail": (
+                f"modified z > {outlier_z:g} in " + ", ".join(f"{k} ({v})" for k, v in per_col.items())
+                if per_col
+                else f"no value with modified z > {outlier_z:g}"
+            ),
+            "rows": sorted(out_rows),
+            "columns": per_col,
+        }
+    )
+    # column checks
+    constant, mostly_missing, mixed = [], [], []
+    for c, v in cols.items():
+        miss = _missing(v)
+        if n and miss.mean() > max_missing:
+            mostly_missing.append(c)
+        vals = v[~miss]
+        if vals.size and len({_norm_cell(x) for x in vals[: min(vals.size, 100_000)]}) == 1:
+            constant.append(c)
+        if v.dtype.kind == "O" and vals.size:
+            kinds = {
+                "number"
+                if isinstance(x, (int, float, np.integer, np.floating)) and not isinstance(x, bool)
+                else "text"
+                for x in vals
+            }
+            if len(kinds) > 1:
+                mixed.append(c)
+    findings.append(
+        {
+            "kind": "constant columns",
+            "count": len(constant),
+            "detail": ", ".join(constant) or "none",
+            "columns": constant,
+        }
+    )
+    findings.append(
+        {
+            "kind": "mostly missing columns",
+            "count": len(mostly_missing),
+            "detail": (", ".join(mostly_missing) or "none") + f" (more than {max_missing:.0%} missing)",
+            "columns": mostly_missing,
+        }
+    )
+    findings.append(
+        {"kind": "mixed-type columns", "count": len(mixed), "detail": ", ".join(mixed) or "none", "columns": mixed}
+    )
+    if id_column is not None:
+        seen: dict[str, list[int]] = {}
+        for i, x in enumerate(cols[id_column]):
+            seen.setdefault(_norm_cell(x), []).append(i)
+        rep = [g for g in seen.values() if len(g) > 1]
+        findings.append(
+            {
+                "kind": "repeated identifiers",
+                "count": sum(len(g) for g in rep),
+                "detail": f"{len(rep)} {id_column!r} values occur more than once (split by {id_column!r} to avoid leakage)",
+                "rows": sorted(i for g in rep for i in g),
+                "groups": rep[:1000],
+            }
+        )
+    return DataIssues(
+        findings=tuple(findings),
+        n=n,
+        settings={
+            "target": target,
+            "text_columns": texts,
+            "id_column": id_column,
+            "near_tol": near_tol,
+            "text_threshold": text_threshold,
+            "outlier_z": outlier_z,
+            "max_missing": max_missing,
+        },
+    )
+
+
+# ----------------------------------------------------------------------------------------------- annotators
+
+
+@dataclass(frozen=True)
+class AnnotatorReport:
+    """Quality of each annotator. ``rows``: per annotator the number of items, agreement with the majority of
+    the other annotators (leave-one-out) with a Wilson interval, Cohen's kappa against that consensus, and
+    whether the annotator agrees clearly less than the rest (``flagged``; Holm-adjusted two-proportion test).
+    ``alpha``: Krippendorff's alpha (nominal) over everyone."""
+
+    rows: tuple[dict[str, Any], ...]
+    alpha: float
+    n_items: int
+    n_annotators: int
+    level: float
+
+    def _repr_html_(self) -> str:
+        """Rich display in Jupyter and other notebooks."""
+        return str(self.to_html())
+
+    @property
+    def flagged(self) -> list[Any]:
+        return [r["annotator"] for r in self.rows if r["flagged"]]
+
+    def summary(self) -> str:
+        lines = [
+            f"Annotators: {self.n_annotators} on {self.n_items} items; Krippendorff's alpha {self.alpha:.3f}"
+            + (f"; flagged: {', '.join(map(str, self.flagged))}" if self.flagged else "")
+        ]
+        for r in self.rows:
+            mark = " *" if r["flagged"] else ""
+            lines.append(
+                f"  {r['annotator']!s:<16} items {r['n_items']:<6} agreement {r['agreement']:.3f} "
+                f"({r['low']:.3f}–{r['high']:.3f})  kappa {r['kappa']:.3f}  p(adj)={r['p_adjusted']:.3g}{mark}"
+            )
+        return "\n".join(lines)
+
+    def __repr__(self) -> str:
+        return self.summary()
+
+    def to_dict(self) -> dict[str, Any]:
+        from .core.result import _json_safe
+
+        out: dict[str, Any] = _json_safe(
+            {
+                "rows": [dict(r) for r in self.rows],
+                "alpha": self.alpha,
+                "n_items": self.n_items,
+                "n_annotators": self.n_annotators,
+                "level": self.level,
+            }
+        )
+        return out
+
+    def to_json(self, *, indent: Optional[int] = 2) -> str:
+        return json.dumps(self.to_dict(), indent=indent)
+
+    def to_markdown(self, *, digits: int = 3) -> str:
+        d = digits
+        rows = [
+            f"Krippendorff's alpha {self.alpha:.{d}f} ({self.n_annotators} annotators, {self.n_items} items)",
+            "",
+            "| Annotator | Items | Agreement | CI | Kappa | p (adj.) | Flagged |",
+            "| --- | ---: | ---: | --- | ---: | ---: | --- |",
+        ]
+        rows += [
+            f"| {r['annotator']} | {r['n_items']} | {r['agreement']:.{d}f} | {r['low']:.{d}f}–{r['high']:.{d}f} | "
+            f"{r['kappa']:.{d}f} | {r['p_adjusted']:.3g} | {'yes' if r['flagged'] else ''} |"
+            for r in self.rows
+        ]
+        return "\n".join(rows) + "\n"
+
+    def to_html(self, *, digits: int = 3) -> str:
+        from .html_report import _markdown_tables
+
+        return _markdown_tables(self.to_markdown(digits=digits))
+
+
+def annotator_report(ratings: Any, *, alpha: float = 0.05, level: float = 0.95) -> AnnotatorReport:
+    """Annotator quality from labels given by several annotators to the same items. ``ratings``: a table with
+    one row per item and one column per annotator (missing = not rated), or records with ``item``,
+    ``annotator`` and ``label``. Each annotator's label is compared with the most common label among the other
+    annotators of that item (items with at least two other ratings and no tie)."""
+    from scipy import stats
+
+    from .stats.effect import adjust_pvalues
+    from .stats.intervals import proportion_ci
+
+    if isinstance(ratings, (list, tuple)) and ratings and isinstance(ratings[0], Mapping):
+        items: dict[Any, dict[Any, Any]] = {}
+        for i, r in enumerate(ratings):
+            if not all(k in r for k in ("item", "annotator", "label")):
+                raise InputValidationError(f"Record {i} needs item, annotator and label.")
+            items.setdefault(r["item"], {})[r["annotator"]] = r["label"]
+        annotators = sorted({a for d in items.values() for a in d}, key=str)
+        table = [[d.get(a) for a in annotators] for d in items.values()]
+    else:
+        cols = _table(ratings, "ratings")
+        annotators = list(cols)
+        n_rows = len(next(iter(cols.values())))
+        table = [
+            [None if _missing(cols[a][i : i + 1])[0] else cols[a][i] for a in annotators] for i in range(n_rows)
+        ]
+    if len(annotators) < 3:
+        raise InputValidationError("Need at least three annotators (a leave-one-out majority needs two others).")
+    norm = [[None if v is None else _norm_cell(v) for v in row] for row in table]
+    labels = sorted({v for row in norm for v in row if v is not None})
+    if len(labels) < 2:
+        raise InputValidationError("All ratings are the same label; agreement is undefined.")
+    code = {v: i for i, v in enumerate(labels)}
+    hits: dict[int, list[tuple[int, int]]] = {j: [] for j in range(len(annotators))}  # (own, consensus)
+    for row in norm:
+        for j, v in enumerate(row):
+            if v is None:
+                continue
+            others = [o for k, o in enumerate(row) if k != j and o is not None]
+            if len(others) < 2:
+                continue
+            counts: dict[str, int] = {}
+            for o in others:
+                counts[o] = counts.get(o, 0) + 1
+            top = max(counts.values())
+            winners = [k for k, c in counts.items() if c == top]
+            if len(winners) == 1:
+                hits[j].append((code[v], code[winners[0]]))
+    agree = {j: sum(a == b for a, b in h) for j, h in hits.items()}
+    total = {j: len(h) for j, h in hits.items()}
+    rows = []
+    pvals = []
+    for j, a_name in enumerate(annotators):
+        n_j = total[j]
+        if n_j == 0:
+            rows.append(
+                {
+                    "annotator": a_name,
+                    "n_items": 0,
+                    "agreement": math.nan,
+                    "low": math.nan,
+                    "high": math.nan,
+                    "kappa": math.nan,
+                    "p_value": 1.0,
+                }
+            )
+            pvals.append(1.0)
+            continue
+        k_j = agree[j]
+        ci = proportion_ci(k_j, n_j, level=level)
+        own = np.array([a for a, _ in hits[j]])
+        cons = np.array([b for _, b in hits[j]])
+        po = k_j / n_j
+        pe = float(sum(np.mean(own == c) * np.mean(cons == c) for c in range(len(labels))))
+        kappa = (po - pe) / (1 - pe) if pe < 1 else math.nan
+        k_rest = sum(agree[i] for i in agree if i != j)
+        n_rest = sum(total[i] for i in total if i != j)
+        if n_rest:
+            pool = (k_j + k_rest) / (n_j + n_rest)
+            se = math.sqrt(pool * (1 - pool) * (1 / n_j + 1 / n_rest)) if 0 < pool < 1 else 0.0
+            zst = (po - k_rest / n_rest) / se if se > 0 else 0.0
+            p = float(stats.norm.cdf(zst))  # one-sided: lower agreement than the rest
+        else:
+            p = 1.0
+        pvals.append(p)
+        rows.append(
+            {
+                "annotator": a_name,
+                "n_items": n_j,
+                "agreement": po,
+                "low": ci.low,
+                "high": ci.high,
+                "kappa": kappa,
+                "p_value": p,
+            }
+        )
+    adj = np.atleast_1d(adjust_pvalues(pvals, method="holm"))
+    for r, a in zip(rows, adj):
+        r["p_adjusted"] = float(a)
+        r["flagged"] = bool(a < alpha)
+    from .text.judge import krippendorff_alpha
+
+    mat = np.array([[np.nan if v is None else float(code[v]) for v in row] for row in norm]).T
+    kal = float(krippendorff_alpha(mat, level="nominal").value)
+    return AnnotatorReport(tuple(rows), kal, len(norm), len(annotators), level)

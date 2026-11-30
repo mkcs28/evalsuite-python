@@ -276,6 +276,7 @@ def compare(
     sample_weight: Optional[ArrayLike] = None,
     metric_kwargs: Optional[Mapping[str, Mapping[str, Any]]] = None,
     resampling: str = "numpy",
+    correction_scope: str = "metric",
     _allow_single: bool = False,
 ) -> ComparisonResult:
     """Compare models evaluated on the same test set.
@@ -290,12 +291,15 @@ def compare(
 
     Pairs are every model against ``baseline`` if given, otherwise all pairs. p-values are adjusted within
     each metric (``correction``: "holm", "bonferroni", "hochberg", "bh", "by"); ``significant`` uses the adjusted
-    p-value and ``alpha``. ``metric_kwargs`` passes options per metric, e.g. ``{"f1": {"average": "macro"}}``.
+    p-value and ``alpha``. ``correction_scope="all"`` adjusts across every metric and pair together (one family,
+    stricter; use it when any significant difference would be reported). ``metric_kwargs`` passes options per metric, e.g. ``{"f1": {"average": "macro"}}``.
     ``resampling="native"`` (opt-in) draws the bootstrap indices in the compiled core; see :func:`bootstrap_ci`.
     """
     level = _check_level(level)
     n_resamples = _check_resamples(n_resamples)
     resampling = check_resampling(resampling)
+    if correction_scope not in ("metric", "all"):
+        raise InputValidationError(f"correction_scope must be 'metric' or 'all'; got {correction_scope!r}.")
     for what, given in (("predictions", predictions), ("probabilities", probabilities)):
         if given is not None and not isinstance(given, Mapping):
             raise InputValidationError(
@@ -415,19 +419,24 @@ def compare(
                     "p_value": float(p),
                 }
             )
-        if block:
+        if block and correction_scope == "metric":
             adjusted = adjust_pvalues([r["p_value"] for r in block], method=correction)  # type: ignore[arg-type]
             for r, pa in zip(block, adjusted):
                 r["p_adjusted"] = float(pa)
                 r["significant"] = bool(pa < alpha)
         tests.extend(block)
+    if tests and correction_scope == "all":
+        adjusted = adjust_pvalues([r["p_value"] for r in tests], method=correction)  # type: ignore[arg-type]
+        for r, pa in zip(tests, adjusted):
+            r["p_adjusted"] = float(pa)
+            r["significant"] = bool(pa < alpha)
 
     settings = {
         "n_samples": int(yt.shape[0]),
         "level": level,
         "alpha": alpha,
         "n_resamples": n_resamples,
-        "correction": correction,
+        "correction": correction if correction_scope == "metric" else f"{correction} (across all metrics)",
         "random_state": random_state,
         "stratified": use_strata,
         "baseline": baseline,
