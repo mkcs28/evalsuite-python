@@ -32,7 +32,7 @@ jobs:
           Rscript -e 'install.packages("jsonlite", repos = "https://cloud.r-project.org")'
           EVALSUITE_RUST_DIR=$PWD/rust R CMD INSTALL bindings/r
           Rscript -e 'library(evalsuite); v <- es_metric("f1", y_true = c(0,1,1,0), y_pred = c(0,1,0,0)); stopifnot(abs(v - 2/3) < 1e-15); r <- es_metric("roc_auc", y_true = c(0,0,1,1,0,1), y_prob = c(0.1,0.4,0.35,0.8,0.2,0.9), ci = "analytic"); stopifnot(r$ci_method == "delong", "ndcg" %in% es_metrics()); print(r)'
-      - uses: julia-actions/setup-julia@v2
+      - uses: julia-actions/setup-julia@v3
         with:
           version: "1"
       - name: Julia package
@@ -62,7 +62,7 @@ jobs:
       - name: R CMD check
         working-directory: bindings
         run: _R_CHECK_FORCE_SUGGESTS_=false R CMD check --no-manual evalsuite_*.tar.gz
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: evalsuite-r
           path: bindings/evalsuite_*.tar.gz
