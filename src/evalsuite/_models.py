@@ -156,18 +156,6 @@ def gee_exchangeable(
             cmat = cmat + np.outer(s_i, s_i)
         return np.asarray(bmat), np.asarray(score), np.asarray(cmat)
 
-    def scale_of(cached: list[Any]) -> float:
-        if binomial:
-            return 1.0
-        sc = 0.0
-        fsum = 0.0
-        for i in range(len(xs)):
-            expval, _ = cached[i]
-            r = (ys[i] - expval) / np.sqrt(fam.variance(expval))
-            sc += float(np.sum(r**2))
-            fsum += len(r)
-        return float(sc / (fsum * (n - k) / float(n)))
-
     cached = means(params)
     del_params = -1.0
     n_assoc = 0
@@ -175,7 +163,7 @@ def gee_exchangeable(
         bmat, score, _c = pieces(cached)
         try:
             update = np.linalg.solve(bmat, score)
-        except np.linalg.LinAlgError:
+        except np.linalg.LinAlgError:  # pragma: no cover - a singular design (as statsmodels: pseudo-inverse)
             update = np.dot(np.linalg.pinv(bmat), score)
         params = params + update
         cached = means(params)
@@ -204,7 +192,7 @@ def gee_exchangeable(
     bmat, _s, cmat = pieces(cached)
     try:
         bmati = np.linalg.inv(bmat)
-    except np.linalg.LinAlgError:
+    except np.linalg.LinAlgError:  # pragma: no cover - a singular design
         bmati = np.linalg.pinv(bmat)
     cov = bmati @ cmat @ bmati
     bse = np.sqrt(np.diag(cov))
@@ -212,7 +200,6 @@ def gee_exchangeable(
     from ._special import ndtr
 
     pv = 2 * np.asarray(ndtr(-np.abs(zval)), dtype=np.float64)
-    _ = scale_of  # the robust covariance does not depend on the scale
     return FitResult(params, bse, pv, del_params < 1e-6)
 
 

@@ -399,3 +399,157 @@ def test_package_runs_without_scipy_pandas_statsmodels(tmp_path):
     res = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, timeout=600)  # noqa: S603
     assert res.returncode == 0, res.stderr[-3000:]
     assert res.stdout.strip().endswith("ok")
+
+
+def test_special_function_edges():
+    nan, inf = math.nan, math.inf
+    s = _special
+    for fn, args in [
+        (s.ndtr, [(nan,)]),
+        (s.norm_sf, [(nan,)]),
+        (s.ndtri, [(nan,), (-0.1,), (0.0,), (1.0,)]),
+        (s.gammaln, [(0.0,), (-2.0,), (-1.5,)]),
+        (s.gammainc, [(nan, 1), (0, 1), (1, -1), (1, 0), (1, inf)]),
+        (s.gammaincc, [(nan, 1), (0, 1), (1, -1), (1, 0), (1, inf)]),
+        (s.chdtrc, [(2, -1)]),
+        (s.chi2_cdf, [(-1, 2), (0, 2)]),
+        (s.chi2_ppf, [(nan, 2), (-1, 2), (0, 2), (1, 2), (0.5, -1)]),
+        (s.betainc, [(nan, 1, 0.5), (1, 1, 0), (1, 1, 1), (1, 1, 2)]),
+        (s.betaincinv, [(nan, 1, 0.5), (1, 1, 0), (1, 1, 1)]),
+        (s.t_sf, [(nan, 3), (1, -1), (1, inf), (inf, 3), (-inf, 3)]),
+        (s.t_cdf, [(nan, 3), (1, -1)]),
+        (s.t_ppf, [(nan, 3), (-1, 3), (0, 3), (1, 3), (0.5, 3), (0.3, inf), (0.3, -1)]),
+        (s.f_sf, [(nan, 1, 1), (-1, 2, 3), (inf, 2, 3), (1, -1, 3)]),
+        (s.f_cdf, [(nan, 1, 1), (-1, 2, 3), (inf, 2, 3), (1, -1, 3)]),
+        (s.f_ppf, [(nan, 1, 1), (0, 2, 3), (1, 2, 3), (-1, 2, 3)]),
+        (s.bdtr, [(nan, 3, 0.5), (-1, 3, 0.5), (5, 3, 0.5), (1, 3, 0), (1, 3, 1), (1, 3, 2)]),
+        (s.binom_sf, [(nan, 3, 0.5), (-1, 3, 0.5), (5, 3, 0.5), (1, 3, 0), (1, 3, 1), (1, 3, 2)]),
+        (s.binom_pmf, [(-1, 3, 0.5), (1.5, 3, 0.5), (0, 3, 0), (1, 3, 0), (3, 3, 1), (1, 3, 1)]),
+    ]:
+        for a in args:
+            st_ref = {
+                "ndtr": sc.ndtr,
+                "norm_sf": lambda x: st.norm.sf(x),
+                "ndtri": sc.ndtri,
+                "gammaln": sc.gammaln,
+                "gammainc": sc.gammainc,
+                "gammaincc": sc.gammaincc,
+                "chdtrc": sc.chdtrc,
+                "chi2_cdf": st.chi2.cdf,
+                "chi2_ppf": st.chi2.ppf,
+                "betainc": sc.betainc,
+                "betaincinv": sc.betaincinv,
+                "t_sf": st.t.sf,
+                "t_cdf": st.t.cdf,
+                "t_ppf": st.t.ppf,
+                "f_sf": st.f.sf,
+                "f_cdf": st.f.cdf,
+                "f_ppf": st.f.ppf,
+                "bdtr": st.binom.cdf,
+                "binom_sf": st.binom.sf,
+                "binom_pmf": st.binom.pmf,
+                "betainc_public": sc.betainc,
+            }[fn.__name__]
+            got, ref = fn(*a), float(st_ref(*a))
+            assert (math.isnan(got) and math.isnan(ref)) or got == pytest.approx(ref), (fn.__name__, a, got, ref)
+
+
+def test_stats_edges():
+    rng = np.random.default_rng(11)
+    assert _stats.rankdata([]).size == 0
+    with pytest.raises(ValueError):
+        _stats.rankdata([1, 2], "bogus")
+    assert math.isnan(_stats.pearsonr([1, 1, 1], [1, 2, 3]).statistic)
+    with pytest.raises(ValueError):
+        _stats.pearsonr([1], [1])
+    assert _stats.pearsonr([1, 2], [2, 1]).pvalue == 1.0
+    assert math.isnan(_stats.spearmanr([1, 1, 1], [1, 2, 3]).statistic)
+    sr = _stats.spearmanr([1, 2, 3, 4], [2, 4, 6, 8])
+    assert sr.statistic == 1.0 and list(sr) == [sr[0], sr[1]]
+    lr = _stats.linregress([1, 2], [3, 5])
+    assert (lr.slope, lr.pvalue) == (2.0, 0.0) and len(list(lr)) == 5
+    assert _stats.linregress([1, 2], [3, 3]).pvalue == 1.0
+    with pytest.raises(ValueError):
+        _stats.linregress([1, 1], [1, 2])
+    with pytest.raises(ValueError):
+        _stats.binomtest(5, 3)
+    with pytest.raises(ValueError):
+        _stats.binomtest(1, 3, alternative="bogus")
+    assert _stats.binomtest(3, 6, 0.5).pvalue == pytest.approx(st.binomtest(3, 6, 0.5).pvalue)
+    with pytest.raises(ValueError):
+        _stats.wilcoxon([1, 2], [1, 3], zero_method="bogus")
+    assert math.isnan(_stats.wilcoxon([], []).pvalue)
+    d = np.round(rng.normal(size=60), 1)
+    for corr in (True, False):
+        for alt in ("two-sided", "less", "greater"):
+            ref = st.wilcoxon(d, correction=corr, alternative=alt, method="asymptotic")
+            got = _stats.wilcoxon(d, correction=corr, alternative=alt, method="asymptotic")
+            assert got.pvalue == pytest.approx(ref.pvalue, rel=1e-12)
+    a, b = rng.normal(size=20), rng.normal(size=25)
+    for alt in ("two-sided", "less", "greater"):
+        ref = st.mannwhitneyu(a, b, use_continuity=False, alternative=alt, method="asymptotic")
+        got = _stats.mannwhitneyu(a, b, use_continuity=False, alternative=alt, method="asymptotic")
+        assert got.pvalue == pytest.approx(ref.pvalue, rel=1e-12)
+    assert _stats.mannwhitneyu([1, 2, 3], [4, 5, 6, 7], method="exact").pvalue == pytest.approx(
+        st.mannwhitneyu([1, 2, 3], [4, 5, 6, 7], method="exact").pvalue
+    )
+    with pytest.raises(ValueError):
+        _stats.kruskal([1, 1], [1, 1])
+    with pytest.raises(ValueError):
+        _stats.friedmanchisquare([1, 2], [2, 3])
+    with pytest.raises(ValueError):
+        _stats.chi2_contingency([[-1, 2], [3, 4]])
+    with pytest.raises(ValueError):
+        _stats.chi2_contingency([[0, 0], [3, 4]])
+    r = _stats.chi2_contingency([[5, 5]])
+    assert (r.statistic, r.pvalue, r.dof) == (0.0, 1.0, 0) and len(list(r)) == 4
+    with pytest.raises(ValueError):
+        _stats.ks_2samp([], [1])
+    for n1, n2 in ((3, 5), (40, 40), (25, 60)):
+        x, y = rng.normal(size=n1), rng.normal(0.4, 1, size=n2)
+        for m in ("exact", "asymp"):
+            for alt in ("two-sided", "less", "greater"):
+                ref = st.ks_2samp(x, y, alternative=alt, method=m).pvalue
+                assert _stats.ks_2samp(x, y, alternative=alt, method=m).pvalue == pytest.approx(ref, rel=1e-10)
+    for n in (5, 20, 60, 140, 141, 500, 50000):
+        for x in (0.0, 1e-4, 0.5 / n, 0.8 / n, 1.0 / n + 1e-6, 0.03, 0.08, 0.12, 0.2, 0.35, 0.55, 0.99, 1.0):
+            for f in ("cdf", "sf"):
+                assert getattr(_stats.kstwo, f)(x, n) == pytest.approx(
+                    getattr(st.kstwo, f)(x, n), rel=1e-9, abs=1e-15
+                )
+    assert _stats._smirnov(5, 0) == 1.0 and _stats._smirnov(5, 1) == 0.0
+    assert _stats._kolmogn_dmtw(5, 1.0) == 1.0 and _stats._kolmogn_dmtw(5, 0.05) == 0.0
+    assert _stats._kolmogn_pelzgood(5, 0.0) == 0.0 and _stats._kolmogn_pelzgood(5, 1.0) == 1.0
+    assert _stats._kolmogn_pelzgood(50000, 1e-4) == 0.0
+    assert _stats.studentized_range.cdf(0.0, 3, np.inf) == 0.0
+    assert _stats.studentized_range.cdf(np.inf, 3, np.inf) == 1.0
+    assert _stats.studentized_range.ppf([0.0, 1.0], 3, np.inf).tolist() == [0.0, math.inf]
+    assert math.isnan(_stats.nct.cdf(1.0, -1, 1))
+    assert _stats.nct.cdf(np.inf, 5, 1) == 1.0 and _stats.nct.cdf(0.0, 5, 1.5) == pytest.approx(
+        st.nct.cdf(0, 5, 1.5)
+    )
+    assert _stats.nct.sf(1.0, 5, 0.5) == pytest.approx(st.nct.sf(1.0, 5, 0.5), rel=1e-10)
+    assert _stats.nct.cdf(1.0, 5, 0.0) == pytest.approx(st.t.cdf(1.0, 5), rel=1e-12)
+    assert _stats.brentq(lambda v: v, 0.0, 1.0) == 0.0 and _stats.brentq(lambda v: v - 1, 0.0, 1.0) == 1.0
+    assert _stats.brentq(lambda v, c: v - c, -1, 3, args=(0.5,)) == pytest.approx(0.5)
+    with pytest.raises(RuntimeError):
+        _stats.brentq(lambda v: math.copysign(1, v - 0.3), 0.0, 1.0, maxiter=3)
+    assert not _stats.minimize_scalar_bounded(lambda v: (v - 0.3) ** 2, (0, 1), maxiter=3).success
+    assert _stats.jensenshannon([1, 0], [1, 0]) == 0.0 and _stats.jensenshannon([1, 1], [1, 0], base=None) > 0
+
+
+def test_table_and_models_edges(tmp_path):
+    t = _table.Table({})
+    assert len(t) == 0 and t.to_numpy().shape == (0, 0)
+    t = _table.read_table(io.StringIO("a,b\n1\n\n,\n"))
+    assert len(t) == 2 and np.isnan(t["b"].to_numpy()).all()
+    f = tmp_path / "x.tsv"
+    f.write_text("a\tb\n1\tx\n")
+    assert _table.read_table(str(f), sep="\t")["b"].to_numpy().tolist() == ["x"]
+    assert (
+        len(_table.Column(np.array([1, 2]))) == 2 and _table.Column(np.array([1.5])).astype(int).to_numpy()[0] == 1
+    )
+    fit = _models.gee_exchangeable(
+        np.array([0.0, 1, 1, 0, 1, 1]), np.ones((6, 1)), np.array([0, 0, 1, 1, 2, 2]), binomial=True
+    )
+    assert fit.converged and np.isfinite(fit.bse[0])
