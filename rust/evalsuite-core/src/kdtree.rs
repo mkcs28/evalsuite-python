@@ -42,7 +42,7 @@ fn d2(a: &[f64], b: &[f64]) -> f64 {
 impl<'a> KdTree<'a> {
     /// Build over `n = data.len() / dim` points stored row by row.
     pub fn new(data: &'a [f64], dim: usize) -> Self {
-        let n = if dim == 0 { 0 } else { data.len() / dim };
+        let n = data.len().checked_div(dim).unwrap_or(0);
         let mut idx: Vec<usize> = (0..n).collect();
         let root = Self::build(data, dim, &mut idx, 0, n);
         KdTree {
@@ -170,7 +170,7 @@ impl<'a> KdTree<'a> {
 /// For each query row, the distance to and index of its nearest data row.
 pub fn nearest(data: &[f64], queries: &[f64], dim: usize) -> (Vec<f64>, Vec<u64>) {
     let tree = KdTree::new(data, dim);
-    let nq = if dim == 0 { 0 } else { queries.len() / dim };
+    let nq = queries.len().checked_div(dim).unwrap_or(0);
     let res: Vec<(f64, usize)> = (0..nq)
         .into_par_iter()
         .map(|i| tree.nearest(&queries[i * dim..(i + 1) * dim]))
@@ -184,7 +184,7 @@ pub fn nearest(data: &[f64], queries: &[f64], dim: usize) -> (Vec<f64>, Vec<u64>
 /// Every pair `i < j` of rows within distance `r`, sorted.
 pub fn pairs_within(data: &[f64], dim: usize, r: f64) -> Vec<(u64, u64)> {
     let tree = KdTree::new(data, dim);
-    let n = if dim == 0 { 0 } else { data.len() / dim };
+    let n = data.len().checked_div(dim).unwrap_or(0);
     let mut out: Vec<(u64, u64)> = (0..n)
         .into_par_iter()
         .flat_map_iter(|i| {
