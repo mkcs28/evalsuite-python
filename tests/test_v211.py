@@ -219,7 +219,7 @@ def test_nearest_pairs_and_erosion(monkeypatch, native):
         q = np.round(rng.normal(size=(int(rng.integers(1, 200)), d)), 1)
         dist, idx = spatial.nearest(x, q)
         ref = ss.cKDTree(x).query(q, k=1)[0]
-        np.testing.assert_array_equal(dist, ref)
+        np.testing.assert_allclose(dist, ref, rtol=1e-15, atol=0)  # cKDTree may sum in another order (1 ulp)
         np.testing.assert_allclose(np.linalg.norm(x[idx] - q, axis=1), ref, rtol=1e-15)
         r = float(rng.uniform(0, 1))
         assert spatial.pairs_within(x, r) == sorted(ss.cKDTree(x).query_pairs(r))
