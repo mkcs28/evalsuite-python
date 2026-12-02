@@ -580,7 +580,8 @@ def _statistics(c: _Cases, n: int, rng: np.random.Generator) -> None:
         "statistics.shapiro_wilk_test",
         lambda: _numeric(es.shapiro_wilk_test(xs)),
         "SciPy",
-        lambda: list(stats.shapiro(xs)),
+        # SciPy runs Royston's algorithm in NumPy (as EvalSuite does) only from 1.18; older SciPy differs
+        (lambda: list(stats.shapiro(xs))) if hasattr(getattr(stats, "_morestats", None), "_swilk_w") else None,
     )
     c.add(
         "statistics.t_test",

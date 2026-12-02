@@ -212,7 +212,7 @@ def test_rank_tests_match_scipy(ab: tuple[np.ndarray, np.ndarray]) -> None:
     assert (f.statistic, f.p_value) == pytest.approx(tuple(ref))
     assert f.estimate == pytest.approx(ref.statistic / (25 * 2))
     s = es.shapiro_wilk_test(a)
-    if new_scipy:
+    if hasattr(__import__("scipy.stats._morestats", fromlist=["x"]), "_swilk_w"):  # NumPy SWILK in SciPy
         assert (s.statistic, s.p_value) == pytest.approx(tuple(stats.shapiro(a)))
 
 
