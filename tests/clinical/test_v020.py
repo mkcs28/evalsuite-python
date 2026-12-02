@@ -198,10 +198,10 @@ def test_rank_tests_match_scipy(ab: tuple[np.ndarray, np.ndarray]) -> None:
     ref = stats.mannwhitneyu(a, b)
     assert (r.statistic, r.p_value) == pytest.approx((ref.statistic, ref.pvalue))
     assert r.estimate == pytest.approx(es.cliffs_delta(a, b))
-    new_scipy = tuple(int(v) for v in __import__("scipy").__version__.split(".")[:2]) >= (1, 12)
+    new_scipy = tuple(int(v) for v in __import__("scipy").__version__.split(".")[:2]) >= (1, 15)
     w = es.wilcoxon_test(a, b)
     ref = stats.wilcoxon(a, b)
-    if new_scipy:  # EvalSuite follows SciPy >= 1.12
+    if new_scipy:  # EvalSuite follows SciPy >= 1.15
         assert (w.statistic, w.p_value) == pytest.approx((ref.statistic, ref.pvalue))
     c = a + 1
     k = es.kruskal_wallis_test(a, b, c)

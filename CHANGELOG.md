@@ -16,7 +16,8 @@ unchanged (agreement to rounding, about 1e-12, unless noted below).
 - **No SciPy.** New `evalsuite._special` (normal, t, F, chi-square, beta and binomial distributions; regularized
   incomplete beta and gamma functions and their inverses, from continued fractions and series refined by
   safeguarded Halley steps) and `evalsuite._stats` (ranks; Pearson, Spearman, linear regression; exact binomial,
-  Wilcoxon signed-rank with SciPy's exact / permutation / normal choices, Mann–Whitney U with the exact null
+  Wilcoxon signed-rank with the exact / permutation / normal choices of SciPy 1.15+ (with an older SciPy
+  installed, 2.1.0 followed that SciPy for small samples with ties or zeros), Mann–Whitney U with the exact null
   distribution, Kruskal–Wallis, Friedman, chi-square contingency, Welch and pooled t, two-sample
   Kolmogorov–Smirnov with the exact and Simard–L'Ecuyer distributions, Wasserstein and Jensen–Shannon
   distances, the studentized range, the non-central t, Brent's root finder and bounded minimiser).
