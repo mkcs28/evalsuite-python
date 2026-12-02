@@ -224,8 +224,10 @@ def _gcf(a: float, x: float) -> float:
 
 def _gammainc(a: float, x: float) -> float:
     """Regularized lower incomplete gamma P(a, x)."""
-    if math.isnan(a) or math.isnan(x) or a <= 0 or x < 0:
+    if math.isnan(a) or math.isnan(x) or a < 0 or x < 0:
         return math.nan
+    if a == 0:  # the limit, as SciPy
+        return 1.0 if x > 0 else math.nan
     if x == 0:
         return 0.0
     if math.isinf(x):
@@ -235,8 +237,10 @@ def _gammainc(a: float, x: float) -> float:
 
 def _gammaincc(a: float, x: float) -> float:
     """Regularized upper incomplete gamma Q(a, x)."""
-    if math.isnan(a) or math.isnan(x) or a <= 0 or x < 0:
+    if math.isnan(a) or math.isnan(x) or a < 0 or x < 0:
         return math.nan
+    if a == 0:
+        return 0.0 if x > 0 else math.nan
     if x == 0:
         return 1.0
     if math.isinf(x):
@@ -249,9 +253,9 @@ gammaincc = _vec(_gammaincc)
 
 
 def _chdtrc(k: float, x: float) -> float:
-    """Chi-square survival function with k degrees of freedom."""
+    """Chi-square survival function with k degrees of freedom (NaN for x < 0, as SciPy's ``chdtrc``)."""
     if x < 0:
-        return 1.0
+        return math.nan
     return _gammaincc(k / 2, x / 2)
 
 
@@ -260,7 +264,7 @@ def _chi2_cdf(x: float, k: float) -> float:
 
 
 def _chi2_sf(x: float, k: float) -> float:
-    return _chdtrc(k, x)
+    return 1.0 if x < 0 else _chdtrc(k, x)
 
 
 def _chi2_ppf(p: float, k: float) -> float:
