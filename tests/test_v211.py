@@ -79,7 +79,7 @@ def test_frozen_distributions_and_scalars():
     assert _stats.norm(loc=1, scale=2).cdf(1.0) == pytest.approx(0.5)
     assert _stats.t(df=5).sf(2.0) == pytest.approx(st.t(df=5).sf(2.0), rel=1e-12)
     assert _stats.norm.isf(0.025) == pytest.approx(1.959963984540054)
-    assert _stats.t.isf(0.025, 10) == pytest.approx(st.t.isf(0.025, 10), rel=1e-12)
+    assert _stats.t.isf(0.025, 10) == pytest.approx(2.228138851986274748, rel=1e-15)  # exact (mpmath)
     assert _stats.norm.pdf(0.3, 1, 2) == pytest.approx(st.norm.pdf(0.3, 1, 2), rel=1e-14)
     assert _stats.chi2.cdf(3.0, 2) == pytest.approx(st.chi2.cdf(3.0, 2), rel=1e-13)
     assert _stats.beta.cdf(0.2, 2, 3) == pytest.approx(st.beta.cdf(0.2, 2, 3), rel=1e-13)
@@ -411,7 +411,6 @@ def test_special_function_edges():
         (s.gammaln, [(0.0,), (-2.0,), (-1.5,)]),
         (s.gammainc, [(nan, 1), (0, 1), (1, -1), (1, 0), (1, inf)]),
         (s.gammaincc, [(nan, 1), (0, 1), (1, -1), (1, 0), (1, inf)]),
-        (s.chdtrc, [(2, -1)]),
         (s.chi2_cdf, [(-1, 2), (0, 2)]),
         (s.chi2_ppf, [(nan, 2), (-1, 2), (0, 2), (1, 2), (0.5, -1)]),
         (s.betainc, [(nan, 1, 0.5), (1, 1, 0), (1, 1, 1), (1, 1, 2)]),
@@ -456,6 +455,9 @@ def test_special_function_edges():
 
 def test_stats_edges():
     rng = np.random.default_rng(11)
+    assert (
+        math.isnan(_special.chdtrc(2, -1)) and _special.chi2_sf(-1, 2) == 1.0
+    )  # SciPy's answer varies by version
     assert _stats.rankdata([]).size == 0
     with pytest.raises(ValueError):
         _stats.rankdata([1, 2], "bogus")
