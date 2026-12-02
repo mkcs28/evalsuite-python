@@ -84,24 +84,26 @@ def pairs_within(data: Any, r: float) -> list[tuple[int, int]]:
 
 
 def binary_erosion_full(mask: NDArray[np.bool_], iterations: int) -> NDArray[np.bool_]:
-    """Erosion by the full (3^ndim) neighbourhood, ``iterations`` times, with the outside as background — the
-    same as ``scipy.ndimage.binary_erosion(mask, generate_binary_structure(ndim, ndim), iterations, border_value=0)``.
+    """Erosion by the full (3^ndim) neighbourhood, ``iterations`` times, with the outside as background (SciPy's
+    ``binary_erosion`` with ``generate_binary_structure(ndim, ndim)`` and ``border_value=0``).
     That is a cube of half-width ``iterations``, which is separable: one 1-D window test per axis."""
-    out = np.asarray(mask, dtype=bool)
+    out: NDArray[np.bool_] = np.asarray(mask, dtype=bool)
     w = int(iterations)
     if w <= 0:
-        return out.copy()
+        same: NDArray[np.bool_] = out.copy()
+        return same
     for ax in range(out.ndim):
         a = np.moveaxis(out, ax, 0).astype(np.int64)
         n = a.shape[0]
-        cs = np.concatenate([np.zeros((1,) + a.shape[1:], dtype=np.int64), np.cumsum(a, axis=0)])
+        cs = np.concatenate([np.zeros((1, *a.shape[1:]), dtype=np.int64), np.cumsum(a, axis=0)])
         i = np.arange(n)
         lo, hi = i - w, i + w + 1
         inside = (lo >= 0) & (hi <= n)
         cnt = cs[np.clip(hi, 0, n)] - cs[np.clip(lo, 0, n)]
         keep = (cnt == 2 * w + 1) & inside.reshape((n,) + (1,) * (a.ndim - 1))
         out = np.moveaxis(keep, 0, ax)
-    return np.ascontiguousarray(out)
+    res: NDArray[np.bool_] = np.ascontiguousarray(out)
+    return res
 
 
 def transport_cost(a: Any, b: Any, cost: Any) -> float:

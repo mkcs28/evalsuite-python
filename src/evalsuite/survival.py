@@ -651,7 +651,7 @@ def survival_calibration(
         raise InputValidationError("Need n_groups >= 2 and at least two subjects per group.")
     if not 0 < level < 1:
         raise InputValidationError(f"level must be strictly between 0 and 1; got {level}.")
-    from scipy import stats as _st
+    from . import _stats as _st
 
     z = float(_st.norm.ppf(0.5 + level / 2))
     order = np.argsort(sv, kind="mergesort")

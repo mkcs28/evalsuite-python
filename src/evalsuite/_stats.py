@@ -41,8 +41,6 @@ __all__ = [
     "ks_2samp",
     "wasserstein_distance",
     "ttest_ind",
-    "shapiro",
-    "fisher_exact",
 ]
 
 
@@ -92,7 +90,23 @@ def _out(x: Any) -> Any:
     return float(x) if np.ndim(x) == 0 else np.asarray(x, dtype=np.float64)
 
 
-class _Norm:
+class _Frozen:
+    """A distribution with its parameters fixed, as ``scipy.stats.norm(loc, scale)`` or ``scipy.stats.t(df)``."""
+
+    def __init__(self, dist: Any, args: tuple[Any, ...], kwargs: dict[str, Any]) -> None:
+        self._d, self._a, self._k = dist, args, kwargs
+
+    def __getattr__(self, name: str) -> Any:
+        fn = getattr(self._d, name)
+        return lambda x: fn(x, *self._a, **self._k)
+
+
+class _Dist:
+    def __call__(self, *args: Any, **kwargs: Any) -> _Frozen:
+        return _Frozen(self, args, kwargs)
+
+
+class _Norm(_Dist):
     """The standard normal (``loc`` / ``scale`` supported)."""
 
     @staticmethod
@@ -116,7 +130,7 @@ class _Norm:
         return _out(np.asarray(sp.norm_pdf((np.asarray(x, dtype=np.float64) - loc) / scale)) / scale)
 
 
-class _T:
+class _T(_Dist):
     """Student's t with ``df`` degrees of freedom (``loc`` / ``scale`` supported)."""
 
     @staticmethod
@@ -136,7 +150,7 @@ class _T:
         return _out(-np.asarray(sp.t_ppf(q, df)) * scale + loc)
 
 
-class _F:
+class _F(_Dist):
     @staticmethod
     def cdf(x: Any, dfn: Any, dfd: Any) -> Any:
         return _out(sp.f_cdf(x, dfn, dfd))
@@ -150,7 +164,7 @@ class _F:
         return _out(sp.f_ppf(q, dfn, dfd))
 
 
-class _Chi2:
+class _Chi2(_Dist):
     @staticmethod
     def cdf(x: Any, df: Any) -> Any:
         return _out(sp.chi2_cdf(x, df))
@@ -164,7 +178,7 @@ class _Chi2:
         return _out(sp.chi2_ppf(q, df))
 
 
-class _Beta:
+class _Beta(_Dist):
     @staticmethod
     def ppf(q: Any, a: Any, b: Any) -> Any:
         return _out(sp.beta_ppf(q, a, b))
@@ -174,7 +188,7 @@ class _Beta:
         return _out(sp.betainc(a, b, x))
 
 
-class _Binom:
+class _Binom(_Dist):
     @staticmethod
     def cdf(k: Any, n: Any, p: Any) -> Any:
         return _out(sp.binom_cdf(k, n, p))
@@ -477,11 +491,11 @@ def wilcoxon(
         p = _z_p(z, alternative)
     elif method == "exact":
         if alternative == "less":
-            p = _wilcoxon_cdf(int(math.ceil(r_plus)), count)
+            p = _wilcoxon_cdf(math.ceil(r_plus), count)
         elif alternative == "greater":
-            p = _wilcoxon_sf(int(math.floor(r_plus)), count)
+            p = _wilcoxon_sf(math.floor(r_plus), count)
         else:
-            p = 2 * min(_wilcoxon_sf(int(math.floor(r_plus)), count), _wilcoxon_cdf(int(math.ceil(r_plus)), count))
+            p = 2 * min(_wilcoxon_sf(math.floor(r_plus), count), _wilcoxon_cdf(math.ceil(r_plus), count))
             p = min(max(p, 0.0), 1.0)
     else:  # every one of the 2ⁿ sign flips (SciPy's deterministic permutation test for n <= 13)
         signs = ((np.arange(2**n)[:, None] >> np.arange(n)) & 1) * -2 + 1
@@ -699,7 +713,7 @@ def _smirnov(n: int, e: float) -> float:
         return 1.0
     if e >= 1:
         return 0.0
-    jmax = int(math.floor(n * (1 - e)))
+    jmax = math.floor(n * (1 - e))
     j = np.arange(jmax + 1, dtype=np.float64)
     lc = np.array([math.lgamma(n + 1) - math.lgamma(k + 1) - math.lgamma(n - k + 1) for k in range(jmax + 1)])
     a = 1 - e - j / n
@@ -733,7 +747,7 @@ def _kolmogn_dmtw(n: int, d: float) -> float:
     nd = n * d
     if nd <= 0.5:
         return 0.0
-    k = int(math.ceil(nd))
+    k = math.ceil(nd)
     h = k - nd
     m = 2 * k - 1
     hm = np.zeros([m, m])
@@ -741,7 +755,7 @@ def _kolmogn_dmtw(n: int, d: float) -> float:
     v = 1.0 - h**intm
     w = np.empty(m)
     fac = 1.0
-    for j in intm:
+    for j in range(1, m + 1):
         w[j - 1] = fac
         fac /= j
         v[j - 1] *= fac
@@ -792,7 +806,7 @@ def _pomeranz_j1j2(i: int, n: int, ll: int, ceilf: int, roundf: int) -> tuple[in
 def _kolmogn_pomeranz(n: int, x: float) -> float:
     """Pomeranz's recursion for P(Dₙ < x); ported from SciPy's _ksstats."""
     tq = n * x
-    ll = int(math.floor(tq))
+    ll = math.floor(tq)
     fr = 1.0 * (tq - ll)
     g = min(fr, 1.0 - fr)
     ceilf = 1 if fr > 0 else 0
@@ -861,7 +875,7 @@ def _kolmogn_pelzgood(n: int, x: float) -> float:
     k3b = pi2 * (135 * z4 - 96 * z6) / 4
     k3a = -30 * z6 - 90 * z**8
     kk = np.zeros(4)
-    maxk = int(math.ceil(16 * z / math.pi))
+    maxk = math.ceil(16 * z / math.pi)
     for k in range(maxk, 0, -1):
         m = 2 * k - 1
         m2, m4, m6 = m**2, m**4, m**6
@@ -950,7 +964,7 @@ kstwo = _KSTwo()
 
 def _prob_outside_square(n: int, h: int) -> float:
     p = 0.0
-    k = int(math.floor(n / h))
+    k = math.floor(n / h)
     while k >= 0:
         p1 = 1.0
         for j in range(h):
@@ -965,16 +979,16 @@ def _outer_prob_inside(m: int, n: int, g: int, h: int) -> float:
     if m < n:
         m, n = n, m
     mg, ng = m // g, n // g
-    minj, maxj = 0, min(int(math.ceil(h / mg)), n + 1)
+    minj, maxj = 0, min(math.ceil(h / mg), n + 1)
     curlen = maxj - minj
     lena = min(2 * maxj + 2, n + 1)
     a = np.ones(lena)
     a[minj:maxj] = 0.0
     for i in range(1, m + 1):
         lastminj, lastlen = minj, curlen
-        minj = max(int(math.floor((ng * i - h) / mg)) + 1, 0)
+        minj = max(math.floor((ng * i - h) / mg) + 1, 0)
         minj = min(minj, n)
-        maxj = min(int(math.ceil((ng * i + h) / mg)), n + 1)
+        maxj = min(math.ceil((ng * i + h) / mg), n + 1)
         if maxj <= minj:
             return 1.0
         val = 0.0 if minj == 0 else 1.0
@@ -1030,7 +1044,7 @@ def ks_2samp(data1: Any, data2: Any, alternative: str = "two-sided", method: str
     prob = math.nan
     if mode == "exact":
         lcm = (n1 // g) * n2
-        h = int(round(d * lcm))
+        h = round(d * lcm)
         d = h * 1.0 / lcm
         ok = True
         if h == 0:
@@ -1080,7 +1094,7 @@ def _ptukey_inf(q: float, k: float) -> float:
     if math.isinf(q):
         return 1.0
     lo, hi = -9.0, q + 9.0
-    npan = int(math.ceil((hi - lo) / 0.25))
+    npan = math.ceil((hi - lo) / 0.25)
     edges = np.linspace(lo, hi, npan + 1)
     mid = (edges[:-1] + edges[1:]) / 2
     half = (edges[1:] - edges[:-1]) / 2
@@ -1194,8 +1208,8 @@ def _nct_cdf(x: float, df: float, nc: float) -> float:
     y = x * x / (x * x + df)
     yc = df / (x * x + df)
     base = float(sp.ndtr(-nc))
-    if y == 0 or nc == 0 and x == 0:
-        return base if nc != 0 else 0.5
+    if y == 0:  # x = 0: P(T <= 0) = Φ(−δ)
+        return base
     j0 = int(lam)
     sgn = 1.0 if nc >= 0 else -1.0
 
@@ -1215,7 +1229,7 @@ def _nct_cdf(x: float, df: float, nc: float) -> float:
     while True:
         tj = term(j)
         total += tj
-        if abs(tj) <= 1e-17 * abs(total) and j > j0 + 5 or j > j0 + 100000:
+        if (abs(tj) <= 1e-17 * abs(total) and j > j0 + 5) or j > j0 + 100000:
             break
         j += 1
     j = j0 - 1
@@ -1330,7 +1344,7 @@ def minimize_scalar_bounded(
             if (fu <= fnfc) or (nfc == xf):
                 fulc, ffulc = nfc, fnfc
                 nfc, fnfc = x, fu
-            elif (fu <= ffulc) or (fulc == xf) or (fulc == nfc):
+            elif (fu <= ffulc) or (fulc == xf) or (fulc == nfc):  # noqa: SIM109 - as SciPy
                 fulc, ffulc = x, fu
         xm = 0.5 * (a + b)
         tol1 = sqrt_eps * abs(xf) + xatol / 3.0

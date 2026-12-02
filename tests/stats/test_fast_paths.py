@@ -40,6 +40,13 @@ def _pairs(rng, n, kind):
     return a, b
 
 
+# EvalSuite follows SciPy >= 1.12 (Royston's Shapiro–Wilk in NumPy; Wilcoxon's exact / permutation rules) on
+# every installation; older SciPy computes these differently, so the comparisons need a current SciPy.
+_OLD_SCIPY = tuple(int(v) for v in __import__("scipy").__version__.split(".")[:2]) < (1, 12)
+_needs_new_scipy = pytest.mark.skipif(_OLD_SCIPY, reason="reference behaviour of SciPy >= 1.12")
+
+
+@_needs_new_scipy
 @pytest.mark.parametrize("n", [5, 13, 14, 50, 51, 400])
 @pytest.mark.parametrize("kind", ["cont", "ties", "zeros"])
 @pytest.mark.parametrize("alternative", ["two-sided", "less", "greater"])
@@ -156,6 +163,7 @@ def test_bracketed_quantiles_fall_back_when_the_sample_misses():
     assert _common.quantiles(x, [50, 99]) == np.percentile(x, [50, 99]).tolist()
 
 
+@_needs_new_scipy
 @pytest.mark.parametrize("n", [3, 4, 5, 6, 11, 12, 200, 5000])
 def test_shapiro_wilk_is_bit_identical_to_scipy(n):
     x = np.random.default_rng(n).exponential(size=n)

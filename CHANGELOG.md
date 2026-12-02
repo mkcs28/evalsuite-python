@@ -6,6 +6,40 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [2.1.1] - 2026-12-02
+
+EvalSuite now depends on NumPy alone. Every formula it used to take from SciPy, statsmodels or pandas is
+written in the package itself and checked in the test suite against the library it replaces; results are
+unchanged (agreement to rounding, about 1e-12, unless noted below).
+
+### Changed
+- **No SciPy.** New `evalsuite._special` (normal, t, F, chi-square, beta and binomial distributions; regularized
+  incomplete beta and gamma functions and their inverses, from continued fractions and series refined by
+  safeguarded Halley steps) and `evalsuite._stats` (ranks; Pearson, Spearman, linear regression; exact binomial,
+  Wilcoxon signed-rank with SciPy's exact / permutation / normal choices, Mann–Whitney U with the exact null
+  distribution, Kruskal–Wallis, Friedman, chi-square contingency, Welch and pooled t, two-sample
+  Kolmogorov–Smirnov with the exact and Simard–L'Ecuyer distributions, Wasserstein and Jensen–Shannon
+  distances, the studentized range, the non-central t, Brent's root finder and bounded minimiser).
+- **No scipy.spatial / scipy.ndimage / scipy.optimize.** `evalsuite._spatial`: exact nearest-neighbour and
+  fixed-radius pair search (a k-d tree in the compiled core, with an identical Python fallback), binary erosion,
+  and an exact optimal-transport solver (successive shortest paths) for MoverScore's earth mover's distance.
+- **No statsmodels.** `clustered_comparison` uses `evalsuite._models`: GEE with an exchangeable working
+  correlation (a port of statsmodels' algorithm; agrees to about 1e-8) and a REML random-intercept mixed model
+  with statsmodels' observed-information standard errors (agrees to statsmodels' optimizer tolerance, about
+  1e-6). The `stats` extra is kept but installs nothing.
+- **pandas is optional** (`pip install evalsuite-python[pandas]`): needed only for `to_dataframe()` and Parquet
+  files. Without it, `auto_report` and the command line read CSV, TSV, JSON and JSON-lines files with a built-in
+  reader that infers column types as `pandas.read_csv` does.
+- `import evalsuite` plus a first statistical test takes about 90 ms instead of about 320 ms.
+
+### Fixed
+- Accuracy in the far tails, where EvalSuite is now exact and SciPy is not: the t quantile next to the median
+  (e.g. `stdtrit(1, 0.49999999999999994)`, the Cauchy closed form), the non-central t CDF deep in the lower
+  tail (SciPy returns NaN), and normal tail probabilities below 1e-308 (SciPy underflows to 0).
+- The mixed model in `clustered_comparison(method="mixed")` no longer depends on statsmodels' optimizer, which
+  could stop at an intercept of exactly 0 with a huge standard error when the cluster variance was small; the
+  reported model contrasts were unaffected.
+
 ## [2.1.0] - 2026-11-30
 
 Existing results are unchanged; everything below is new API, opt-in options or speed-ups with identical results,

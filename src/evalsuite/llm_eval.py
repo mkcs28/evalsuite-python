@@ -468,7 +468,7 @@ def agent_report(
 
 
 def _two_prop_p(p1: float, n1: int, p2: float, n2: int) -> float:
-    from scipy import stats
+    from . import _stats as stats
 
     pool = (p1 * n1 + p2 * n2) / (n1 + n2)
     if pool in (0.0, 1.0):

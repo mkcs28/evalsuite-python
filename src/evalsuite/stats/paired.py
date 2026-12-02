@@ -2,18 +2,11 @@
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, Any, Literal, Optional
+from typing import Any, Literal, Optional
 
 import numpy as np
 
-if TYPE_CHECKING:
-    from scipy import special, stats
-else:
-    from .._lazy import lazy_module
-
-    special = lazy_module("scipy.special")
-    stats = lazy_module("scipy.stats")
-
+from .. import _special as special
 from ..core.exceptions import InputValidationError
 from ..core.types import ArrayLike
 from ..core.validation import to_numpy

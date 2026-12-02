@@ -131,10 +131,7 @@ def _ndtri(p: float) -> float:
             / (((((_B[0] * r + _B[1]) * r + _B[2]) * r + _B[3]) * r + _B[4]) * r + 1)
         )
     for _ in range(3):  # Halley on whichever tail keeps the error relative
-        if p < 0.5:
-            e = 0.5 * math.erfc(-x / _SQRT2) - p
-        else:
-            e = (1 - p) - 0.5 * math.erfc(x / _SQRT2)
+        e = 0.5 * math.erfc(-x / _SQRT2) - p if p < 0.5 else (1 - p) - 0.5 * math.erfc(x / _SQRT2)
         u = e * _SQRT2PI * math.exp(x * x / 2)
         x = x - u / (1 + x * u / 2)
     return x
@@ -397,7 +394,7 @@ def _ibeta_start(a: float, b: float, p: float) -> float:
     t = math.exp(a * lna) / a
     u = math.exp(b * lnb) / b
     w = t + u
-    return (a * w * p) ** (1 / a) if p < t / w else 1 - (b * w * (1 - p)) ** (1 / b)
+    return float((a * w * p) ** (1 / a)) if p < t / w else 1 - float((b * w * (1 - p)) ** (1 / b))
 
 
 def _ibeta_solve(a: float, b: float, q: float, upper: bool) -> float:

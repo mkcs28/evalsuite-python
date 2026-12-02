@@ -204,7 +204,7 @@ def coverage_at_risk(correct: Any, confidence: Any, *, risk: float = 0.05) -> Me
     references=(_REF_KADAVATH,),
 )
 def confidence_accuracy_correlation(correct: Any, confidence: Any) -> MetricResult:
-    from scipy import stats
+    from .. import _stats as stats
 
     c, p = _inputs(correct, confidence)
     if c.all() or not c.any():

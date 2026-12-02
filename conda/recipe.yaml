@@ -3,7 +3,7 @@
 # Before submitting: set `version` to the release and `sha256` to the sdist's hash from
 #   https://pypi.org/project/evalsuite-python/#files  (or: pip download --no-binary :all: evalsuite-python==VERSION)
 context:
-  version: "2.1.0"
+  version: "2.1.1"
   name: evalsuite-python
 
 package:
@@ -39,8 +39,6 @@ requirements:
   run:
     - python
     - numpy >=1.22
-    - scipy >=1.8
-    - pandas >=1.4
 
 tests:
   - python:

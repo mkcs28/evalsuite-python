@@ -71,7 +71,7 @@ def _table(data: Any, what: str) -> dict[str, np.ndarray]:
 
 def _auc(y: np.ndarray, s: np.ndarray) -> float:
     """ROC AUC of any real scores by the Mann–Whitney rank sum (ties count one half)."""
-    from scipy.stats import rankdata
+    from ._stats import rankdata
 
     npos = int(y.sum())
     nneg = y.size - npos
@@ -294,7 +294,7 @@ def leakage_report(
         num = [c for c in feats if c not in texts and _is_numeric(tr[c]) and _is_numeric(te[c])]
         exact_rows = {i for i, _ in exact}
         if num and n_tr and n_te:
-            from scipy.spatial import cKDTree
+            from ._spatial import nearest
 
             xtr = np.column_stack([tr[c].astype(float) for c in num])
             xte = np.column_stack([te[c].astype(float) for c in num])
@@ -305,8 +305,7 @@ def leakage_report(
             sd = np.where(sd > 0, sd, 1.0)
             near: list[tuple[int, int, float]] = []
             if ok_tr.any() and ok_te.any():
-                tree = cKDTree((xtr[ok_tr] - mu) / sd)
-                dist, idx = tree.query((xte[ok_te] - mu) / sd, k=1)
+                dist, idx = nearest((xtr[ok_tr] - mu) / sd, (xte[ok_te] - mu) / sd)
                 tr_index = np.flatnonzero(ok_tr)
                 for ti, dd, j in zip(np.flatnonzero(ok_te).tolist(), dist, idx):
                     if dd <= near_tol * math.sqrt(len(num)) and ti not in exact_rows:
@@ -918,7 +917,7 @@ def data_issues(
     # near duplicates (numeric)
     exact_dups = {i for g in dup_groups for i in g}
     if len(num) and n > 1:
-        from scipy.spatial import cKDTree
+        from ._spatial import pairs_within
 
         x = np.column_stack([cols[c].astype(float) for c in num])
         ok = np.all(np.isfinite(x), axis=1)
@@ -928,7 +927,7 @@ def data_issues(
             sd = xs.std(axis=0)
             z = (xs - xs.mean(axis=0)) / np.where(sd > 0, sd, 1.0)
             idx = np.flatnonzero(ok)
-            for a, b in sorted(cKDTree(z).query_pairs(near_tol * math.sqrt(len(num)) + 1e-12)):
+            for a, b in pairs_within(z, near_tol * math.sqrt(len(num)) + 1e-12):
                 i, j = int(idx[a]), int(idx[b])
                 if not (i in exact_dups and j in exact_dups and keys[i] == keys[j]):
                     near.append((i, j))
@@ -1132,8 +1131,7 @@ def annotator_report(ratings: Any, *, alpha: float = 0.05, level: float = 0.95) 
     one row per item and one column per annotator (missing = not rated), or records with ``item``,
     ``annotator`` and ``label``. Each annotator's label is compared with the most common label among the other
     annotators of that item (items with at least two other ratings and no tie)."""
-    from scipy import stats
-
+    from . import _stats as stats
     from .stats.effect import adjust_pvalues
     from .stats.intervals import proportion_ci
 

@@ -25,7 +25,7 @@ _MEAN_LOSSES = {"brier_score", "log_loss", "mae", "mse", "rmse", "mean_bias_erro
 
 
 def _t_quantile(level: float, df: int) -> float:
-    from scipy import stats
+    from . import _stats as stats
 
     return float(stats.t.ppf(1 - (1 - level) / 2, df))
 
