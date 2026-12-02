@@ -47,7 +47,6 @@ def test_sample_size_sensitivity_specificity():
 
 
 def test_clustered_comparison():
-    pytest.importorskip("statsmodels")
     rng = np.random.default_rng(0)
     n = 600
     g = np.repeat(np.arange(100), 6)
@@ -73,11 +72,11 @@ def test_clustered_comparison():
         es.clustered_comparison(y, {"a": a, "b": b}, np.zeros(n))
 
 
-def test_clustered_comparison_needs_statsmodels(monkeypatch):
+def test_clustered_comparison_needs_no_statsmodels(monkeypatch):
     monkeypatch.setitem(sys.modules, "statsmodels", None)
     monkeypatch.setitem(sys.modules, "statsmodels.api", None)
-    with pytest.raises(OptionalDependencyError):
-        es.clustered_comparison([0, 1], {"a": [0, 1], "b": [1, 1]}, [0, 1])
+    r = es.clustered_comparison([0, 1, 1, 0], {"a": [0, 1, 1, 0], "b": [1, 1, 0, 0]}, [0, 0, 1, 1])
+    assert len(r.rows) == 1
 
 
 def test_compare_correction_scope():

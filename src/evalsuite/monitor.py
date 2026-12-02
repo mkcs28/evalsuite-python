@@ -55,7 +55,7 @@ def population_stability_index(reference: Any, current: Any, *, bins: int = 10, 
 
 def ks_drift(reference: Any, current: Any) -> tuple[float, float]:
     """Two-sample Kolmogorov–Smirnov statistic and p-value (SciPy's exact / asymptotic choice)."""
-    from scipy import stats
+    from . import _stats as stats
 
     r = numeric(reference, "reference").ravel()
     c = numeric(current, "current").ravel()

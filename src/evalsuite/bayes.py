@@ -288,7 +288,7 @@ def bayes_correlated_ttest(
     of two models on the same folds. ``test_fraction`` is n_test / n_total of a fold (1/k for k-fold; the default),
     which sets the correlation between folds (Nadeau & Bengio 2003). The posterior of the mean difference is a
     Student t with n − 1 degrees of freedom; probabilities are exact and the draws only feed ``samples``."""
-    from scipy import stats
+    from . import _stats as stats
 
     sa = numeric(scores_a, "scores_a").ravel()
     sb = numeric(scores_b, "scores_b").ravel()
@@ -315,7 +315,7 @@ def bayes_correlated_ttest(
         scale = math.sqrt((1.0 / n + rho / (1.0 - rho)) * var)
         # Student-t posterior; cdf / sf / ppf through scipy.special exactly as scipy.stats.t computes them
         # (standardise, then stdtr / stdtrit), without building a frozen distribution
-        from scipy.special import stdtr, stdtrit
+        from ._special import stdtr, stdtrit
 
         dfree = n - 1
 
