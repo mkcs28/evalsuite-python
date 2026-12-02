@@ -27,7 +27,7 @@ from typing import Any, Optional, Union, cast
 
 import numpy as np
 
-from .core.exceptions import InputValidationError, OptionalDependencyError
+from .core.exceptions import InputValidationError
 from .core.result import MetricResult
 from .core.validation import numeric
 from .stats.results import ConfidenceInterval, TestResult
@@ -294,7 +294,7 @@ class NemenyiResult:
 
 @functools.lru_cache(maxsize=64)
 def _studentized_range_ppf(prob: float, k: int) -> float:
-    from scipy import stats
+    from . import _stats as stats
 
     return float(stats.studentized_range.ppf(prob, k, np.inf))
 
@@ -308,8 +308,7 @@ def nemenyi_test(
 ) -> NemenyiResult:
     """Compare k models over N data sets (or folds): ``scores`` is N × k (a DataFrame's columns name the models),
     or a mapping model → N scores. Ranks are computed per data set (ties share the average rank; 1 = best)."""
-    from scipy import stats
-
+    from . import _stats as stats
     from .stats.hypothesis import friedman_test
 
     if isinstance(scores, dict):
@@ -503,14 +502,11 @@ def clustered_comparison(
     numbers; the absolute error is modelled with a linear model and the effect is the difference in mean
     absolute error. ``method="gee"`` (default): generalised estimating equations with exchangeable correlation
     and robust (sandwich) errors (Liang & Zeger 1986). ``method="mixed"``: a linear mixed model with a random
-    intercept per cluster (``outcome="error"`` only). Needs statsmodels (``pip install evalsuite-python[stats]``).
+    intercept per cluster fitted by REML (``outcome="error"`` only). Both are EvalSuite's own implementations
+    (``evalsuite._models``); the GEE follows statsmodels' algorithm and agrees with it.
     """
-    try:
-        import pandas as pd
-        import statsmodels.api as sm  # type: ignore[import-untyped, unused-ignore]
-        import statsmodels.formula.api as smf  # type: ignore[import-untyped, unused-ignore]
-    except ImportError as exc:
-        raise OptionalDependencyError("statsmodels", "stats", "clustered_comparison") from exc
+    from ._models import gee_exchangeable, lmm_random_intercept
+
     if outcome not in ("correct", "error"):
         raise InputValidationError(f"outcome must be 'correct' or 'error'; got {outcome!r}.")
     if method not in ("gee", "mixed"):
@@ -530,7 +526,8 @@ def clustered_comparison(
     ref = names[0] if reference is None else str(reference)
     if ref not in names:
         raise InputValidationError(f"reference {ref!r} is not one of the models: {names}.")
-    frames = []
+    order = [ref] + [m for m in names if m != ref]
+    vals, mcol = [], []
     for name, pred in predictions.items():
         pr = np.asarray(pred)
         if pr.shape != (n,):
@@ -539,33 +536,33 @@ def clustered_comparison(
             val = (pr == y).astype(float)
         else:
             val = np.abs(numeric(pr, f"predictions[{name!r}]") - numeric(y, "y_true"))
-        frames.append(pd.DataFrame({"value": val, "model": str(name), "cluster": g, "item": np.arange(n)}))
-    df = pd.concat(frames, ignore_index=True)
-    n_clusters = int(pd.unique(df["cluster"]).size)
+        vals.append(val)
+        mcol.append(np.full(n, order.index(str(name))))
+    value = np.concatenate(vals)
+    model_ix = np.concatenate(mcol)
+    cluster = np.concatenate([g] * len(vals))
+    try:
+        n_clusters = int(np.unique(g).size)
+    except TypeError:  # mixed, unorderable cluster labels
+        g = np.asarray([str(v) for v in g.tolist()])
+        cluster = np.concatenate([g] * len(vals))
+        n_clusters = int(np.unique(g).size)
     if n_clusters < 2:
         raise InputValidationError("Need at least two clusters.")
-    df["model"] = pd.Categorical(df["model"], categories=[ref] + [m for m in names if m != ref])
-    formula = "value ~ C(model)"
+    # design: intercept (the reference model) and one indicator per other model, in ``order``
+    x = np.column_stack([np.ones(value.size)] + [(model_ix == j).astype(float) for j in range(1, len(order))])
     if method == "gee":
-        family = sm.families.Binomial() if outcome == "correct" else sm.families.Gaussian()
-        fit = smf.gee(formula, "cluster", df, family=family, cov_struct=sm.cov_struct.Exchangeable()).fit()
+        fit = gee_exchangeable(value, x, cluster, binomial=outcome == "correct")
         label = "GEE (exchangeable, robust SE)"
     else:
-        import warnings
-
-        with warnings.catch_warnings(record=True) as caught:
-            warnings.simplefilter("always")
-            fit = smf.mixedlm(formula, df, groups=df["cluster"]).fit(reml=True, method=["lbfgs"])
+        fit = lmm_random_intercept(value, x, cluster)
         label = "linear mixed model (random intercept)"
-        if not getattr(fit, "converged", True) or any("boundary" in str(w.message) for w in caught):
+        if fit.boundary:
             label += "; cluster variance near zero, so close to ordinary least squares"
     z = float(_stats().norm.ppf(0.5 + level / 2))
     rows = []
-    for m in names:
-        if m == ref:
-            continue
-        key = f"C(model)[T.{m}]"
-        b, se, p = float(fit.params[key]), float(fit.bse[key]), float(fit.pvalues[key])
+    for j, m in enumerate(order[1:], start=1):
+        b, se, p = float(fit.params[j]), float(fit.bse[j]), float(fit.pvalues[j])
         lo, hi = b - z * se, b + z * se
         if outcome == "correct":
             b, lo, hi = math.exp(b), math.exp(lo), math.exp(hi)
@@ -588,6 +585,6 @@ def clustered_comparison(
 
 
 def _stats() -> Any:
-    from scipy import stats
+    from . import _stats as stats
 
     return stats

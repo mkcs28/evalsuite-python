@@ -233,9 +233,8 @@ def _emd(
 ) -> float:
     """Exact earth mover's distance between histograms a and b (both summing to 1).
 
-    Uses POT's network simplex when POT is installed. Otherwise, uniform weights (1/n and 1/m) reduce to an
-    assignment problem: replicate each row m/g and each column n/g times (g = gcd(n, m)) and solve it with
-    SciPy's Hungarian solver; general weights use linear programming (SciPy HiGHS). All three are exact."""
+    Uses POT's network simplex when POT is installed, otherwise EvalSuite's own exact transportation solver
+    (successive shortest paths). Both give the optimal cost."""
     try:
         import ot
     except ImportError:
@@ -247,25 +246,9 @@ def _emd(
             return float(ot.emd2(a, b, cost, check_marginals=False, center_dual=False))
         except TypeError:  # POT versions without these options
             return float(ot.emd2(a, b, cost))
-    n, m = cost.shape
-    if uniform:
-        from scipy.optimize import linear_sum_assignment
+    from .._spatial import transport_cost
 
-        size = n * m // math.gcd(n, m)
-        big = np.repeat(np.repeat(cost, size // n, axis=0), size // m, axis=1)
-        r, c = linear_sum_assignment(big)
-        return float(big[r, c].sum() / size)
-    from scipy.optimize import linprog
-
-    a_eq = np.zeros((n + m, n * m))
-    for i in range(n):
-        a_eq[i, i * m : (i + 1) * m] = 1
-    for j in range(m):
-        a_eq[n + j, j::m] = 1
-    res = linprog(cost.ravel(), A_eq=a_eq[:-1], b_eq=np.concatenate([a, b])[:-1], bounds=(0, None), method="highs")
-    if not res.success:  # pragma: no cover - the transport problem is always feasible
-        raise InputValidationError(f"Earth mover's distance failed: {res.message}")
-    return float(res.fun)
+    return transport_cost(a, b, cost)
 
 
 @register(

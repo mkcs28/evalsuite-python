@@ -152,8 +152,7 @@ def msis(y_true: Any, lower: Any, upper: Any, *, y_train: Any, m: int = 1, level
 def interval_coverage(y_true: Any, lower: Any, upper: Any, *, level: Optional[float] = None) -> MetricResult:
     """Share of observations inside their prediction intervals, with a Wilson interval; with the nominal
     ``level`` the binomial test of coverage = level is added (``params["p_value"]``)."""
-    from scipy import stats
-
+    from . import _stats as stats
     from .stats.intervals import proportion_ci
 
     y, lo, hi = _interval(y_true, lower, upper)
@@ -176,7 +175,7 @@ def crps(
     """Mean continuous ranked probability score. Give ``ensemble`` (n × m sample paths / members) for the
     empirical CRPS E|X − y| − ½E|X − X'|, or ``mean`` and ``sd`` for normal forecasts (closed form). Lower is
     better; for a point forecast it reduces to the absolute error."""
-    from scipy import stats
+    from . import _stats as stats
 
     y = _vec(y_true, "y_true")
     if ensemble is not None:
@@ -222,7 +221,7 @@ def diebold_mariano(
     ``"squared"`` or ``"absolute"``; ``h`` is the forecast horizon (the loss differential's autocorrelation is
     allowed up to lag h − 1). The value is the DM statistic (negative: A's losses are smaller); ``params`` holds
     the p-value and the mean loss difference. ``alternative="less"`` tests that A is more accurate."""
-    from scipy import stats
+    from . import _stats as stats
 
     y, a = _pair(y_true, pred_a)
     _, b = _pair(y_true, pred_b)
