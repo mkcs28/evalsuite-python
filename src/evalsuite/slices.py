@@ -225,8 +225,7 @@ def find_failing_slices(
     """Search one- and (``max_order=2``) two-feature slices for clearly worse performance; see the module
     documentation. ``losses`` (one number per example, higher is worse) replaces the built-in losses.
     Slices smaller than ``min_size`` are skipped."""
-    from scipy import stats
-
+    from . import _stats as stats
     from .stats.effect import adjust_pvalues
 
     if losses is not None:

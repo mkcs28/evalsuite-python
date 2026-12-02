@@ -130,8 +130,27 @@ class AutoReport:
 
 
 def _load(data: Any) -> Any:
-    import pandas as pd
+    from ._table import Table, read_table
 
+    pd: Any
+    try:
+        import pandas as pd
+    except ImportError:  # EvalSuite's own reader
+        pd = None
+    if isinstance(data, Table):
+        return data
+    if isinstance(data, (str, os.PathLike)) and pd is None:
+        path = str(data)
+        if not os.path.exists(path):
+            raise InputValidationError(f"File not found: {path}")
+        ext = os.path.splitext(path)[1].lower()
+        if ext == ".parquet":
+            raise InputValidationError("Reading Parquet files needs pandas (pip install pandas pyarrow).")
+        if ext in (".json", ".jsonl"):
+            return read_table(path, kind=ext[1:])
+        return read_table(path, sep="\t" if ext in (".tsv", ".tab") else ",")
+    if isinstance(data, dict) and pd is None:
+        return Table({str(k): np.asarray(v) for k, v in data.items()})
     if isinstance(data, (str, os.PathLike)):
         path = str(data)
         if not os.path.exists(path):

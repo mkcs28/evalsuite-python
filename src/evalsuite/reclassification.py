@@ -161,7 +161,7 @@ def reclassification(
     """NRI and IDI of a new risk model against an old one on the same patients (see the module docstring).
     ``cutoffs`` (e.g. ``[0.05, 0.2]``) define risk categories for the categorical NRI and the reclassification
     tables; the continuous NRI and the IDI are always reported."""
-    from scipy import stats
+    from . import _stats as stats
 
     yy, (old, new) = _binary(y, p_old, p_new)
     cut = None
@@ -319,8 +319,7 @@ def external_validation(
     y_dev: Any, p_dev: Any, y_ext: Any, p_ext: Any, *, level: float = 0.95
 ) -> ExternalValidation:
     """Compare a model's performance at development and at an external site (see the module docstring)."""
-    from scipy import stats
-
+    from . import _stats as stats
     from .calibration import logistic_fit
 
     yd, (pd_,) = _binary(y_dev, p_dev)

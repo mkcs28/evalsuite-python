@@ -15,13 +15,7 @@ from typing import TYPE_CHECKING, Any, Callable, Literal, Optional, cast
 import numpy as np
 from numpy.typing import NDArray
 
-if TYPE_CHECKING:
-    from scipy import stats
-else:
-    from ._lazy import lazy_module
-
-    stats = lazy_module("scipy.stats")
-
+from . import _stats as stats
 from .classification.metrics import (
     _binary_target,
     _ctx,

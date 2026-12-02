@@ -90,7 +90,7 @@ class StreamingResult:
 
 
 def _z(level: float) -> float:
-    from scipy import stats
+    from . import _stats as stats
 
     return float(stats.norm.ppf(0.5 + level / 2))
 
