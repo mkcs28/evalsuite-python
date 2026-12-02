@@ -30,6 +30,8 @@ unchanged (agreement to rounding, about 1e-12, unless noted below).
 - **pandas is optional** (`pip install evalsuite-python[pandas]`): needed only for `to_dataframe()` and Parquet
   files. Without it, `auto_report` and the command line read CSV, TSV, JSON and JSON-lines files with a built-in
   reader that infers column types as `pandas.read_csv` does.
+- The Shapiro–Wilk test is always Royston's algorithm as SciPy 1.18 computes it; with an older SciPy installed,
+  2.1.0 used SciPy's Fortran routine, which differs in about the 9th digit of W.
 - `import evalsuite` plus a first statistical test takes about 90 ms instead of about 320 ms.
 
 ### Fixed
