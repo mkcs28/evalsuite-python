@@ -10,6 +10,7 @@ pub mod coco;
 pub mod curve;
 pub mod groups;
 pub mod hash;
+pub mod kdtree;
 pub mod meteor;
 pub mod permutation;
 pub mod qa;
