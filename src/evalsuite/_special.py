@@ -442,13 +442,13 @@ def _ibeta_parts(a: float, b: float, x: float, y: float) -> tuple[float, float]:
             # a huge: this continued fraction (in x, near 1) loses about log10(a) digits; the asymptotic
             # expansion does not
             lo = _bgrat(a, b, x, y)
-            if lo == lo and 0 <= lo <= 1:
+            if not math.isnan(lo) and 0 <= lo <= 1:  # NaN first: ordered comparisons with NaN raise FE_INVALID
                 return lo, 1 - lo
         lo = math.exp(_lbeta_neg(a, b) + a * lx + b * ly) * _betacf(a, b, x) / a
         return lo, 1 - lo
     if b >= 1e4 and a <= 100:
         hi = _bgrat(b, a, y, x)
-        if hi == hi and 0 <= hi <= 1:
+        if not math.isnan(hi) and 0 <= hi <= 1:
             return 1 - hi, hi
     hi = math.exp(_lbeta_neg(a, b) + a * lx + b * ly) * _betacf(b, a, y) / b
     return 1 - hi, hi
@@ -639,7 +639,7 @@ def _t_ppf_fast(q: float, df: float) -> float:
     lc = _lgamma_diff(df / 2, 0.5) - 0.5 * math.log(df * math.pi)
     for _ in range(6):
         dens = math.exp(lc - (df + 1) / 2 * math.log1p(t * t / df))
-        if not dens > 0:
+        if math.isnan(dens) or dens <= 0:
             return math.nan
         u = (_t_sf(t, df) - q) / dens  # Newton step for sf(t) = q (sf decreases: t grows when sf > q)
         h = u * (df + 1) * t / (df + t * t)  # Halley: f = sf − q, f' = −pdf, f'' = pdf (df + 1) t / (df + t²)
