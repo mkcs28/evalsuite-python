@@ -260,7 +260,7 @@ def moverscore(
     average: Optional[str] = "mean",
 ) -> MetricResult:
     """MoverScore from token embeddings (and optional IDF weights) you computed; uses an exact transport
-    solver (POT's ``ot.emd2`` when installed, otherwise SciPy), identical to POT."""
+    solver of EvalSuite's own (successive shortest paths), whose costs equal POT's ``ot.emd2``."""
     refs = _matrices(reference_embeddings, "reference_embeddings")
     preds = _matrices(prediction_embeddings, "prediction_embeddings")
     if len(refs) != len(preds):
