@@ -197,8 +197,11 @@ def _vision_cases(n: int, rng: np.random.Generator) -> list[Case]:
         refs[cases[0][0]] = sk_overlap
     except ImportError:
         pass
-    from scipy import ndimage
-    from scipy.spatial.distance import directed_hausdorff
+    try:
+        from scipy import ndimage
+        from scipy.spatial.distance import directed_hausdorff
+    except ImportError:  # no SciPy: no reference timing for Hausdorff
+        ndimage = None
 
     def scipy_hd() -> list[float]:
         out = []
@@ -210,7 +213,8 @@ def _vision_cases(n: int, rng: np.random.Generator) -> list[Case]:
             out.append(max(directed_hausdorff(pts[0], pts[1])[0], directed_hausdorff(pts[1], pts[0])[0]))
         return out
 
-    refs[cases[1][0]] = scipy_hd
+    if ndimage is not None:
+        refs[cases[1][0]] = scipy_hd
     try:
         import contextlib as _ctx
         import io
@@ -485,11 +489,16 @@ def _clinical_cases(n: int, rng: np.random.Generator) -> list[Case]:
         refs["clinical: sensitivity, specificity, LR+, LR−"] = sk_diag
     except (ImportError, AttributeError):
         pass
-    from scipy import stats
+    try:
+        from scipy import stats
 
-    refs["statistics: Welch t-test"] = lambda: [stats.ttest_ind(a, b, equal_var=False).pvalue]
-    refs["statistics: Mann–Whitney U"] = lambda: [stats.mannwhitneyu(a, b).pvalue]
-    refs["statistics: Cramér's V (5×5 table)"] = lambda: [stats.contingency.association(table, method="cramer")]
+        refs["statistics: Welch t-test"] = lambda: [stats.ttest_ind(a, b, equal_var=False).pvalue]
+        refs["statistics: Mann–Whitney U"] = lambda: [stats.mannwhitneyu(a, b).pvalue]
+        refs["statistics: Cramér's V (5×5 table)"] = lambda: [
+            stats.contingency.association(table, method="cramer")
+        ]
+    except ImportError:  # no SciPy: these rows are timed without a reference
+        pass
     try:
         import statsmodels.api as sm  # type: ignore[import-untyped]
         from statsmodels.stats.contingency_tables import Table2x2  # type: ignore[import-untyped]
@@ -626,11 +635,14 @@ def _llmsys_cases(n: int, rng: np.random.Generator) -> list[Case]:
             return [float(np.mean(flags))]
 
         refs[cases[3][0]] = js_ref
-    from scipy import stats as _st
+    try:
+        from scipy import stats as _st
 
-    res = _st.ttest_ind(src[:3], tgt[:3], equal_var=False)
-    if hasattr(res, "confidence_interval"):
-        refs[cases[4][0]] = lambda: list(_st.ttest_ind(src, tgt, equal_var=False).confidence_interval(0.95))
+        res = _st.ttest_ind(src[:3], tgt[:3], equal_var=False)
+        if hasattr(res, "confidence_interval"):
+            refs[cases[4][0]] = lambda: list(_st.ttest_ind(src, tgt, equal_var=False).confidence_interval(0.95))
+    except ImportError:
+        pass
     del _json
     return [(name, ref, es_fn, own if own is not None else refs.get(name)) for name, ref, es_fn, own in cases]
 
@@ -885,10 +897,14 @@ def run_benchmarks(
     ``compare_sklearn=False`` times EvalSuite alone. Rows keep ``sklearn_ms``/``sklearn_peak_mb`` for rows
     whose reference is scikit-learn, for compatibility with 0.1.x.
     """
-    import scipy
-
     import evalsuite as es
 
+    try:  # SciPy is only a reference implementation here; EvalSuite itself does not need it
+        import scipy
+
+        scipy_version: Optional[str] = scipy.__version__
+    except ImportError:
+        scipy_version = None
     if repeat < 1:
         raise ValueError("repeat must be at least 1.")
     if suite not in ("all", "core", "clinical", "vision", "llm", "llmsys", "metrics"):
@@ -949,7 +965,7 @@ def run_benchmarks(
         "evalsuite": es.__version__,
         "python": platform.python_version(),
         "numpy": np.__version__,
-        "scipy": scipy.__version__ if suite != "core" else None,
+        "scipy": scipy_version if suite != "core" else None,
         "sklearn": versions["sklearn"],
         "statsmodels": versions["statsmodels"] if suite != "core" else None,
         "pycocotools": versions["pycocotools"] if suite in ("all", "vision", "metrics") else None,
