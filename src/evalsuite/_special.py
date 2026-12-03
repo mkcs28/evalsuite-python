@@ -532,7 +532,9 @@ def _ibeta_solve(a: float, b: float, q: float, upper: bool) -> float:
             step = u / (1 - 0.5 * c)
             nx = x - step
             if lo < nx < hi:
-                if abs(step) <= 2 * _EPS * nx:
+                # I itself carries rounding noise (about 1e-12 relative for parameters near 1e5), so a step of a
+                # few dozen ulp means x is as exact as I allows; chasing smaller steps only bisects the noise
+                if abs(step) <= 64 * _EPS * nx:
                     return nx
                 x = nx
                 continue

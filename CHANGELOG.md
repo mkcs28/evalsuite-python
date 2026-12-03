@@ -12,6 +12,11 @@ Bug fixes found by fuzzing every public function, the speed lost in 2.1.1 won ba
 that were blocked. Results are unchanged unless a fix says otherwise.
 
 ### Fixed
+- **Accuracy at very large degrees of freedom (from 2.1.1).** The t, F and beta tails lost about log10(df)
+  digits when one parameter of the incomplete beta function was huge (relative error 7e-11 at df = 10⁶, 5e-9 at
+  10⁸, up to 0.1 at 10¹⁶; a t-test on a million observations has df ≈ 10⁶). The continued fraction is now
+  replaced there by DiDonato & Morris's asymptotic expansion (TOMS 708, BGRAT): exact to about 1e-13 for every
+  df, which is also more accurate than SciPy's `t.sf` in this range.
 - **A NaN probability made `report_card` hang** (and any other DeLong interval with the compiled core): the
   ranking kernel looped forever on NaN. It now terminates, sorts by a total order, and `roc_auc_ci` and
   `report_card` reject NaN / infinite scores with the same message as `roc_auc` (`roc_auc_ci` used to return
@@ -42,6 +47,9 @@ Every row of the benchmark suite is now as fast as in 2.1.0 or faster (2.1.1 had
 - The studentized range (Nemenyi test, Tukey) integrates on fixed nodes in one batch: 13.8 ms (2.1.1) →
   1.8 ms; agreement with SciPy about 5e-14.
 - Binary erosion (boundary IoU, surface distances) by shifted boolean ANDs: 2.1 → 1.8 ms.
+- t quantiles (every t-based interval and the Bayesian correlated t-test) start from Hill's approximation and
+  finish with Halley steps: 45 → 13 µs each, exact to about 3e-14. Beta quantiles (Clopper–Pearson intervals)
+  skip one incomplete-beta evaluation: `proportion_ci` 0.44 → 0.13 ms.
 - Isotonic recalibration sorts once instead of twice: 18 → 9 ms at 100 000 rows (faster than scikit-learn's
   16 ms), identical output.
 
