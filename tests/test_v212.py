@@ -135,3 +135,34 @@ def test_benchmarks_run_without_scipy(tmp_path):
     )
     res = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, timeout=600)  # noqa: S603
     assert res.returncode == 0, res.stderr[-3000:]
+
+
+def test_wrong_input_types_give_clear_errors():
+    """Found by fuzzing: these raised raw AttributeError / IndexError / TypeError from inside the code."""
+    arr = np.array([0.1, 0.2])
+    with pytest.raises(InputValidationError, match="runs must map"):
+        es.cost_quality_report(arr)
+    with pytest.raises(InputValidationError, match="history entry"):
+        es.history_diff(arr, arr)
+    with pytest.raises(InputValidationError, match="history entries"):
+        es.history_html([1.0, 2.0])
+    with pytest.raises(InputValidationError, match="history entries"):
+        es.history_html("not a list")
+    with pytest.raises(InputValidationError, match="Benchmark name"):
+        es.load_benchmark(None)
+    with pytest.raises(InputValidationError, match="HTML string"):
+        es.make_interactive(None)
+    with pytest.raises(KeyError, match="metric id string"):
+        es.metric_info(None)
+    with pytest.raises(InputValidationError, match="pattern"):
+        es.format_compliance(["a", "b"], np.array(["a"]))
+
+
+def test_bland_altman_huge_values_do_not_overflow():
+    rng = np.random.default_rng(4)
+    a = rng.normal(size=40) * 1e300
+    b = a + rng.normal(size=40) * 1e299
+    r = es.bland_altman(a, b)  # used to raise OverflowError from float ** 2
+    assert r is not None
+    lr = _stats.linregress(a, b)
+    assert not math.isnan(lr.slope)

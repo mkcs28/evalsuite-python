@@ -168,6 +168,8 @@ BENCHMARKS: dict[str, BenchmarkSpec] = {
 
 
 def spec(name: str) -> BenchmarkSpec:
+    if not isinstance(name, str):
+        raise InputValidationError(f"Benchmark name must be a string such as 'mmlu'; got {type(name).__name__}.")
     key = name.lower().replace("_", "-")
     if key not in BENCHMARKS:
         raise InputValidationError(f"Unknown benchmark {name!r}. Available: {', '.join(BENCHMARKS)}.")

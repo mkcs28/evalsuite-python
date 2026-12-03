@@ -623,6 +623,10 @@ def cost_quality_report(
     """Per model: mean quality (each record's ``correct`` (bool) or ``score``), cost per item and latency, with
     intervals. Cost comes from each record's ``cost``, or from ``input_tokens`` / ``output_tokens`` and
     ``prices[model] = (price per 1M input tokens, price per 1M output tokens)``."""
+    if not isinstance(runs, Mapping):
+        raise InputValidationError(
+            "runs must map each model name to its list of records (dicts with correct/score, cost, latency)."
+        )
     rng = np.random.default_rng(random_state)
     rows = []
     for model, recs in runs.items():

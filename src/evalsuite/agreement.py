@@ -366,7 +366,12 @@ def bland_altman(method_a: Any, method_b: Any, *, level: float = 0.95, loa_level
     m = (a + b) / 2
     n = d.size
     bias = float(d.mean())
-    sd = float(d.std(ddof=1))
+    big = float(np.max(np.abs(d))) if d.size else 0.0
+    if math.isfinite(big) and big > 1e100:  # squares would overflow: scale by a power of two (exact) and back
+        sc = 2.0 ** math.floor(math.log2(big))
+        sd = float((d / sc).std(ddof=1)) * sc
+    else:
+        sd = float(d.std(ddof=1))
     z = float(stats.norm.ppf(1 - (1 - ll) / 2))
     t = float(stats.t.ppf(1 - (1 - lv) / 2, n - 1))
     se_bias = sd / math.sqrt(n)

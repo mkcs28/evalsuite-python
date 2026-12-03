@@ -109,6 +109,8 @@ def list_metrics(category: Optional[str] = None) -> list[str]:
 
 def metric_info(metric_id: str) -> MetricInfo:
     """Documentation for one metric, e.g. ``metric_info("classification.mcc")``."""
+    if not isinstance(metric_id, str):
+        raise KeyError(f"metric_info needs a metric id string such as 'classification.mcc'; got {metric_id!r}.")
     _load_all()
     try:
         return _REGISTRY[metric_id]
