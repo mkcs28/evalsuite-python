@@ -8,8 +8,8 @@ and benchmark contamination.
 >>> es.cost_quality_report({"a": runs_a, "b": runs_b})          # quality, cost and latency per model
 >>> es.contamination_check(benchmark_items, training_texts)     # n-gram overlap with training data
 
-``run_model`` calls the provider's official SDK (``pip install openai`` / ``anthropic``; keys come from the usual
-environment variables and are never stored) or any Python callable, with retries, a small thread pool and an
+``run_model`` calls OpenAI, Anthropic, Gemini and OpenAI-compatible servers over plain HTTPS with the standard
+library (no SDKs; keys come from the usual environment variables and are never stored) or any Python callable, with retries, a small thread pool and an
 on-disk cache in EvalSuite's cache folder (``evalsuite cache info``), so re-running an evaluation costs nothing.
 Responses record latency and token counts for cost reports. Intervals in the reports are Wilson intervals for
 rates and cluster-bootstrap percentile intervals (by dialogue / episode) for means.
@@ -69,6 +69,15 @@ _COMPATIBLE = {
 }
 
 
+def _key(*names: str, provider: str) -> str:
+    """The API key from the first set environment variable (keys are never stored or logged)."""
+    for n in names:
+        v = os.environ.get(n, "")
+        if v:
+            return v
+    raise InputValidationError(f"Set the {names[0]} environment variable to use {provider} models.")
+
+
 def _call_openai(
     model: str,
     prompt: str,
@@ -78,64 +87,84 @@ def _call_openai(
     base_url: Optional[str] = None,
     key_env: Optional[str] = None,
 ) -> dict[str, Any]:
-    try:
-        import openai  # type: ignore[import-not-found, unused-ignore]
-    except ImportError as exc:
-        raise OptionalDependencyError("openai", "openai", "run_model") from exc
+    """OpenAI's Chat Completions API (or any OpenAI-compatible server) over plain HTTPS."""
+    from ._http import post_json
+
     if base_url is None:
-        client = openai.OpenAI()
-    else:  # keys only ever come from the environment; local servers need none
-        key = os.environ.get(key_env, "") if key_env else os.environ.get("OPENAI_API_KEY", "not-needed")
+        url = os.environ.get("OPENAI_BASE_URL", "https://api.openai.com/v1")
+        key: Optional[str] = _key("OPENAI_API_KEY", provider="OpenAI")
+    else:  # local / compatible servers: a key only when the provider needs one
+        url = base_url
+        key = os.environ.get(key_env, "") if key_env else os.environ.get("OPENAI_API_KEY", "")
         if key_env and not key:
             raise InputValidationError(f"Set the {key_env} environment variable to use this provider.")
-        client = openai.OpenAI(base_url=base_url, api_key=key or "not-needed")
     messages = ([{"role": "system", "content": system}] if system else []) + [{"role": "user", "content": prompt}]
-    resp = client.chat.completions.create(model=model, messages=messages, **params)
-    usage = getattr(resp, "usage", None)
+    headers = {"Authorization": f"Bearer {key}"} if key else {}
+    resp = post_json(
+        url.rstrip("/") + "/chat/completions", {"model": model, "messages": messages, **params}, headers
+    )
+    usage = resp.get("usage") or {}
+    choices = resp.get("choices") or [{}]
     return {
-        "output": resp.choices[0].message.content or "",
-        "input_tokens": getattr(usage, "prompt_tokens", None),
-        "output_tokens": getattr(usage, "completion_tokens", None),
+        "output": (choices[0].get("message") or {}).get("content") or "",
+        "input_tokens": usage.get("prompt_tokens"),
+        "output_tokens": usage.get("completion_tokens"),
     }
 
 
 def _call_anthropic(model: str, prompt: str, system: Optional[str], params: Mapping[str, Any]) -> dict[str, Any]:
-    try:
-        import anthropic  # type: ignore[import-not-found, unused-ignore]
-    except ImportError as exc:
-        raise OptionalDependencyError("anthropic", "anthropic", "run_model") from exc
-    client = anthropic.Anthropic()
-    kw = dict(params)
-    kw.setdefault("max_tokens", 1024)
+    """Anthropic's Messages API over plain HTTPS."""
+    from ._http import post_json
+
+    url = os.environ.get("ANTHROPIC_BASE_URL", "https://api.anthropic.com").rstrip("/") + "/v1/messages"
+    headers = {"x-api-key": _key("ANTHROPIC_API_KEY", provider="Anthropic"), "anthropic-version": "2023-06-01"}
+    body: dict[str, Any] = {"model": model, "messages": [{"role": "user", "content": prompt}], **params}
+    body.setdefault("max_tokens", 1024)
     if system:
-        kw["system"] = system
-    resp = client.messages.create(model=model, messages=[{"role": "user", "content": prompt}], **kw)
-    text = "".join(getattr(b, "text", "") for b in resp.content)
-    usage = getattr(resp, "usage", None)
-    return {
-        "output": text,
-        "input_tokens": getattr(usage, "input_tokens", None),
-        "output_tokens": getattr(usage, "output_tokens", None),
-    }
+        body["system"] = system
+    resp = post_json(url, body, headers)
+    text = "".join(b.get("text", "") for b in resp.get("content") or [] if isinstance(b, dict))
+    usage = resp.get("usage") or {}
+    return {"output": text, "input_tokens": usage.get("input_tokens"), "output_tokens": usage.get("output_tokens")}
+
+
+# generation settings Gemini names in camelCase (the SDK's snake_case names are accepted too)
+_GEMINI_CONFIG = {
+    "max_tokens": "maxOutputTokens",
+    "max_output_tokens": "maxOutputTokens",
+    "temperature": "temperature",
+    "top_p": "topP",
+    "top_k": "topK",
+    "stop": "stopSequences",
+    "stop_sequences": "stopSequences",
+    "candidate_count": "candidateCount",
+    "presence_penalty": "presencePenalty",
+    "frequency_penalty": "frequencyPenalty",
+    "seed": "seed",
+    "response_mime_type": "responseMimeType",
+}
 
 
 def _call_gemini(model: str, prompt: str, system: Optional[str], params: Mapping[str, Any]) -> dict[str, Any]:
-    try:
-        from google import genai  # type: ignore[import-not-found, import-untyped, attr-defined, unused-ignore]
-    except ImportError as exc:
-        raise OptionalDependencyError("google-genai", "gemini", "run_model") from exc
-    client = genai.Client()  # reads GEMINI_API_KEY / GOOGLE_API_KEY from the environment
-    config = dict(params)
-    if "max_tokens" in config:
-        config["max_output_tokens"] = config.pop("max_tokens")
+    """Google's Gemini API (``generateContent``) over plain HTTPS."""
+    from ._http import post_json
+
+    base = os.environ.get("GEMINI_BASE_URL", "https://generativelanguage.googleapis.com/v1beta").rstrip("/")
+    key = _key("GEMINI_API_KEY", "GOOGLE_API_KEY", provider="Gemini")
+    config = {_GEMINI_CONFIG.get(k, k): v for k, v in params.items()}
+    body: dict[str, Any] = {"contents": [{"role": "user", "parts": [{"text": prompt}]}]}
+    if config:
+        body["generationConfig"] = config
     if system:
-        config["system_instruction"] = system
-    resp = client.models.generate_content(model=model, contents=prompt, config=config or None)
-    usage = getattr(resp, "usage_metadata", None)
+        body["systemInstruction"] = {"parts": [{"text": system}]}
+    resp = post_json(f"{base}/models/{model}:generateContent", body, {"x-goog-api-key": key})
+    cands = resp.get("candidates") or [{}]
+    parts = (cands[0].get("content") or {}).get("parts") or []
+    usage = resp.get("usageMetadata") or {}
     return {
-        "output": getattr(resp, "text", "") or "",
-        "input_tokens": getattr(usage, "prompt_token_count", None),
-        "output_tokens": getattr(usage, "candidates_token_count", None),
+        "output": "".join(p.get("text", "") for p in parts if isinstance(p, dict)),
+        "input_tokens": usage.get("promptTokenCount"),
+        "output_tokens": usage.get("candidatesTokenCount"),
     }
 
 

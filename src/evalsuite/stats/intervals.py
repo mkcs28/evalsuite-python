@@ -574,9 +574,13 @@ def proportion_ci(
         # Rounding can leave a bound a hair past the estimate at 0 or n successes; the interval always holds it.
         low, high = max(0.0, min(p, centre - half)), min(1.0, max(p, centre + half))
     elif method == "clopper-pearson":
-        # Beta quantiles via the inverse regularised incomplete beta function (what scipy.stats.beta.ppf uses).
-        low = 0.0 if successes == 0 else special.betaincinv(successes, n - successes + 1, alpha / 2)
-        high = 1.0 if successes == n else special.betaincinv(successes + 1, n - successes, 1 - alpha / 2)
+        # Beta quantiles via the inverse regularised incomplete beta function (what scipy.stats.beta.ppf uses);
+        # the compiled core runs the same arithmetic (identical bits) without the interpreter overhead.
+        if core is not None:
+            low, high = core.clopper_pearson(int(successes), int(n), alpha)
+        else:
+            low = 0.0 if successes == 0 else special.betaincinv(successes, n - successes + 1, alpha / 2)
+            high = 1.0 if successes == n else special.betaincinv(successes + 1, n - successes, 1 - alpha / 2)
     elif method == "normal":
         half = z * math.sqrt(p * (1 - p) / n)
         low, high = max(0.0, p - half), min(1.0, p + half)

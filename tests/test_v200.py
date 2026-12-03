@@ -271,33 +271,10 @@ def test_run_model_retries():
 
 
 def test_run_model_providers_mocked(monkeypatch, tmp_path):
+    """The providers are plain HTTPS calls now; tests/test_v213.py checks them against a local server."""
     monkeypatch.setenv("EVALSUITE_CACHE", str(tmp_path))
-    ns = types.SimpleNamespace
-
-    class OpenAI:
-        def __init__(self):
-            self.chat = ns(
-                completions=ns(
-                    create=lambda **kw: ns(
-                        choices=[ns(message=ns(content="hi"))], usage=ns(prompt_tokens=4, completion_tokens=1)
-                    )
-                )
-            )
-
-    class Anthropic:
-        def __init__(self):
-            self.messages = ns(
-                create=lambda **kw: ns(content=[ns(text="yo")], usage=ns(input_tokens=5, output_tokens=2))
-            )
-
-    monkeypatch.setitem(sys.modules, "openai", ns(OpenAI=OpenAI))
-    monkeypatch.setitem(sys.modules, "anthropic", ns(Anthropic=Anthropic))
-    o = es.run_model(["p"], "openai:gpt-x", system="s", temperature=0)
-    assert o[0]["prediction"] == "hi" and o[0]["input_tokens"] == 4
-    a = es.run_model(["p"], "anthropic:claude-x", system="s", max_tokens=10)
-    assert a[0]["prediction"] == "yo" and a[0]["output_tokens"] == 2
-    monkeypatch.setitem(sys.modules, "openai", None)
-    with pytest.raises(OptionalDependencyError):
+    monkeypatch.delenv("OPENAI_API_KEY", raising=False)
+    with pytest.raises(InputValidationError, match="OPENAI_API_KEY"):
         es.run_model(["zz"], "openai:other", cache=False)
 
 

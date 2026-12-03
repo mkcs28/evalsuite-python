@@ -161,6 +161,14 @@ jobs:
           python -m venv /tmp/bench && /tmp/bench/bin/pip install -q dist/evalsuite_python-*-cp39-abi3-manylinux*x86_64.whl scikit-learn scipy pandas
           /tmp/bench/bin/evalsuite benchmark --suite metrics --sizes 10000 --format json \
             --output "dist/evalsuite_python-${{ needs.build.outputs.version }}.benchmark-metrics.json"
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: repo
+          persist-credentials: false
+      - name: conda-forge recipe with this release's version and sdist sha256 (attached to the release)
+        run: |
+          python3 repo/scripts/conda_recipe.py --sdist dist/evalsuite_python-*.tar.gz \
+            --recipe repo/conda/recipe.yaml --out "dist/evalsuite_python-${{ needs.build.outputs.version }}.conda-recipe.yaml"
       - name: Create the GitHub release, or attach the files if it already exists
         env:
           GH_TOKEN: ${{ github.token }}

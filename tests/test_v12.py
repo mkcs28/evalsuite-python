@@ -2,13 +2,12 @@
 
 import json
 import math
-import sys
 
 import numpy as np
 import pytest
 
 import evalsuite as es
-from evalsuite.core.exceptions import InputValidationError, OptionalDependencyError
+from evalsuite.core.exceptions import InputValidationError
 
 # ------------------------------------------------------------------------------------------------ planning
 
@@ -317,9 +316,6 @@ def test_benchmark_presets_in_leaderboard():
     assert "A. one" in es.format_multiple_choice("Q?", ["one", "two"])
 
 
-def test_load_benchmark_needs_datasets(monkeypatch):
-    monkeypatch.setitem(sys.modules, "datasets", None)
-    with pytest.raises(OptionalDependencyError):
-        es.load_benchmark("gsm8k")
+def test_benchmark_registry():
     assert set(es.BENCHMARKS) >= {"gsm8k", "mmlu", "arc", "truthfulqa", "humaneval"}
     assert math.isfinite(1.0)

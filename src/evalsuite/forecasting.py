@@ -182,15 +182,34 @@ def crps(
         e = np.asarray(ensemble, dtype=np.float64)
         if e.ndim == 1:
             e = e[:, None]
-        if e.shape[0] != y.size or not np.all(np.isfinite(e)):
-            raise InputValidationError(f"ensemble must be finite with {y.size} rows; got shape {e.shape}.")
+        bad = f"ensemble must be finite with {y.size} rows; got shape {e.shape}."
+        if e.shape[0] != y.size:
+            raise InputValidationError(bad)
         m = e.shape[1]
-        s = np.sort(e, axis=1)
-        term1 = np.abs(e - y[:, None]).mean(axis=1)
-        # E|X − X'| from sorted members: (2/m²) Σ_i (2i − m − 1) x_(i)
-        idx = np.arange(1, m + 1)
-        term2 = (2.0 / m**2) * ((2 * idx - m - 1) * s).sum(axis=1)
-        v = term1 - 0.5 * term2
+        from ._native import array_view, core
+
+        if core is not None and y.size and m:
+            # the compiled core: the same sums in NumPy's pairwise order, one row at a time (identical bits), and
+            # the finiteness check in the same pass. Wide rows are sorted by NumPy's vectorised sort first, narrow
+            # ones by a sorting network in the core.
+            ec = np.ascontiguousarray(e)
+            yc = np.ascontiguousarray(y)
+            sc = np.sort(ec, axis=1) if m > 32 else np.zeros(0)
+            raw = core.crps_ensemble(
+                array_view(yc, np.float64)[1], array_view(ec, np.float64)[1], array_view(sc, np.float64)[1], m
+            )
+            if raw is None:
+                raise InputValidationError(bad)
+            v = np.frombuffer(raw, dtype=np.float64)
+        else:
+            if not np.all(np.isfinite(e)):
+                raise InputValidationError(bad)
+            s = np.sort(e, axis=1)
+            term1 = np.abs(e - y[:, None]).mean(axis=1)
+            # E|X − X'| from sorted members: (2/m²) Σ_i (2i − m − 1) x_(i)
+            idx = np.arange(1, m + 1)
+            term2 = (2.0 / m**2) * ((2 * idx - m - 1) * s).sum(axis=1)
+            v = term1 - 0.5 * term2
         params: dict[str, Any] = {"form": "ensemble", "members": m}
     elif mean is not None and sd is not None:
         mu = np.broadcast_to(np.asarray(mean, dtype=np.float64), y.shape)
