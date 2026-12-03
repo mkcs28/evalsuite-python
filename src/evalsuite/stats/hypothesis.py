@@ -12,19 +12,13 @@ from __future__ import annotations
 import functools
 import math
 import warnings
-from typing import TYPE_CHECKING, Literal, Optional
+from typing import Literal, Optional
 
 import numpy as np
 from numpy.typing import NDArray
 
-if TYPE_CHECKING:
-    from scipy import special, stats
-else:
-    from .._lazy import lazy_module
-
-    special = lazy_module("scipy.special")
-    stats = lazy_module("scipy.stats")
-
+from .. import _special as special
+from .. import _stats as stats
 from ..core.exceptions import InputValidationError, StatisticalTestError
 from ..core.types import ArrayLike
 from ..core.validation import check_finite, numeric, to_numpy
@@ -258,17 +252,13 @@ def _wilcoxon_fast(
     has_ties = bool(np.any(ties > 1))
     count = nz.shape[0]
     if d.shape[0] <= 50 and not (has_ties or n_zero > 0):
-        try:
-            from scipy.stats._wilcoxon import WilcoxonDistribution
-        except ImportError:  # SciPy < 1.12
-            return stat, None
-        dist = WilcoxonDistribution(np.asarray(count))
+        lo, hi = math.ceil(t_plus), math.floor(t_plus)
         if alternative == "less":
-            p = float(dist.cdf(np.ceil(t_plus)))
+            p = stats._wilcoxon_cdf(lo, count)
         elif alternative == "greater":
-            p = float(dist.sf(np.floor(t_plus)))
+            p = stats._wilcoxon_sf(hi, count)
         else:
-            p = float(np.clip(2 * min(dist.sf(np.floor(t_plus)), dist.cdf(np.ceil(t_plus))), 0, 1))
+            p = min(max(2 * min(stats._wilcoxon_sf(hi, count), stats._wilcoxon_cdf(lo, count)), 0.0), 1.0)
         return stat, p
     if d.shape[0] <= 13 and (has_ties or n_zero > 0):
         return stat, None
@@ -402,28 +392,14 @@ def shapiro_wilk_test(x: ArrayLike) -> TestResult:
     a = _vec(x, "x", 3)
     if np.ptp(a) == 0:
         raise StatisticalTestError("The Shapiro–Wilk test is undefined for constant data.")
-    fast = _shapiro_fast(a)
-    if fast is None:
-        res = stats.shapiro(a)
-        w, p = float(res.statistic), float(res.pvalue)
-    else:
-        w, p = fast
+    w, p = _shapiro(a)
     return TestResult("shapiro-wilk", w, p, params={"n": int(a.shape[0])})
-
-
-def _scipy_has_numpy_swilk() -> bool:
-    try:
-        from scipy.stats import _morestats
-
-        return hasattr(_morestats, "_swilk_w")
-    except ImportError:  # pragma: no cover
-        return False
 
 
 @functools.lru_cache(maxsize=64)
 def _swilk_coefficients(n: int) -> NDArray[np.float64]:
     """Royston's (1992) Shapiro–Wilk weights for sample size n (n > 3), exactly as scipy.stats.shapiro computes
-    them in SciPy >= 1.12. They depend only on n, so they are computed once per size."""
+    them (SciPy >= 1.12). They depend only on n, so they are computed once per size."""
     vdot = getattr(np, "vecdot", np.dot)
     i = np.arange(1, n + 1, dtype=np.float64)
     m = special.ndtri((i - 3 / 8) / (n + 1 / 4))
@@ -449,11 +425,9 @@ def _swilk_coefficients(n: int) -> NDArray[np.float64]:
     return a
 
 
-def _shapiro_fast(x: NDArray[np.float64]) -> Optional[tuple[float, float]]:
-    """scipy.stats.shapiro without its per-call overhead and with cached weights; None on SciPy < 1.12, whose
-    Fortran implementation (a different algorithm) is then used instead so results always match SciPy."""
-    if not _scipy_has_numpy_swilk():
-        return None
+def _shapiro(x: NDArray[np.float64]) -> tuple[float, float]:
+    """Shapiro–Wilk W and p-value by Royston's (1992, 1995) algorithm with cached weights; the same arithmetic as
+    ``scipy.stats.shapiro`` (SciPy >= 1.12)."""
     vdot = getattr(np, "vecdot", np.dot)
     n = x.shape[0]
     y = np.sort(x)

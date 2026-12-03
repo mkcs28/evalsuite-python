@@ -23,6 +23,15 @@ src = re.sub(r'members = \[[^\]]*\]', 'members = ["evalsuite-core", "evalsuite",
 open(sys.argv[2], "w").write(src)
 PY
 cp "$repo/rust/Cargo.lock" "$dst/Cargo.lock"
+# The R package builds the libraries only: drop dev-dependencies (benchmark and test tools such as criterion),
+# so they are not vendored (some carry Windows import libraries with paths too long for R's tar format).
+python3 - "$dst" <<'PY'
+import glob, re, sys
+for p in glob.glob(sys.argv[1] + "/evalsuite*/Cargo.toml"):
+    s = open(p).read()
+    s = re.sub(r"\n\[dev-dependencies\][^\[]*", "\n", s)
+    open(p, "w").write(s)
+PY
 (cd "$dst" && cargo vendor v > vendor-config.toml)
 mkdir -p "$dst/.cargo"
 mv "$dst/vendor-config.toml" "$dst/.cargo/config.toml"
@@ -38,11 +47,35 @@ PY
 # Trim vendored crates to what a build needs (tests, benches, examples, docs carry very long paths that R's tar
 # format rejects) and clear the file list in their checksums so cargo accepts the trimmed sources.
 python3 - "$dst/v" <<'PY'
-import json, os, shutil, sys
+import json, os, re, shutil, sys
 root = sys.argv[1]
+INCLUDE = re.compile(r'include_(?:str|bytes)!\(\s*"([^"]+)"')
+
+
+def referenced_dirs(d):
+    """Top-level folders a crate's sources pull in with include_str! / include_bytes! (e.g. fancy-regex's docs)."""
+    keep = set()
+    for base, _dirs, files in os.walk(os.path.join(d, "src")):
+        for f in files:
+            if f.endswith(".rs"):
+                try:
+                    text = open(os.path.join(base, f), encoding="utf-8", errors="ignore").read()
+                except OSError:
+                    continue
+                for ref in INCLUDE.findall(text):
+                    full = os.path.normpath(os.path.join(base, ref))
+                    rel = os.path.relpath(full, d)
+                    if not rel.startswith(".."):
+                        keep.add(rel.split(os.sep)[0])
+    return keep
+
+
 for crate in os.listdir(root):
     d = os.path.join(root, crate)
+    keep = referenced_dirs(d)
     for sub in ("tests", "benches", "examples", "docs", "doc", ".github", "ci", "src/bin_util", "src/snapshots", "src/output_tests", "src/test_util"):
+        if sub.split("/")[0] in keep and "/" not in sub:
+            continue  # the crate compiles files from here in
         shutil.rmtree(os.path.join(d, sub), ignore_errors=True)
     ck = os.path.join(d, ".cargo-checksum.json")
     if os.path.exists(ck):

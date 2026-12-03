@@ -216,6 +216,11 @@ def check_regression(
 def history_diff(a: Mapping[str, Any], b: Mapping[str, Any]) -> str:
     """A plain-text table of every metric in two history entries: before, after and the change, with ▲ / ▼
     when the change is in the better / worse direction and the new interval excludes the old value."""
+    for nm_, e in (("a", a), ("b", b)):
+        if not isinstance(e, Mapping) or not isinstance(e.get("metrics"), Mapping):
+            raise InputValidationError(
+                f"{nm_} must be a history entry (a dict with a 'metrics' dict), as read_history returns."
+            )
     ma, mb = a["metrics"], b["metrics"]
     names = [k for k in mb if not k.endswith(("_ci_low", "_ci_high")) and k in ma]
     head = f"{a.get('model', '?')} ({a.get('time', '?')})  →  {b.get('model', '?')} ({b.get('time', '?')})"
@@ -255,6 +260,8 @@ def history_html(entries: Sequence[Mapping[str, Any]], *, title: str = "Evaluati
     of every recorded evaluation."""
     import html as _h
 
+    if isinstance(entries, (str, bytes)) or not all(isinstance(e, Mapping) for e in entries):
+        raise InputValidationError("entries must be a list of history entries (dicts), as read_history returns.")
     by_model: dict[str, list[Mapping[str, Any]]] = {}
     for e in entries:
         by_model.setdefault(f"{e.get('model', '?')} · {e.get('dataset', 'default')}", []).append(e)

@@ -41,8 +41,10 @@ class CLIError(Exception):
 
 # ---- input ---------------------------------------------------------------------------------------
 def read_table(path: str) -> Any:
-    import pandas as pd
-
+    try:
+        import pandas as pd
+    except ImportError:  # EvalSuite's own reader
+        return _read_without_pandas(path)
     if path == "-":
         return pd.read_csv(sys.stdin)
     if not os.path.exists(path):
@@ -58,6 +60,24 @@ def read_table(path: str) -> Any:
         return pd.read_csv(path)
     except ImportError as exc:
         raise CLIError(f"Reading {ext} files needs an extra package: {exc}") from exc
+    except Exception as exc:
+        raise CLIError(f"Could not read {path}: {exc}") from exc
+
+
+def _read_without_pandas(path: str) -> Any:
+    from .._table import read_table as own
+
+    if path == "-":
+        return own(sys.stdin)
+    if not os.path.exists(path):
+        raise CLIError(f"File not found: {path}")
+    ext = os.path.splitext(path)[1].lower()
+    if ext == ".parquet":
+        raise CLIError("Reading Parquet files needs pandas (pip install pandas pyarrow).")
+    try:
+        if ext in (".json", ".jsonl"):
+            return own(path, kind=ext[1:])
+        return own(path, sep="\t" if ext in (".tsv", ".tab") else ",")
     except Exception as exc:
         raise CLIError(f"Could not read {path}: {exc}") from exc
 

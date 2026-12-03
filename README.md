@@ -14,11 +14,17 @@ evaluation into one consistent, validated, documented framework.
 > **On an older version? Upgrade once:** `pip install -U evalsuite-python`. From 1.1.2 on, EvalSuite tells you
 > when a newer release is out (`evalsuite upgrade`).
 
-> **Status: stable (2.1.0).** [Example notebooks](notebooks/README.md) (Colab) ·
+> **Status: stable (2.1.2).** [Example notebooks](notebooks/README.md) (Colab) ·
 > [in-browser tools](https://evalsuite-nine.vercel.app/tools) · [changelog](CHANGELOG.md)
 
 **What's new**
 
+- **2.1.2** — bug fixes from fuzzing every public function (a NaN probability could hang `report_card`),
+  2.1.1's slowdowns removed (MoverScore 3.5× faster than 2.1.0, isotonic recalibration 2× faster), and
+  updated Rust dependencies.
+- **2.1.1** — NumPy is the only dependency: distributions, statistical tests, nearest-neighbour search,
+  optimal transport and the GEE / mixed models are now EvalSuite's own code, checked against SciPy, statsmodels
+  and pandas; results unchanged; `import` and first test about 3.5× faster.
 - **2.1** — interactive HTML reports; `es.explain`; a pytest plugin (`assert_metric`) and evaluation history with
   regression checks in the CLI and the GitHub Action; streaming evaluation for data larger than memory; subgroup
   failure search; conformal risk control, multi-label and time-series conformal; GEE / mixed-model comparison
@@ -155,7 +161,8 @@ and the leaderboard, with `ci: "analytic"` or `"bootstrap"` intervals.
 - **Documented.** Every metric carries its definition, formula, range, input requirements and references,
   available programmatically through `metric_info()`.
 - **Efficient.** `evaluate()` validates inputs once and computes the confusion matrix once for all metrics.
-- **Lightweight.** Requires only NumPy, SciPy and pandas.
+- **Lightweight.** Requires only NumPy. Every formula (distributions, tests, k-d tree, mixed models) is written
+  in EvalSuite itself; pandas is optional (for `to_dataframe()` and Parquet files).
 
 ## Quick start
 
@@ -251,8 +258,8 @@ es.fisher_exact_test([[8, 2], [1, 5]])
 es.adjust_pvalues(p_values, method="hochberg")  # also holm, bonferroni, bh, by
 ```
 
-Every test returns a `TestResult` with the statistic, p-value and an effect size, computed with SciPy and
-checked against SciPy and statsmodels in the test suite.
+Every test returns a `TestResult` with the statistic, p-value and an effect size, computed by EvalSuite's own
+distribution functions and checked against SciPy and statsmodels in the test suite.
 
 ## Segmentation
 
@@ -543,7 +550,7 @@ scripts, no external requests).
 ## Evaluation in pull requests
 
 ```yaml
-- uses: mkcs28/evalsuite-python@v2.1.0
+- uses: mkcs28/evalsuite-python@v2.1.2
   with:
     predictions: predictions.csv
     y-true: label

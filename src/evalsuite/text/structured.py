@@ -720,6 +720,8 @@ def format_compliance(
     ``(a+)+$`` can take exponential time on some outputs, so only pass patterns you trust.
     """
     outs = _outputs(outputs)
+    if not isinstance(pattern, str):
+        raise InputValidationError(f"pattern must be a regular expression string; got {type(pattern).__name__}.")
     try:
         rx = re.compile(pattern, flags)
     except re.error as exc:

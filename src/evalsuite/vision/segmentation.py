@@ -29,13 +29,6 @@ from typing import TYPE_CHECKING, Any, Literal, Optional, Union, cast
 import numpy as np
 from numpy.typing import NDArray
 
-if TYPE_CHECKING:
-    from scipy import ndimage
-else:
-    from .._lazy import lazy_module
-
-    ndimage = lazy_module("scipy.ndimage")
-
 from .._native import array_view, core
 from ..core.exceptions import InputValidationError, UndefinedMetricWarning
 from ..core.export import PathLike, csv_text, html_document, html_table, save_as
@@ -501,7 +494,9 @@ def mean_pixel_accuracy(
 # ---- boundary and surface metrics ------------------------------------------------------------------
 @functools.lru_cache(maxsize=8)
 def _structure(ndim: int) -> NDArray[np.bool_]:
-    out: NDArray[np.bool_] = ndimage.generate_binary_structure(ndim, 1)
+    """The face-connected (cross-shaped) 3^ndim structuring element."""
+    grid = np.indices((3,) * ndim) - 1
+    out: NDArray[np.bool_] = np.asarray(np.abs(grid).sum(axis=0) <= 1)
     out.setflags(write=False)
     return out
 
@@ -511,7 +506,7 @@ def _surface(mask: NDArray[np.bool_]) -> NDArray[np.bool_]:
     if not mask.any():
         return mask
     # Erosion with the cross-shaped structure (border = background): a pixel stays interior only if it and its
-    # 2·ndim face neighbours are all foreground. Same result as ndimage.binary_erosion, without its overhead.
+    # 2·ndim face neighbours are all foreground. Same result as a binary erosion with that structure.
     interior = mask.copy()
     full = [slice(None)] * mask.ndim
     for ax in range(mask.ndim):
@@ -553,11 +548,9 @@ def _surface_distances(
         pb *= sc
     if pa.shape[0] * pb.shape[0] <= 4_000_000:
         return _nearest(pa, pb), _nearest(pb, pa)
-    from scipy.spatial import cKDTree
+    from .._spatial import nearest
 
-    d_ab = cKDTree(pb).query(pa)[0]
-    d_ba = cKDTree(pa).query(pb)[0]
-    return np.asarray(d_ab, dtype=np.float64), np.asarray(d_ba, dtype=np.float64)
+    return nearest(pb, pa)[0], nearest(pa, pb)[0]
 
 
 def _native_surface_distances(
@@ -752,9 +745,9 @@ def _boundary_region(mask: NDArray[np.bool_], d: int) -> NDArray[np.bool_]:
     """Pixels of the mask within distance d of its contour (mask minus its d-step erosion), as in Cheng et al."""
     if not mask.any():
         return mask
-    eroded = ndimage.binary_erosion(
-        mask, structure=ndimage.generate_binary_structure(mask.ndim, mask.ndim), iterations=d, border_value=0
-    )
+    from .._spatial import binary_erosion_full
+
+    eroded = binary_erosion_full(mask, d)
     out: NDArray[np.bool_] = mask & ~eroded
     return out
 

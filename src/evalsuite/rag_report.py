@@ -209,7 +209,7 @@ def rag_report(
             lo, hi = ci.low, ci.high
         else:
             arr = np.asarray(v)
-            from scipy import stats
+            from . import _stats as stats
 
             half = (
                 float(stats.t.ppf(1 - (1 - level) / 2, m - 1) * arr.std(ddof=1) / math.sqrt(m))

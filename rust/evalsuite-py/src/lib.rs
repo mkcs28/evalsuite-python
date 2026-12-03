@@ -825,6 +825,55 @@ fn surface_distances<'py>(
     Ok((f64_bytes(py, &da), f64_bytes(py, &db)))
 }
 
+/// Nearest data row (Euclidean) of every query row: distances (float64 bytes) and indices (smallest index among
+/// ties). `data` and `queries` are float64 views of row-major `n × dim` and `m × dim` arrays.
+#[pyfunction]
+fn kd_nearest<'py>(
+    py: Python<'py>,
+    data: View,
+    queries: View,
+    dim: usize,
+) -> PyResult<(Bound<'py, PyBytes>, Vec<u64>)> {
+    let (x, q) = (
+        view::<f64>(data.0, data.1)?,
+        view::<f64>(queries.0, queries.1)?,
+    );
+    if dim == 0 || x.len() % dim != 0 || q.len() % dim != 0 || x.is_empty() {
+        return Err(PyValueError::new_err(
+            "data and queries must be non-empty n × dim arrays",
+        ));
+    }
+    let (d, i) = py.detach(|| evalsuite_core::kdtree::nearest(x, q, dim));
+    Ok((f64_bytes(py, &d), i))
+}
+
+/// Every pair `i < j` of rows of a row-major `n × dim` float64 view within Euclidean distance `r`, sorted.
+#[pyfunction]
+fn kd_pairs(py: Python<'_>, data: View, dim: usize, r: f64) -> PyResult<Vec<(u64, u64)>> {
+    let x = view::<f64>(data.0, data.1)?;
+    if dim == 0 || x.len() % dim != 0 {
+        return Err(PyValueError::new_err("data must be an n × dim array"));
+    }
+    Ok(py.detach(|| evalsuite_core::kdtree::pairs_within(x, dim, r)))
+}
+
+/// Exact optimal transport cost (earth mover's distance): float64 views of the supplies `a` (n), demands `b` (m)
+/// and the row-major n × m costs.
+#[pyfunction]
+fn transport_cost(py: Python<'_>, a: View, b: View, cost: View) -> PyResult<f64> {
+    let (a, b, c) = (
+        view::<f64>(a.0, a.1)?,
+        view::<f64>(b.0, b.1)?,
+        view::<f64>(cost.0, cost.1)?,
+    );
+    if a.is_empty() || b.is_empty() || c.len() != a.len() * b.len() {
+        return Err(PyValueError::new_err(
+            "cost must be len(a) × len(b) and both non-empty",
+        ));
+    }
+    Ok(py.detach(|| evalsuite_core::transport::transport_cost(a, b, c)))
+}
+
 /// Calibration bin sums `(Σw, Σw·y, Σw·p)` per bin (`len(inner_edges) + 2` bins, as `np.bincount` with
 /// `minlength = len(edges)`), from float64 views of `y`, `p` and `w` and the inner bin edges.
 #[pyfunction]
@@ -1245,6 +1294,9 @@ fn _core(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_function(wrap_pyfunction!(distinct_ngrams, m)?)?;
     m.add_function(wrap_pyfunction!(num_threads, m)?)?;
     m.add_function(wrap_pyfunction!(pava, m)?)?;
+    m.add_function(wrap_pyfunction!(kd_nearest, m)?)?;
+    m.add_function(wrap_pyfunction!(kd_pairs, m)?)?;
+    m.add_function(wrap_pyfunction!(transport_cost, m)?)?;
     m.add_function(wrap_pyfunction!(minhash, m)?)?;
     m.add_function(wrap_pyfunction!(retrieval_scores, m)?)?;
     Ok(())

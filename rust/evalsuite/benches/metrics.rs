@@ -1,8 +1,9 @@
 //! `cargo bench -p evalsuite`: timings of representative metrics at realistic sizes (see BENCHMARKS.md).
 
-use criterion::{black_box, criterion_group, criterion_main, BenchmarkId, Criterion};
+use criterion::{criterion_group, criterion_main, BenchmarkId, Criterion};
 use evalsuite::classification::{self as cls, Average, Opts};
 use evalsuite::{generation, regression, retrieval, segmentation, stats};
+use std::hint::black_box;
 
 struct Rng(u64);
 

@@ -468,7 +468,7 @@ def agent_report(
 
 
 def _two_prop_p(p1: float, n1: int, p2: float, n2: int) -> float:
-    from scipy import stats
+    from . import _stats as stats
 
     pool = (p1 * n1 + p2 * n2) / (n1 + n2)
     if pool in (0.0, 1.0):
@@ -623,6 +623,10 @@ def cost_quality_report(
     """Per model: mean quality (each record's ``correct`` (bool) or ``score``), cost per item and latency, with
     intervals. Cost comes from each record's ``cost``, or from ``input_tokens`` / ``output_tokens`` and
     ``prices[model] = (price per 1M input tokens, price per 1M output tokens)``."""
+    if not isinstance(runs, Mapping):
+        raise InputValidationError(
+            "runs must map each model name to its list of records (dicts with correct/score, cost, latency)."
+        )
     rng = np.random.default_rng(random_state)
     rows = []
     for model, recs in runs.items():
