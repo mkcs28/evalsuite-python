@@ -49,9 +49,10 @@ mlflow = ["mlflow>=2"]
 docx = ["python-docx>=1.0"]
 benchmarks = ["datasets>=2.14"]
 wandb = ["wandb>=0.16"]
-openai = ["openai>=1.0"]
-gemini = ["google-genai>=1.0"]
-anthropic = ["anthropic>=0.30"]
+# OpenAI, Anthropic and Gemini are called over plain HTTPS: these extras install nothing, kept for old commands
+openai = []
+gemini = []
+anthropic = []
 pandas = ["pandas>=1.4"]
 stats = []  # kept for old install commands: clustered_comparison no longer needs statsmodels
 all = ["matplotlib>=3.5", "pillow>=9", "nltk>=3.8", "pandas>=1.4"]
