@@ -1712,8 +1712,8 @@ es.contamination_check(benchmark_items, training_texts)     # n-gram overlap wit
 </blockquote>
 </blockquote>
 </blockquote>
-<p><code>run_model</code> calls the provider's official SDK (<code>pip install openai</code> / <code>anthropic</code>; keys come from the usual
-environment variables and are never stored) or any Python callable, with retries, a small thread pool and an
+<p><code>run_model</code> calls OpenAI, Anthropic, Gemini and OpenAI-compatible servers over plain HTTPS with the standard
+library (no SDKs; keys come from the usual environment variables and are never stored) or any Python callable, with retries, a small thread pool and an
 on-disk cache in EvalSuite's cache folder (<code>evalsuite cache info</code>), so re-running an evaluation costs nothing.
 Responses record latency and token counts for cost reports. Intervals in the reports are Wilson intervals for
 rates and cluster-bootstrap percentile intervals (by dialogue / episode) for means.</p>
@@ -2509,7 +2509,7 @@ least <code>answer_threshold</code>; with <code>support</code> scores, it is gro
 <blockquote>
 <blockquote>
 <p>import evalsuite as es
-items = es.load_benchmark("gsm8k", limit=200)          # needs <code>pip install datasets</code></p>
+items = es.load_benchmark("gsm8k", limit=200)          # downloaded once, then cached</p>
 <h3 id="evalsuite.llm_benchmarks--run-your-model-on-itemprompt-store-id-itemid-prediction-output-per-model">... run your model on item["prompt"], store {"id": item["id"], "prediction": output} per model ...</h3>
 <p>board = es.leaderboard({"model-a": runs_a, "model-b": runs_b}, benchmark="gsm8k", references=items)</p>
 </blockquote>
@@ -2517,7 +2517,7 @@ items = es.load_benchmark("gsm8k", limit=200)          # needs <code>pip install
 </blockquote>
 <p><code>benchmark=</code> sets the scorer (GSM8K's final-number match, letter matching for multiple choice, pass@1 for code)
 and, with <code>references</code> from :func:<code>load_benchmark</code>, per-subject categories. Datasets are downloaded from the
-Hugging Face Hub by the optional <code>datasets</code> package and are never bundled. Runs that already contain
+Hugging Face Hub as Parquet files, read by our own reader, and are never bundled. Runs that already contain
 <code>reference</code> (or <code>correct</code>) need no download at all.</p>
 <p>HumanEval completions must be executed to be scored. EvalSuite never runs model-generated code: run them in your
 own sandbox (for example the official <code>human-eval</code> harness) and pass <code>passed</code> (true / false) per item, or
@@ -2627,10 +2627,10 @@ own sandbox (for example the official <code>human-eval</code> harness) and pass 
     <div class="doc doc-contents ">
 
         <p>Items of a benchmark as records with <code>id</code>, <code>prompt</code>, <code>reference</code> (and <code>choices</code> / <code>category</code>
-where they exist), ready to prompt a model and to pass as <code>references</code> to :func:<code>evalsuite.leaderboard</code>.
-Downloads from the Hugging Face Hub with the optional <code>datasets</code> package
-(<code>pip install "evalsuite-python[benchmarks]"</code>) into EvalSuite's cache (<code>evalsuite cache info</code>), unless
-<code>cache_dir</code> is given.</p>
+where they exist), ready to prompt a model and to pass as <code>references</code> to :func:<code>evalsuite.leaderboard</code>.</p>
+<p>Downloads the Hugging Face Hub's Parquet files directly over HTTPS and reads them with EvalSuite's own
+Parquet reader (no <code>datasets</code> or <code>pyarrow</code>), into EvalSuite's cache (<code>evalsuite cache info</code>) unless
+<code>cache_dir</code> is given. <code>HF_ENDPOINT</code> selects a mirror and <code>HF_TOKEN</code> is sent for gated sets.</p>
 
 
     </div>
