@@ -392,3 +392,69 @@ def test_spice_wordnet_needs_no_nltk(monkeypatch):
     plain = es.spice(["a dog runs"], ["a hound running"], parser=parse.__getitem__)
     syn = es.spice(["a dog runs"], ["a hound running"], parser=parse.__getitem__, synonyms="wordnet")
     assert float(syn.value) > float(plain.value)
+
+
+# ------------------------------------------------------------------------------- compiled CRPS / Clopper–Pearson
+
+
+def test_clopper_pearson_core_matches_python(monkeypatch):
+    from evalsuite import _special
+    from evalsuite._native import core
+    from evalsuite.stats import intervals
+
+    if core is None:
+        pytest.skip("compiled core not built")
+    rng = np.random.default_rng(5)
+    for _ in range(3000):
+        n = int(rng.choice([1, 3, 10, 100, 1000, 10**5, 10**7]) * rng.random()) + 1
+        k = int(rng.integers(0, n + 1))
+        level = float(rng.choice([0.9, 0.95, 0.99, rng.random() * 0.98 + 0.01]))
+        fast = es.proportion_ci(k, n, level=level, method="clopper-pearson")
+        monkeypatch.setattr(intervals, "core", None)
+        slow = es.proportion_ci(k, n, level=level, method="clopper-pearson")
+        monkeypatch.setattr(intervals, "core", core)
+        assert (fast.low, fast.high) == (slow.low, slow.high), (k, n, level)
+    for _ in range(3000):
+        a, b = (float(rng.choice([0.01, 0.5, 3, 300, 1e5]) * rng.random() + 1e-4) for _ in range(2))
+        p = float(rng.random())
+        x, y = _special.betaincinv(a, b, p), core.betaincinv(a, b, p)
+        assert x == y or (np.isnan(x) and np.isnan(y)), (a, b, p)
+    with pytest.raises(ValueError):
+        core.clopper_pearson(3, 2, 0.05)
+
+
+def test_betaincinv_tiny_shape_no_longer_raises():
+    from evalsuite import _special
+
+    stats = pytest.importorskip("scipy.special")
+    for a, b, p in [(0.0023650039568236356, 2.332732371645116, 0.17007850161486648), (1e-4, 0.5, 0.3)]:
+        got = _special.betaincinv(a, b, p)  # used to raise (log of an underflowed x, exp overflow)
+        assert got == pytest.approx(float(stats.betaincinv(a, b, p)), rel=1e-6, abs=1e-300)
+
+
+def test_crps_core_matches_numpy(monkeypatch):
+    import evalsuite._native as native
+
+    if native.core is None:
+        pytest.skip("compiled core not built")
+    rng = np.random.default_rng(6)
+    for t in range(400):
+        n = int(rng.choice([1, 7, 50, 3000]))
+        m = int(rng.choice([1, 2, 5, 8, 9, 16, 17, 32, 33, 130]))
+        y = rng.normal(size=n) * 10
+        e = y[:, None] + rng.normal(size=(n, m)) * rng.random() * 5
+        if t % 4 == 0:
+            e = np.round(e, 1)
+            e[:, ::3] = -0.0
+        fast = es.crps(y, ensemble=e).value
+        monkeypatch.setattr(native, "core", None)
+        slow = es.crps(y, ensemble=e).value
+        monkeypatch.undo()
+        assert fast == slow, (n, m)
+    for bad in ([[np.nan, 1.0]], [[np.inf, 1.0]]):
+        with pytest.raises(InputValidationError, match="finite"):
+            es.crps([1.0], ensemble=bad)
+    ps = pytest.importorskip("properscoring")
+    y = rng.normal(size=200)
+    e = y[:, None] + rng.normal(size=(200, 20))
+    assert es.crps(y, ensemble=e).value == pytest.approx(float(ps.crps_ensemble(y, e).mean()), rel=1e-12)

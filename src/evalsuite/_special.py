@@ -515,6 +515,8 @@ def _ibeta_solve(a: float, b: float, q: float, upper: bool) -> float:
     for _ in range(400):
         if not lo < x < hi:
             x = 0.5 * (lo + hi)
+            if x == 0:  # the root is below the smallest subnormal (tiny a): it rounds to zero
+                return 0.0
         parts = _ibeta_parts(a, b, x, 1 - x)
         f = (parts[1] if upper else parts[0]) - q
         if f == 0:
@@ -525,7 +527,10 @@ def _ibeta_solve(a: float, b: float, q: float, upper: bool) -> float:
             lo = x
         if hi - lo <= 2 * _EPS * x:
             return x
-        dens = math.exp(a1 * math.log(x) + b1 * math.log1p(-x) + lc)
+        try:
+            dens = math.exp(a1 * math.log(x) + b1 * math.log1p(-x) + lc)
+        except OverflowError:  # a density past the float range (tiny a or b): bisect instead
+            dens = math.inf
         if dens > 0 and math.isfinite(dens):
             u = sign * f / dens
             c = min(1.0, max(-1.0, u * (a1 / x - b1 / (1 - x))))

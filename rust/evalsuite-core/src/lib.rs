@@ -16,6 +16,7 @@ pub mod permutation;
 pub mod qa;
 pub mod ranks;
 pub mod resample;
+pub mod special;
 pub mod surface;
 pub mod survival;
 pub mod ter;
