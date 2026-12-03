@@ -353,7 +353,7 @@ def _betacf(a: float, b: float, x: float) -> float:
     qab, qap, qam = a + b, a + 1, a - 1
     c = 1.0
     d = 1 - qab * x / qap
-    if abs(d) < _TINY:
+    if -_TINY < d < _TINY:
         d = _TINY
     d = 1 / d
     h = d
@@ -361,37 +361,96 @@ def _betacf(a: float, b: float, x: float) -> float:
         m2 = 2 * m
         aa = m * (b - m) * x / ((qam + m2) * (a + m2))
         d = 1 + aa * d
-        if abs(d) < _TINY:
+        if -_TINY < d < _TINY:
             d = _TINY
         c = 1 + aa / c
-        if abs(c) < _TINY:
+        if -_TINY < c < _TINY:
             c = _TINY
         d = 1 / d
         h *= d * c
         aa = -(a + m) * (qab + m) * x / ((a + m2) * (qap + m2))
         d = 1 + aa * d
-        if abs(d) < _TINY:
+        if -_TINY < d < _TINY:
             d = _TINY
         c = 1 + aa / c
-        if abs(c) < _TINY:
+        if -_TINY < c < _TINY:
             c = _TINY
         d = 1 / d
         de = d * c
         h *= de
-        if abs(de - 1) < _EPS:
+        if -_EPS < de - 1 < _EPS:
             break
     return h
+
+
+def _bgrat(a: float, b: float, x: float, y: float) -> float:
+    """I_x(a, b) for a much larger than b by the asymptotic expansion of DiDonato & Morris (ACM TOMS 18, 1992,
+    Algorithm 708, routine BGRAT), where the continued fraction is badly conditioned (x near 1, a huge).
+    Returns NaN when the expansion does not apply."""
+    bm1 = (b - 0.5) - 0.5
+    nu = a + 0.5 * bm1
+    lnx = math.log(x) if y > 0.375 else math.log1p(-y)
+    z = -nu * lnx
+    if b * z == 0:
+        return math.nan
+    # r = e^(−z) z^b / Γ(b), and u = r · Γ(a + b) / (Γ(a) ν^b)
+    log_r = -z + b * math.log(z) - math.lgamma(b)
+    log_u = log_r + _lgamma_diff(a, b) - b * math.log(nu)
+    if log_u < -745:
+        return 0.0
+    u = math.exp(log_u)
+    q = _gammaincc(b, z)
+    j = q / math.exp(log_r) if log_r > -700 else math.nan
+    if not math.isfinite(j):
+        return math.nan
+    v = 0.25 / (nu * nu)
+    t2 = 0.25 * lnx * lnx
+    total = j
+    t = 1.0
+    cn = 1.0
+    n2 = 0.0
+    c = [0.0] * 31
+    d = [0.0] * 31
+    for n in range(1, 31):
+        bp2n = b + n2
+        j = (bp2n * (bp2n + 1.0) * j + (z + bp2n + 1.0) * t) * v
+        n2 += 2.0
+        t *= t2
+        cn /= n2 * (n2 + 1.0)
+        c[n] = cn
+        acc = 0.0
+        coef = b - n
+        for i in range(1, n):
+            acc += coef * c[i] * d[n - i]
+            coef += b
+        d[n] = bm1 * cn + acc / n
+        dj = d[n] * j
+        total += dj
+        if total <= 0:
+            return math.nan
+        if abs(dj) <= _EPS * total:
+            return u * total
+    return math.nan
 
 
 def _ibeta_parts(a: float, b: float, x: float, y: float) -> tuple[float, float]:
     """(I_x(a, b), 1 − I_x(a, b)) with y = 1 − x supplied exactly by the caller; each value keeps its digits."""
     lx = math.log1p(-y) if y < 0.5 else math.log(x)  # ln x and ln(1 − x) from whichever argument is exact
     ly = math.log1p(-x) if x < 0.5 else math.log(y)
-    front = math.exp(_lbeta_neg(a, b) + a * lx + b * ly)
     if x < (a + 1) / (a + b + 2):
-        lo = front * _betacf(a, b, x) / a
+        if a >= 1e4 and b <= 100:
+            # a huge: this continued fraction (in x, near 1) loses about log10(a) digits; the asymptotic
+            # expansion does not
+            lo = _bgrat(a, b, x, y)
+            if lo == lo and 0 <= lo <= 1:
+                return lo, 1 - lo
+        lo = math.exp(_lbeta_neg(a, b) + a * lx + b * ly) * _betacf(a, b, x) / a
         return lo, 1 - lo
-    hi = front * _betacf(b, a, y) / b
+    if b >= 1e4 and a <= 100:
+        hi = _bgrat(b, a, y, x)
+        if hi == hi and 0 <= hi <= 1:
+            return 1 - hi, hi
+    hi = math.exp(_lbeta_neg(a, b) + a * lx + b * ly) * _betacf(b, a, y) / b
     return 1 - hi, hi
 
 
@@ -483,7 +542,9 @@ def _ibeta_solve(a: float, b: float, q: float, upper: bool) -> float:
 
 def _ibeta_inv_pair(a: float, b: float, p: float, pc: float) -> tuple[float, float]:
     """(x, 1 − x) with I_x(a, b) = p, given p and pc = 1 − p each to full precision."""
-    if _betainc(a, b, 0.5) >= p:  # x ≤ ½: solve for x on whichever of I and 1 − I is the smaller target
+    # which side of ½ the root lies on decides whether to solve for x or for 1 − x; the starting estimate says
+    # so (near ½ both are equally exact), which saves evaluating I at ½
+    if _ibeta_start(a, b, p) <= 0.5:  # x ≤ ½: solve for x on whichever of I and 1 − I is the smaller target
         x = _ibeta_solve(a, b, p, False) if p <= 0.5 else _ibeta_solve(a, b, pc, True)
         return x, 1 - x
     y = _ibeta_solve(b, a, pc, False) if pc <= 0.5 else _ibeta_solve(b, a, p, True)  # I_y(b, a) = 1 − p
@@ -535,6 +596,61 @@ def _stdtr(df: float, t: float) -> float:
     return _t_cdf(t, df)
 
 
+def _hill_t(p2: float, n: float) -> float:
+    """|t| with two-tailed probability p2 for n >= 1 degrees of freedom: Hill's approximation (Comm. ACM 13,
+    1970, Algorithm 396), good to about 1e-8; refined to full precision by the caller."""
+    if n == 1:
+        return math.cos(p2 * math.pi / 2) / math.sin(p2 * math.pi / 2)
+    if n == 2:
+        return math.sqrt(2 / (p2 * (2 - p2)) - 2)
+    a = 1 / (n - 0.5)
+    b = 48 / (a * a)
+    c = ((20700 * a / b - 98) * a - 16) * a + 96.36
+    d = ((94.5 / (b + c) - 3) / b + 1) * math.sqrt(a * math.pi / 2) * n
+    x = d * p2
+    y = x ** (2 / n)
+    if y > 0.05 + a:
+        x = _ndtri(0.5 * p2)
+        y = x * x
+        if n < 5:
+            c += 0.3 * (n - 4.5) * (x + 0.6)
+        c = (((0.05 * d * x - 5) * x - 7) * x - 2) * x + b + c
+        y = (((((0.4 * y + 6.3) * y + 36) * y + 94.5) / c - y - 3) / b + 1) * x
+        y = math.expm1(a * y * y)
+    else:
+        y = ((1 / (((n + 6) / (n * y) - 0.089 * d - 0.822) * (n + 2) * 3) + 0.5 / (n + 4)) * y - 1) * (n + 1) / (
+            n + 2
+        ) + 1 / y
+    return math.sqrt(n * y)
+
+
+def _t_ppf_fast(q: float, df: float) -> float:
+    """Upper-tail t quantile (q <= ½) from Hill's start and Halley steps on the exact tail; NaN if it does not
+    settle (the caller then solves through the incomplete beta inverse)."""
+    try:
+        t = _hill_t(2 * q, df)
+    except (ValueError, ZeroDivisionError, OverflowError):
+        return math.nan
+    if not (math.isfinite(t) and t > 0):
+        return math.nan
+    # log of the density's constant without cancelling two large lgammas
+    lc = _lgamma_diff(df / 2, 0.5) - 0.5 * math.log(df * math.pi)
+    for _ in range(6):
+        dens = math.exp(lc - (df + 1) / 2 * math.log1p(t * t / df))
+        if not dens > 0:
+            return math.nan
+        u = (_t_sf(t, df) - q) / dens  # Newton step for sf(t) = q (sf decreases: t grows when sf > q)
+        h = u * (df + 1) * t / (df + t * t)  # Halley: f = sf − q, f' = −pdf, f'' = pdf (df + 1) t / (df + t²)
+        step = u / (1 - 0.5 * h) if abs(h) < 1 else u
+        nt = t + step
+        if not (math.isfinite(nt) and nt > 0):
+            return math.nan
+        t = nt
+        if abs(step) <= 1e-7 * t:  # cubic convergence: the remaining error is far below rounding
+            return t
+    return math.nan
+
+
 def _t_ppf(p: float, df: float) -> float:
     if math.isnan(p) or math.isnan(df) or p < 0 or p > 1 or df <= 0:
         return math.nan
@@ -547,6 +663,10 @@ def _t_ppf(p: float, df: float) -> float:
     if math.isinf(df):
         return _ndtri(p)
     q = p if p < 0.5 else 1 - p  # one tail, exact
+    if 1 <= df < math.inf and 1e-12 <= q < 0.25:  # usual tails (CIs, tests); centre and far tails: beta inverse
+        t = _t_ppf_fast(q, df)
+        if t == t:  # not NaN
+            return -t if p < 0.5 else t
     w, z = _ibeta_inv_pair(df / 2, 0.5, 2 * q, 1 - 2 * q)  # w = df / (df + t²), z = t² / (df + t²)
     t = math.sqrt(df * z / w) if w > 0 else math.inf
     return -t if p < 0.5 else t

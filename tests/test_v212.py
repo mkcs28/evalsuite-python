@@ -166,3 +166,44 @@ def test_bland_altman_huge_values_do_not_overflow():
     assert r is not None
     lr = _stats.linregress(a, b)
     assert not math.isnan(lr.slope)
+
+
+@pytest.mark.parametrize("df", [1e4, 1e6, 1e8, 1e12, 1e16])
+def test_t_tail_exact_at_huge_degrees_of_freedom(df):
+    """2.1.1's continued fraction lost about log10(df) digits here (0.12 relative error at df = 1e16); the
+    DiDonato–Morris asymptotic expansion keeps it at rounding."""
+    mp = pytest.importorskip("mpmath")
+    mp.mp.dps = 40
+    for t in (0.3, 1.0, 2.0346, 5.0, 15.0):
+        x = mp.mpf(df) / (df + mp.mpf(t) ** 2)
+        exact = mp.betainc(mp.mpf(df) / 2, 0.5, 0, x, regularized=True) / 2
+        assert _special.t_sf(t, df) == pytest.approx(float(exact), rel=1e-12)
+
+
+def test_t_quantile_fast_path_exact():
+    mp = pytest.importorskip("mpmath")
+    mp.mp.dps = 40
+    for df in (1, 1.5, 3, 10, 29, 1000, 1e7, 1e12):
+        for q in (1e-12, 1e-6, 0.005, 0.025, 0.1, 0.2499):
+            got = -_special.stdtrit(df, q)
+            exact = mp.findroot(
+                lambda t, df=df, q=q: (
+                    mp.betainc(mp.mpf(df) / 2, 0.5, 0, df / (df + t**2), regularized=True) / 2 - q
+                ),
+                mp.mpf(got),
+            )
+            assert got == pytest.approx(float(exact), rel=1e-13)
+
+
+def test_incomplete_beta_one_huge_parameter():
+    mp = pytest.importorskip("mpmath")
+    mp.mp.dps = 40
+    for a in (1e4, 1e7, 1e10):
+        for b in (0.5, 2.5, 60):
+            mean = a / (a + b)
+            for frac in (0.2, 0.9, 1.0, 1.1, 3):
+                y = min(0.999, (1 - mean) * frac)
+                exact = mp.betainc(a, b, 0, 1 - mp.mpf(y), regularized=True)
+                lo, hi = _special._ibeta_parts(a, b, 1 - y, y)
+                assert lo == pytest.approx(float(exact), rel=1e-12)
+                assert hi == pytest.approx(float(1 - exact), rel=1e-12)
