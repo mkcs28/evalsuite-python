@@ -8,8 +8,8 @@ and benchmark contamination.
 >>> es.cost_quality_report({"a": runs_a, "b": runs_b})          # quality, cost and latency per model
 >>> es.contamination_check(benchmark_items, training_texts)     # n-gram overlap with training data
 
-``run_model`` calls the provider's official SDK (``pip install openai`` / ``anthropic``; keys come from the usual
-environment variables and are never stored) or any Python callable, with retries, a small thread pool and an
+``run_model`` calls OpenAI, Anthropic, Gemini and OpenAI-compatible servers over plain HTTPS with the standard
+library (no SDKs; keys come from the usual environment variables and are never stored) or any Python callable, with retries, a small thread pool and an
 on-disk cache in EvalSuite's cache folder (``evalsuite cache info``), so re-running an evaluation costs nothing.
 Responses record latency and token counts for cost reports. Intervals in the reports are Wilson intervals for
 rates and cluster-bootstrap percentile intervals (by dialogue / episode) for means.

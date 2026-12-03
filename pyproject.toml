@@ -70,6 +70,7 @@ dev = [
   "pillow>=9",
   "pycocotools>=2.0.7",
   "nltk>=3.8",
+  "pyarrow>=12",  # reference for the Parquet reader's tests
   "sacrebleu>=2.4",
   "rouge-score>=0.1.2",
   "pycocoevalcap>=1.2",

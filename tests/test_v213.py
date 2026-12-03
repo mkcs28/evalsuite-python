@@ -255,7 +255,7 @@ def _expected(t):
 def test_parquet_reader_matches_pyarrow(compression, version, mode):
     import io
 
-    import pyarrow.parquet as pq
+    pq = pytest.importorskip("pyarrow.parquet")
 
     from evalsuite._parquet import read_parquet
 
@@ -274,8 +274,8 @@ def test_parquet_reader_matches_pyarrow(compression, version, mode):
 def test_parquet_more_encodings_and_errors():
     import io
 
-    import pyarrow as pa
-    import pyarrow.parquet as pq
+    pa = pytest.importorskip("pyarrow")
+    pq = pytest.importorskip("pyarrow.parquet")
 
     from evalsuite._parquet import ParquetError, _decompress, read_parquet, snappy_decompress
 

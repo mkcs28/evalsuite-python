@@ -6,6 +6,44 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [2.1.3] - 2026-12-03
+
+LLM evaluation no longer needs any other library, and the last two metrics slower than their reference
+libraries now run in the Rust core. Results are unchanged unless a fix says otherwise.
+
+### Changed
+- **METEOR's stemmer** is EvalSuite's own Porter stemmer with NLTK's default extensions, identical to NLTK's
+  `PorterStemmer` on every word tested (over 150,000); NLTK is no longer used.
+- **SPICE's `synonyms="wordnet"`** reads a bundled WordNet 3.0 table (lemma index and exception lists, 1.3 MB,
+  Princeton licence in `text/data/WORDNET_LICENSE`) with WordNet's "morphy" lemmatiser: the same synsets as
+  `nltk.corpus.wordnet.synsets` for every lemma, exception form and inflection tested (630,000 words), with no
+  corpus download.
+- **MoverScore** always uses EvalSuite's exact transport solver (equal to POT's `ot.emd2`); POT is no longer
+  used even when installed.
+- **`run_model`** calls OpenAI (`/chat/completions`), Anthropic (`/v1/messages`) and Gemini (`generateContent`)
+  over HTTPS with the standard library instead of the providers' SDKs. Keys still come only from environment
+  variables (`OPENAI_API_KEY`, `ANTHROPIC_API_KEY`, `GEMINI_API_KEY` or `GOOGLE_API_KEY`) and never appear in
+  errors; `OPENAI_BASE_URL`, `ANTHROPIC_BASE_URL` and `GEMINI_BASE_URL` select proxies. Retries, rate-limit
+  handling (`Retry-After`) and caching are unchanged.
+- **`load_benchmark`** downloads the Hugging Face Hub's Parquet files directly (cached; `HF_TOKEN` for gated sets,
+  `HF_ENDPOINT` for mirrors) and reads them with EvalSuite's own Parquet reader (Thrift metadata, data pages v1
+  and v2, PLAIN / dictionary / RLE / DELTA / BYTE_STREAM_SPLIT encodings, Snappy and gzip — zstd on Python 3.14+ —
+  and nested lists, structs and maps), checked against pyarrow. `datasets` is no longer used.
+- The `llm`, `benchmarks`, `openai`, `anthropic` and `gemini` extras install nothing (kept so old commands work).
+- **CRPS** (ensemble form) runs in the Rust core: sorting networks across rows, NumPy's pairwise summation order
+  and threads for large ensembles; identical to the NumPy code, and 1.2–2× faster than properscoring.
+- **Clopper–Pearson intervals** run in the Rust core (the inverse incomplete beta function ported operation for
+  operation, with CPython's `lgamma`): identical bits, about 18 µs per interval against statsmodels' 110 µs.
+- The conda-forge recipe carries the released sdist's sha256; every GitHub release attaches the recipe filled for
+  that release (`scripts/conda_recipe.py`).
+
+### Fixed
+- `betaincinv` (and the beta / F / t quantiles built on it) raised `OverflowError` or `ValueError` for very small
+  shape parameters (below about 0.01); it now returns the quantile (0 when it is below the smallest float).
+
+### Published
+- The Rust crates `evalsuite`, `evalsuite-core` and `evalsuite-cli` are on crates.io (since 2.1.2; issue #3).
+
 ## [2.1.2] - 2026-12-03
 
 Bug fixes found by fuzzing every public function, the speed lost in 2.1.1 won back, and the dependency updates
