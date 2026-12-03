@@ -3,7 +3,7 @@
 # Before submitting: set `version` to the release and `sha256` to the sdist's hash from
 #   https://pypi.org/project/evalsuite-python/#files  (or: pip download --no-binary :all: evalsuite-python==VERSION)
 context:
-  version: "2.1.1"
+  version: "2.1.2"
   name: evalsuite-python
 
 package:
