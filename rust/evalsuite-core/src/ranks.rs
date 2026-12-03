@@ -3,7 +3,9 @@
 
 fn sorted_order(x: &[f64]) -> Vec<usize> {
     let mut order: Vec<usize> = (0..x.len()).collect();
-    order.sort_by(|&a, &b| x[a].partial_cmp(&x[b]).unwrap_or(std::cmp::Ordering::Equal));
+    // a total order (NaN last, as NumPy sorts), so the sort is well defined for any input; ties are still found
+    // with `==` below, so -0.0 and 0.0 share a rank as before
+    order.sort_by(|&a, &b| x[a].total_cmp(&x[b]));
     order
 }
 
@@ -47,8 +49,13 @@ pub fn delong_ranks(positive: &[bool], score: &[f64]) -> (Vec<f64>, Vec<f64>, Ve
         (vec![0.0; m], vec![0.0; n], vec![0.0; m], vec![0.0; n]);
     let (mut s, mut sp, mut sn) = (0usize, 0usize, 0usize);
     while s < order.len() {
-        let mut e = s;
-        let (mut cp, mut cn) = (0usize, 0usize);
+        // the group always holds order[s] itself (a NaN equals nothing, not even itself)
+        let (mut cp, mut cn) = if positive[order[s]] {
+            (1usize, 0usize)
+        } else {
+            (0, 1)
+        };
+        let mut e = s + 1;
         while e < order.len() && score[order[e]] == score[order[s]] {
             if positive[order[e]] {
                 cp += 1;
@@ -78,6 +85,16 @@ pub fn delong_ranks(positive: &[bool], score: &[f64]) -> (Vec<f64>, Vec<f64>, Ve
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn nan_terminates() {
+        let (a, b, c, d) = super::delong_ranks(&[true, false, true], &[0.2, f64::NAN, 0.7]);
+        assert_eq!((a.len(), b.len(), c.len(), d.len()), (2, 1, 2, 1));
+        assert_eq!(
+            super::midranks(&[f64::NAN, 1.0, f64::NAN]),
+            vec![2.0, 1.0, 3.0]
+        );
+    }
+
     #[test]
     fn ranks() {
         assert_eq!(

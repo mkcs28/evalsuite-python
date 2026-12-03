@@ -27,6 +27,7 @@ from typing import Any, Optional
 import numpy as np
 
 from .core.exceptions import EvalSuiteError, InputValidationError, OptionalDependencyError
+from .core.validation import check_finite, numeric
 
 _TRIPOD_ITEMS = [
     ("23a", "Sample size and number of outcome events in the evaluation data", "n"),
@@ -367,7 +368,8 @@ def report_card(
     if not 0 < threshold < 1:
         raise InputValidationError("threshold must be in (0, 1).")
     yt = np.asarray(y_true)
-    p = np.asarray(y_prob, dtype=float)
+    p = numeric(y_prob, "y_prob")  # text gives a clear error, not NumPy's
+    check_finite(p, "y_prob")  # NaN slips past range checks (every comparison with NaN is false)
     if yt.ndim != 1 or p.shape != yt.shape:
         raise InputValidationError(
             "y_true and y_prob must be one-dimensional and the same length (binary outcome)."
