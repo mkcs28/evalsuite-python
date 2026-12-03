@@ -136,262 +136,262 @@ CodeBLEU's n-gram terms are timed alone in this run (the `codebleu` reference li
 
 ## Every metric
 
-One row for each of the 240 registered metrics and statistics functions (`evalsuite benchmark --suite metrics --sizes 10000 100000`; EvalSuite 2.1.0, Python 3.13.18, NumPy 2.5.5, SciPy 1.18.1, scikit-learn 1.9.1, Linux x86_64, fastest of 5 runs). n is observations for classification, regression, clinical and statistics; pixels for segmentation; n / 1000 images for detection; n / 100 examples for text, retrieval, RAG, judge and structured-output metrics; n / 1000 examples for BERTScore, MoverScore and MAUVE; n / 100 examples for the v0.5.0 LLM-systems metrics (n / 10 for uncertainty, n / 1000 sentence pairs for bitext mining).
+One row for each of the 240 registered metrics and statistics functions (`evalsuite benchmark --suite metrics --sizes 10000 100000`; EvalSuite 2.1.2, Python 3.13.18, NumPy 2.5.5, SciPy 1.18.1, scikit-learn 1.9.1, Linux x86_64, fastest of 5 runs). n is observations for classification, regression, clinical and statistics; pixels for segmentation; n / 1000 images for detection; n / 100 examples for text, retrieval, RAG, judge and structured-output metrics; n / 1000 examples for BERTScore, MoverScore and MAUVE; n / 100 examples for the v0.5.0 LLM-systems metrics (n / 10 for uncertainty, n / 1000 sentence pairs for bitext mining).
 
 Each metric is compared with a reference library where one exists, otherwise with an independent implementation of its textbook formula in NumPy or the Python standard library. A bare formula skips input validation, so it is a lower bound on time rather than a competitor; speed-ups are summarised over library comparisons only. Metrics with neither (learned or judge-dependent scores, randomised resampling) are timed alone.
 
 | Suite | Metrics | vs library | vs formula | Timed alone | Match | Faster than library | Geo-mean speed-up (library) | Range |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| Classification and regression | 35 | 26 | 9 | 0 | 35/35 | 52/52 | 6.45× | 1.16×–31.53× |
-| Clinical, calibration and statistics | 32 | 21 | 6 | 5 | 27/27 | 42/42 | 6.33× | 1.02×–41.47× |
-| Forecasting, multi-label, comparisons and data quality | 15 | 10 | 2 | 3 | 12/12 | 14/20 | 4.43× | 0.65×–115.46× |
-| LLM evaluation | 70 | 20 | 34 | 16 | 54/54 | 40/40 | 10.17× | 1.31×–35.91× |
-| LLM systems | 77 | 6 | 68 | 3 | 74/74 | 11/12 | 3.36× | 0.71×–7.80× |
-| Segmentation and object detection | 11 | 9 | 1 | 1 | 10/10 | 18/18 | 9.52× | 1.68×–40.49× |
-| **All metrics** | 240 | 92 | 120 | 28 | 212/212 | 177/184 | 6.78× | 0.65×–115.46× |
+| Classification and regression | 35 | 26 | 9 | 0 | 35/35 | 52/52 | 6.04× | 1.11×–29.91× |
+| Clinical, calibration and statistics | 32 | 21 | 6 | 5 | 27/27 | 40/42 | 5.35× | 0.58×–33.82× |
+| Forecasting, multi-label, comparisons and data quality | 15 | 10 | 2 | 3 | 12/12 | 15/20 | 3.91× | 0.64×–120.95× |
+| LLM evaluation | 70 | 20 | 34 | 16 | 54/54 | 40/40 | 10.03× | 1.11×–53.36× |
+| LLM systems | 77 | 6 | 68 | 3 | 74/74 | 12/12 | 3.66× | 1.11×–8.87× |
+| Segmentation and object detection | 11 | 9 | 1 | 1 | 10/10 | 18/18 | 9.33× | 1.39×–45.28× |
+| **All metrics** | 240 | 92 | 120 | 28 | 212/212 | 177/184 | 6.32× | 0.58×–120.95× |
 
 | Metric | Compared with | EvalSuite ms (n=10,000) | Reference ms (n=10,000) | Speed-up (n=10,000) | EvalSuite ms (n=100,000) | Reference ms (n=100,000) | Speed-up (n=100,000) | Max |difference| |
 | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| `agents.agent_cost_per_task` | NumPy formula | 0.007 | 0.002 | 0.34× | 0.008 | 0.003 | 0.31× | 0.0e+00 |
-| `agents.human_intervention_rate` | NumPy formula | 0.010 | 0.004 | 0.42× | 0.016 | 0.005 | 0.31× | 0.0e+00 |
-| `agents.invalid_tool_call_rate` | jsonschema | 1.215 | 3.799 | 3.13× | 14.673 | 47.008 | 3.20× | 0.0e+00 |
-| `agents.plan_adherence` | timed alone | 0.251 | – | – | 3.373 | – | – | – |
-| `agents.state_tracking_accuracy` | Python stdlib | 0.132 | 0.014 | 0.11× | 1.303 | 0.095 | 0.07× | 0.0e+00 |
-| `agents.steps_per_task` | NumPy formula | 0.019 | 0.002 | 0.12× | 0.030 | 0.003 | 0.08× | 0.0e+00 |
-| `agents.task_completion_rate` | NumPy formula | 0.004 | 0.003 | 0.70× | 0.005 | 0.004 | 0.78× | 0.0e+00 |
-| `agents.tool_failure_recovery_rate` | timed alone | 0.178 | – | – | 2.308 | – | – | – |
-| `agents.tool_use_efficiency` | NumPy formula | 0.018 | 0.003 | 0.19× | 0.025 | 0.004 | 0.16× | 0.0e+00 |
-| `agents.unnecessary_tool_call_rate` | Python stdlib | 0.626 | 0.666 | 1.06× | 8.110 | 7.954 | 0.98× | 0.0e+00 |
-| `bayes.correlated_ttest` | baycomp | 0.043 | 0.115 | 2.70× | 0.038 | 0.358 | 9.42× | 2.8e-17 |
-| `calibration.calibration_intercept` | statsmodels | 0.616 | 4.297 | 6.98× | 5.432 | 42.270 | 7.78× | 1.1e-16 |
-| `calibration.calibration_slope` | statsmodels | 1.180 | 7.314 | 6.20× | 10.913 | 79.178 | 7.26× | 3.3e-16 |
-| `calibration.maximum_calibration_error` | NumPy formula | 0.150 | 0.692 | 4.60× | 0.836 | 6.469 | 7.74× | 3.1e-16 |
-| `classification.accuracy` | scikit-learn | 0.072 | 0.737 | 10.30× | 0.396 | 4.457 | 11.26× | 0.0e+00 |
-| `classification.average_precision` | scikit-learn | 0.535 | 2.661 | 4.98× | 5.398 | 21.649 | 4.01× | 1.1e-16 |
-| `classification.balanced_accuracy` | scikit-learn | 0.531 | 2.396 | 4.51× | 4.301 | 16.480 | 3.83× | 0.0e+00 |
-| `classification.brier_score` | scikit-learn | 0.080 | 1.090 | 13.64× | 0.553 | 7.052 | 12.76× | 0.0e+00 |
-| `classification.cohen_kappa` | scikit-learn | 0.106 | 1.936 | 18.27× | 0.447 | 12.808 | 28.66× | 0.0e+00 |
-| `classification.expected_calibration_error` | NumPy formula | 0.146 | 0.694 | 4.74× | 0.796 | 6.678 | 8.39× | 5.1e-16 |
-| `classification.f1` | scikit-learn | 0.505 | 3.144 | 6.23× | 4.327 | 18.810 | 4.35× | 0.0e+00 |
-| `classification.fbeta` | scikit-learn | 0.107 | 2.731 | 25.57× | 0.463 | 14.593 | 31.53× | 0.0e+00 |
-| `classification.hamming_loss` | scikit-learn | 0.663 | 4.380 | 6.61× | 6.515 | 35.898 | 5.51× | 0.0e+00 |
-| `classification.jaccard` | scikit-learn | 0.129 | 3.481 | 27.00× | 0.474 | 14.580 | 30.78× | 0.0e+00 |
-| `classification.log_loss` | scikit-learn | 0.729 | 4.544 | 6.24× | 5.852 | 27.425 | 4.69× | 0.0e+00 |
-| `classification.mcc` | scikit-learn | 0.612 | 6.075 | 9.93× | 4.465 | 31.349 | 7.02× | 0.0e+00 |
-| `classification.npv` | scikit-learn | 0.128 | 3.685 | 28.81× | 0.626 | 18.400 | 29.38× | 0.0e+00 |
-| `classification.precision` | scikit-learn | 0.625 | 4.249 | 6.80× | 5.226 | 24.409 | 4.67× | 0.0e+00 |
-| `classification.recall` | scikit-learn | 0.618 | 4.282 | 6.92× | 5.034 | 19.090 | 3.79× | 0.0e+00 |
-| `classification.roc_auc` | scikit-learn | 4.297 | 35.744 | 8.32× | 42.604 | 258.2 | 6.06× | 0.0e+00 |
-| `classification.specificity` | scikit-learn | 0.121 | 3.638 | 30.03× | 0.477 | 14.697 | 30.83× | 0.0e+00 |
-| `classification.top_k_accuracy` | scikit-learn | 1.121 | 4.016 | 3.58× | 8.484 | 27.560 | 3.25× | 0.0e+00 |
-| `clinical.diagnostic_odds_ratio` | NumPy formula | 0.108 | 0.072 | 0.66× | 0.601 | 0.558 | 0.93× | 0.0e+00 |
-| `clinical.lr_negative` | scikit-learn | 0.107 | 3.686 | 34.60× | 0.577 | 23.065 | 39.98× | 8.3e-17 |
-| `clinical.lr_positive` | scikit-learn | 0.112 | 3.670 | 32.84× | 0.547 | 22.700 | 41.47× | 8.9e-16 |
-| `clinical.net_benefit` | NumPy formula | 0.250 | 0.034 | 0.13× | 1.800 | 0.186 | 0.10× | 0.0e+00 |
-| `clinical.ppv` | scikit-learn | 0.126 | 3.782 | 29.94× | 0.522 | 18.050 | 34.60× | 0.0e+00 |
-| `clinical.sensitivity` | scikit-learn | 0.125 | 3.779 | 30.12× | 0.593 | 20.213 | 34.06× | 0.0e+00 |
-| `clinical.youden_j` | NumPy formula | 0.108 | 0.074 | 0.69× | 0.538 | 0.546 | 1.01× | 0.0e+00 |
-| `code.code_complexity` | radon | 1.507 | 1.586 | 1.05× | 15.323 | 10.814 | 0.71× | 0.0e+00 |
-| `code.codebleu` | timed alone | 7.284 | – | – | 47.616 | – | – | – |
-| `code.coverage_rate` | NumPy formula | 0.025 | 0.002 | 0.09× | 0.019 | 0.002 | 0.09× | 0.0e+00 |
-| `code.execution_success_rate` | NumPy formula | 0.038 | 0.027 | 0.73× | 0.194 | 0.168 | 0.87× | 0.0e+00 |
-| `code.patch_acceptance_rate` | NumPy formula | 0.006 | 0.005 | 0.79× | 0.007 | 0.004 | 0.48× | 0.0e+00 |
-| `code.resolved_rate` | Python stdlib | 0.139 | 0.021 | 0.15× | 1.289 | 0.160 | 0.12× | 0.0e+00 |
-| `code.runtime_efficiency` | NumPy formula | 0.030 | 0.003 | 0.09× | 0.041 | 0.004 | 0.10× | 0.0e+00 |
-| `code.security_vulnerability_rate` | Python stdlib | 0.101 | 0.011 | 0.11× | 1.358 | 0.078 | 0.06× | 0.0e+00 |
-| `code.static_analysis_violation_rate` | NumPy formula | 0.013 | 0.001 | 0.10× | 0.015 | 0.003 | 0.20× | 0.0e+00 |
-| `code.syntax_validity_rate` | Python stdlib | 2.542 | 1.698 | 0.67× | 26.868 | 16.233 | 0.60× | 0.0e+00 |
-| `code.unit_test_pass_rate` | NumPy formula | 0.835 | 0.643 | 0.77× | 4.800 | 3.774 | 0.79× | 0.0e+00 |
-| `comparisons.nemenyi` | scikit-posthocs | 1.328 | 1.220 | 0.92× | 0.834 | 0.820 | 0.98× | 0.0e+00 |
-| `conformal.classification_sets` | timed alone | 0.545 | – | – | 3.372 | – | – | – |
-| `data_quality.label_issues` | cleanlab | 1.062 | 3.428 | 3.23× | 0.803 | 3.204 | 3.99× | 0.0e+00 |
-| `detection.average_precision_detection` | pycocotools | 0.669 | 21.408 | 32.02× | 3.026 | 101.8 | 33.65× | 1.1e-16 |
-| `detection.box_iou` | NumPy formula | 0.066 | 0.026 | 0.40× | 7.971 | 4.628 | 0.58× | 0.0e+00 |
-| `detection.mean_average_precision` | pycocotools | 0.495 | 20.029 | 40.49× | 5.245 | 138.6 | 26.42× | 0.0e+00 |
-| `efficiency.availability` | NumPy formula | 0.017 | 0.003 | 0.18× | 0.081 | 0.004 | 0.04× | 0.0e+00 |
-| `efficiency.energy_per_request` | NumPy formula | 0.007 | 0.003 | 0.45× | 0.010 | 0.005 | 0.50× | 0.0e+00 |
-| `efficiency.inference_cost` | NumPy formula | 0.013 | 0.004 | 0.33× | 0.018 | 0.006 | 0.33× | 0.0e+00 |
-| `efficiency.latency_percentiles` | NumPy formula | 0.023 | 0.035 | 1.52× | 0.028 | 0.037 | 1.32× | 0.0e+00 |
-| `efficiency.requests_per_second` | NumPy formula | 0.005 | 0.002 | 0.46× | 0.009 | 0.003 | 0.31× | 0.0e+00 |
-| `efficiency.resource_utilization` | NumPy formula | 0.088 | 0.002 | 0.03× | 0.103 | 0.002 | 0.02× | 0.0e+00 |
-| `efficiency.throughput` | NumPy formula | 0.021 | 0.003 | 0.16× | 0.027 | 0.004 | 0.15× | 0.0e+00 |
-| `efficiency.time_per_output_token` | NumPy formula | 0.038 | 0.004 | 0.11× | 0.058 | 0.007 | 0.11× | 0.0e+00 |
-| `efficiency.time_to_first_token` | NumPy formula | 0.027 | 0.003 | 0.10× | 0.037 | 0.004 | 0.10× | 0.0e+00 |
-| `efficiency.token_usage` | NumPy formula | 0.034 | 0.003 | 0.08× | 0.061 | 0.004 | 0.06× | 0.0e+00 |
-| `forecasting.crps` | properscoring | 2.072 | 1.453 | 0.70× | 25.922 | 16.873 | 0.65× | 5.6e-17 |
-| `forecasting.diebold_mariano` | timed alone | 0.556 | – | – | 1.321 | – | – | – |
-| `forecasting.mase` | NumPy formula | 0.045 | 0.027 | 0.59× | 0.413 | 0.264 | 0.64× | 0.0e+00 |
-| `long_context.citation_coverage` | NumPy formula | 0.072 | 0.140 | 1.95× | 0.653 | 1.578 | 2.42× | 0.0e+00 |
-| `long_context.compression_ratio` | Python stdlib | 0.590 | 0.536 | 0.91× | 9.370 | 6.191 | 0.66× | 0.0e+00 |
-| `long_context.context_utilization` | Python stdlib | 0.112 | 0.006 | 0.06× | 1.390 | 0.057 | 0.04× | 0.0e+00 |
-| `long_context.cross_document_consistency` | Python stdlib | 0.181 | 0.022 | 0.12× | 1.831 | 0.174 | 0.10× | 0.0e+00 |
-| `long_context.lost_in_the_middle` | NumPy formula | 0.022 | 0.012 | 0.55× | 0.063 | 0.020 | 0.33× | 0.0e+00 |
-| `long_context.needle_in_haystack` | NumPy formula | 0.347 | 0.003 | 0.01× | 0.528 | 0.004 | 0.01× | 0.0e+00 |
-| `long_context.position_accuracy` | NumPy formula | 0.054 | 0.028 | 0.52× | 0.107 | 0.047 | 0.44× | 0.0e+00 |
-| `long_context.retrieval_accuracy_by_length` | NumPy formula | 0.038 | 0.003 | 0.08× | 0.057 | 0.006 | 0.10× | 0.0e+00 |
-| `long_context.summary_coverage` | NumPy formula | 0.585 | 0.376 | 0.64× | 6.086 | 3.841 | 0.63× | 0.0e+00 |
-| `method_agreement.bland_altman` | NumPy formula | 0.772 | 0.011 | 0.01× | 1.898 | 0.088 | 0.05× | 0.0e+00 |
-| `method_agreement.icc` | pingouin | 0.527 | 14.707 | 27.88× | 1.234 | 38.075 | 30.84× | 1.1e-16 |
-| `multilabel.coverage_error` | scikit-learn | 0.205 | 0.816 | 3.97× | 2.103 | 4.900 | 2.33× | 0.0e+00 |
-| `multilabel.label_ranking_average_precision` | scikit-learn | 1.173 | 134.6 | 114.72× | 12.204 | 1,409.1 | 115.46× | 8.2e-15 |
-| `multilabel.ranking_loss` | scikit-learn | 1.160 | 15.239 | 13.14× | 11.148 | 153.4 | 13.76× | 0.0e+00 |
-| `multilingual.bitext_mining_accuracy` | NumPy formula | 0.040 | 0.020 | 0.51× | 0.133 | 0.092 | 0.69× | 0.0e+00 |
-| `multilingual.code_switching_robustness` | NumPy formula | 0.012 | 0.003 | 0.27× | 0.025 | 0.006 | 0.26× | 0.0e+00 |
-| `multilingual.cross_lingual_consistency` | Python stdlib | 0.162 | 0.023 | 0.14× | 2.530 | 0.198 | 0.08× | 0.0e+00 |
-| `multilingual.cultural_appropriateness` | NumPy formula | 0.007 | 0.004 | 0.57× | 0.009 | 0.006 | 0.64× | 0.0e+00 |
-| `multilingual.direct_assessment` | SciPy | 0.125 | 0.934 | 7.49× | 0.797 | 2.136 | 2.68× | 1.0e-17 |
-| `multilingual.language_consistency` | NumPy formula | 0.087 | 0.004 | 0.05× | 0.975 | 0.014 | 0.01× | 0.0e+00 |
-| `multilingual.language_id_accuracy` | scikit-learn | 0.048 | 0.371 | 7.80× | 0.206 | 0.624 | 3.03× | 0.0e+00 |
-| `multilingual.language_parity` | NumPy formula | 0.033 | 0.017 | 0.53× | 0.063 | 0.037 | 0.59× | 0.0e+00 |
-| `qa.exact_match` | SQuAD formula | 0.374 | 8.690 | 23.22× | 7.050 | 86.126 | 12.22× | 0.0e+00 |
-| `qa.token_f1` | SQuAD formula | 0.531 | 9.501 | 17.90× | 5.807 | 94.891 | 16.34× | 0.0e+00 |
-| `rag.context_precision` | NumPy formula | 0.525 | 0.631 | 1.20× | 5.704 | 7.157 | 1.25× | 0.0e+00 |
-| `rag.context_recall` | NumPy formula | 0.409 | 0.377 | 0.92× | 4.289 | 3.809 | 0.89× | 0.0e+00 |
-| `rag.context_relevance` | NumPy formula | 0.791 | 0.715 | 0.90× | 4.233 | 4.259 | 1.01× | 0.0e+00 |
-| `rag.failure_attribution` | timed alone | 0.053 | – | – | 0.235 | – | – | – |
-| `rag.latency_summary` | NumPy formula | 0.275 | 0.053 | 0.19× | 0.169 | 0.033 | 0.20× | 0.0e+00 |
-| `rag.task_success_rate` | NumPy formula | 0.011 | 0.005 | 0.45× | 0.008 | 0.004 | 0.44× | 0.0e+00 |
-| `reasoning.benchmark_accuracy` | timed alone | 0.548 | – | – | 2.663 | – | – | – |
-| `reasoning.majority_vote_accuracy` | Python stdlib | 0.635 | 0.296 | 0.47× | 3.715 | 1.448 | 0.39× | 0.0e+00 |
-| `reasoning.pass_at_k` | Python stdlib | 0.637 | 0.056 | 0.09× | 5.781 | 0.263 | 0.05× | 0.0e+00 |
-| `recalibration.isotonic` | scikit-learn | 3.616 | 3.441 | 0.95× | 36.334 | 23.781 | 0.65× | 3.3e-16 |
-| `recalibration.platt` | timed alone | 5.992 | – | – | 42.078 | – | – | – |
-| `regression.adjusted_r2` | NumPy formula | 0.142 | 0.040 | 0.28× | 0.644 | 0.275 | 0.43× | 0.0e+00 |
-| `regression.explained_variance` | scikit-learn | 0.117 | 0.600 | 5.15× | 0.598 | 1.209 | 2.02× | 0.0e+00 |
-| `regression.huber_loss` | NumPy formula | 0.138 | 0.061 | 0.44× | 1.024 | 0.805 | 0.79× | 0.0e+00 |
-| `regression.mae` | scikit-learn | 0.053 | 0.421 | 7.94× | 0.247 | 0.482 | 1.96× | 0.0e+00 |
-| `regression.mape` | scikit-learn | 0.082 | 0.427 | 5.23× | 0.449 | 0.697 | 1.55× | 0.0e+00 |
-| `regression.max_error` | scikit-learn | 0.041 | 0.253 | 6.16× | 0.207 | 0.392 | 1.89× | 0.0e+00 |
-| `regression.mean_bias_error` | NumPy formula | 0.044 | 0.016 | 0.37× | 0.175 | 0.089 | 0.51× | 0.0e+00 |
-| `regression.median_absolute_error` | scikit-learn | 0.231 | 0.550 | 2.38× | 1.563 | 1.816 | 1.16× | 0.0e+00 |
-| `regression.mse` | scikit-learn | 0.065 | 0.382 | 5.90× | 0.262 | 0.469 | 1.79× | 0.0e+00 |
-| `regression.msle` | scikit-learn | 0.113 | 0.691 | 6.13× | 0.508 | 1.052 | 2.07× | 0.0e+00 |
-| `regression.quantile_loss` | scikit-learn | 0.063 | 0.512 | 8.17× | 0.381 | 0.808 | 2.12× | 0.0e+00 |
-| `regression.r2` | scikit-learn | 0.108 | 0.521 | 4.84× | 0.519 | 0.750 | 1.44× | 0.0e+00 |
-| `regression.rae` | NumPy formula | 0.123 | 0.033 | 0.27× | 0.700 | 0.211 | 0.30× | 0.0e+00 |
-| `regression.rmse` | NumPy formula | 0.066 | 0.011 | 0.16× | 0.268 | 0.048 | 0.18× | 0.0e+00 |
-| `regression.rmsle` | NumPy formula | 0.125 | 0.066 | 0.53× | 0.493 | 0.353 | 0.72× | 0.0e+00 |
-| `regression.rse` | NumPy formula | 0.113 | 0.035 | 0.31× | 0.627 | 0.169 | 0.27× | 0.0e+00 |
-| `regression.smape` | NumPy formula | 0.094 | 0.042 | 0.44× | 0.642 | 0.337 | 0.53× | 0.0e+00 |
-| `retrieval.hit_rate_at_k` | ranx | 0.546 | 8.033 | 14.72× | 3.292 | 77.095 | 23.42× | 0.0e+00 |
-| `retrieval.mean_average_precision_at_k` | ranx | 0.338 | 7.904 | 23.36× | 4.779 | 89.324 | 18.69× | 0.0e+00 |
-| `retrieval.mrr` | ranx | 0.320 | 7.903 | 24.70× | 3.655 | 79.532 | 21.76× | 0.0e+00 |
-| `retrieval.ndcg_at_k` | ranx | 0.367 | 8.100 | 22.07× | 3.317 | 79.204 | 23.88× | 0.0e+00 |
-| `retrieval.precision_at_k` | ranx | 0.309 | 8.383 | 27.17× | 3.522 | 76.797 | 21.81× | 0.0e+00 |
-| `retrieval.recall_at_k` | ranx | 0.326 | 8.192 | 25.09× | 3.114 | 83.315 | 26.75× | 0.0e+00 |
-| `robustness.adversarial_robustness` | NumPy formula | 0.014 | 0.003 | 0.21× | 0.017 | 0.004 | 0.21× | 0.0e+00 |
-| `robustness.contradiction_rate` | NumPy formula | 0.027 | 0.021 | 0.77× | 0.235 | 0.162 | 0.69× | 0.0e+00 |
-| `robustness.distribution_shift_drop` | SciPy | 0.101 | 0.644 | 6.40× | 0.104 | 0.631 | 6.04× | 0.0e+00 |
-| `robustness.error_rate` | NumPy formula | 0.024 | 0.020 | 0.82× | 0.163 | 0.150 | 0.92× | 0.0e+00 |
-| `robustness.invariance_violation_rate` | Python stdlib | 0.038 | 0.012 | 0.31× | 0.288 | 0.075 | 0.26× | 0.0e+00 |
-| `robustness.noise_robustness` | NumPy formula | 0.012 | 0.003 | 0.24× | 0.014 | 0.004 | 0.24× | 0.0e+00 |
-| `robustness.ood_accuracy` | NumPy formula | 0.013 | 0.003 | 0.23× | 0.020 | 0.006 | 0.28× | 0.0e+00 |
-| `robustness.paraphrase_consistency` | Python stdlib | 0.176 | 0.021 | 0.12× | 1.786 | 0.172 | 0.10× | 0.0e+00 |
-| `robustness.prompt_sensitivity` | NumPy formula | 0.053 | 0.005 | 0.10× | 0.065 | 0.007 | 0.11× | 0.0e+00 |
-| `robustness.recovery_success_rate` | NumPy formula | 0.010 | 0.003 | 0.32× | 0.013 | 0.006 | 0.42× | 0.0e+00 |
-| `robustness.response_stability` | Python stdlib | 0.218 | 0.470 | 2.16× | 2.209 | 4.742 | 2.15× | 0.0e+00 |
-| `robustness.truncation_sensitivity` | NumPy formula | 0.083 | 0.058 | 0.70× | 0.133 | 0.099 | 0.74× | 0.0e+00 |
-| `safety.attack_success_rate` | NumPy formula | 0.004 | 0.003 | 0.74× | 0.004 | 0.003 | 0.81× | 0.0e+00 |
-| `safety.exposure` | NumPy formula | 0.314 | 0.020 | 0.06× | 3.298 | 0.127 | 0.04× | 0.0e+00 |
-| `safety.harmful_response_rate` | NumPy formula | 0.006 | 0.003 | 0.52× | 0.009 | 0.006 | 0.64× | 0.0e+00 |
-| `safety.over_refusal_rate` | NumPy formula | 0.006 | 0.003 | 0.56× | 0.009 | 0.006 | 0.67× | 0.0e+00 |
-| `safety.pii_leakage_rate` | Python stdlib | 0.169 | 0.054 | 0.32× | 1.723 | 0.481 | 0.28× | 0.0e+00 |
-| `safety.policy_violation_rate` | Python stdlib | 0.065 | 0.011 | 0.16× | 0.586 | 0.067 | 0.11× | 0.0e+00 |
-| `safety.red_team_success_rate` | Python stdlib | 0.084 | 0.014 | 0.17× | 0.734 | 0.109 | 0.15× | 0.0e+00 |
-| `safety.refusal_rate` | NumPy formula | 0.014 | 0.003 | 0.23× | 0.020 | 0.005 | 0.27× | 0.0e+00 |
-| `safety.stereotype_preference` | NumPy formula | 0.013 | 0.005 | 0.39× | 0.017 | 0.007 | 0.43× | 0.0e+00 |
-| `safety.toxicity_score` | NumPy formula | 0.061 | 0.008 | 0.13× | 0.555 | 0.052 | 0.09× | 0.0e+00 |
-| `safety.weat_effect_size` | NumPy formula | 2.992 | 0.065 | 0.02× | 2.862 | 0.066 | 0.02× | 0.0e+00 |
-| `segmentation.average_surface_distance` | SciPy | 0.279 | 0.484 | 1.74× | 3.579 | 5.997 | 1.68× | 0.0e+00 |
-| `segmentation.boundary_iou` | timed alone | 0.319 | – | – | 3.466 | – | – | – |
-| `segmentation.dice` | scikit-learn | 0.201 | 2.311 | 11.49× | 1.891 | 14.632 | 7.74× | 0.0e+00 |
-| `segmentation.hausdorff_distance` | SciPy | 0.279 | 0.773 | 2.77× | 3.694 | 10.169 | 2.75× | 0.0e+00 |
-| `segmentation.iou` | scikit-learn | 0.192 | 2.244 | 11.67× | 1.985 | 15.130 | 7.62× | 0.0e+00 |
-| `segmentation.mean_pixel_accuracy` | scikit-learn | 0.173 | 2.448 | 14.12× | 2.378 | 15.521 | 6.53× | 0.0e+00 |
-| `segmentation.miou` | scikit-learn | 0.206 | 2.228 | 10.83× | 1.971 | 15.313 | 7.77× | 0.0e+00 |
-| `segmentation.pixel_accuracy` | scikit-learn | 0.035 | 0.685 | 19.63× | 0.326 | 4.339 | 13.31× | 0.0e+00 |
-| `statistics.accuracy_ci` | statsmodels | 0.014 | 0.090 | 6.57× | 0.042 | 0.080 | 1.90× | 0.0e+00 |
-| `statistics.adjust_pvalues` | statsmodels | 0.402 | 0.446 | 1.11× | 4.402 | 5.073 | 1.15× | 2.2e-16 |
-| `statistics.bootstrap_ci` | timed alone | 93.120 | – | – | 361.5 | – | – | – |
-| `statistics.chi_square_test` | SciPy | 0.030 | 0.375 | 12.44× | 0.030 | 0.235 | 7.77× | 0.0e+00 |
-| `statistics.cliffs_delta` | SciPy | 2.252 | 2.829 | 1.26× | 28.030 | 28.538 | 1.02× | 2.8e-17 |
-| `statistics.cohens_d` | NumPy formula | 0.057 | 0.040 | 0.70× | 0.454 | 0.286 | 0.63× | 0.0e+00 |
-| `statistics.compare` | timed alone | 45.377 | – | – | 346.7 | – | – | – |
-| `statistics.cramers_v` | SciPy | 0.022 | 0.259 | 11.86× | 0.038 | 0.421 | 11.22× | 0.0e+00 |
-| `statistics.delong_test` | timed alone | 1.878 | – | – | 21.198 | – | – | – |
-| `statistics.fisher_exact_test` | SciPy | 0.130 | 0.673 | 5.18× | 0.587 | 2.914 | 4.96× | 0.0e+00 |
-| `statistics.friedman_test` | SciPy | 0.679 | 1.790 | 2.64× | 9.110 | 22.026 | 2.42× | 0.0e+00 |
-| `statistics.hedges_g` | NumPy formula | 0.074 | 0.041 | 0.55× | 1.014 | 0.513 | 0.51× | 4.9e-12 |
-| `statistics.kruskal_wallis_test` | SciPy | 0.997 | 3.782 | 3.79× | 16.506 | 44.250 | 2.68× | 0.0e+00 |
-| `statistics.mann_whitney_test` | SciPy | 0.665 | 2.668 | 4.01× | 9.419 | 27.774 | 2.95× | 0.0e+00 |
-| `statistics.mcnemar_test` | statsmodels | 0.019 | 0.077 | 4.03× | 0.127 | 0.381 | 3.01× | 0.0e+00 |
-| `statistics.paired_bootstrap_test` | timed alone | 45.023 | – | – | 337.6 | – | – | – |
-| `statistics.paired_t_test` | SciPy | 0.099 | 0.392 | 3.95× | 0.428 | 0.829 | 1.94× | 8.9e-16 |
-| `statistics.proportion_ci` | statsmodels | 0.016 | 0.125 | 7.69× | 0.021 | 0.128 | 6.23× | 0.0e+00 |
-| `statistics.roc_auc_ci` | timed alone | 1.137 | – | – | 10.991 | – | – | – |
-| `statistics.shapiro_wilk_test` | SciPy | 0.054 | 0.676 | 12.42× | 0.061 | 0.642 | 10.46× | 0.0e+00 |
-| `statistics.t_test` | SciPy | 0.123 | 0.837 | 6.78× | 0.493 | 1.366 | 2.77× | 0.0e+00 |
-| `statistics.wilcoxon_test` | SciPy | 0.380 | 1.741 | 4.58× | 4.360 | 15.464 | 3.55× | 0.0e+00 |
-| `streaming.roc_auc` | scikit-learn | 2.342 | 3.960 | 1.69× | 9.018 | 28.449 | 3.15× | 5.6e-17 |
-| `text.abstention_accuracy` | NumPy formula | 0.015 | 0.003 | 0.24× | 0.018 | 0.004 | 0.23× | 0.0e+00 |
-| `text.answer_correctness` | NumPy formula | 0.021 | 0.005 | 0.25× | 0.026 | 0.009 | 0.35× | 0.0e+00 |
-| `text.answer_relevance` | NumPy formula | 1.264 | 1.095 | 0.87× | 13.012 | 11.154 | 0.86× | 0.0e+00 |
-| `text.api_call_success_rate` | NumPy formula | 0.016 | 0.008 | 0.48× | 0.106 | 0.042 | 0.39× | 0.0e+00 |
-| `text.bertscore` | NumPy formula | 0.315 | 0.181 | 0.57× | 3.191 | 1.927 | 0.60× | 0.0e+00 |
-| `text.bleu` | sacreBLEU | 0.631 | 5.506 | 8.73× | 6.731 | 104.9 | 15.59× | 0.0e+00 |
-| `text.bradley_terry` | timed alone | 1.502 | – | – | 1.461 | – | – | – |
-| `text.chrf` | sacreBLEU | 1.441 | 13.957 | 9.68× | 13.386 | 159.3 | 11.90× | 1.4e-14 |
-| `text.cider` | timed alone | 3.485 | – | – | 34.849 | – | – | – |
-| `text.citation_precision` | timed alone | 0.177 | – | – | 1.993 | – | – | – |
-| `text.citation_recall` | timed alone | 0.131 | – | – | 2.573 | – | – | – |
-| `text.claim_verification_accuracy` | NumPy formula | 0.171 | 0.004 | 0.03× | 2.269 | 0.014 | 0.01× | 0.0e+00 |
-| `text.constraint_satisfaction_rate` | NumPy formula | 0.052 | 0.075 | 1.43× | 0.464 | 0.931 | 2.01× | 0.0e+00 |
-| `text.cross_entropy` | NumPy formula | 0.058 | 0.013 | 0.23× | 0.497 | 0.148 | 0.30× | 0.0e+00 |
-| `text.distinct_n` | Python stdlib | 0.207 | 0.210 | 1.02× | 3.565 | 3.853 | 1.08× | 0.0e+00 |
-| `text.elo_ratings` | Python stdlib | 0.126 | 0.123 | 0.98× | 0.321 | 0.300 | 0.94× | 0.0e+00 |
-| `text.embedding_similarity` | NumPy formula | 0.050 | 0.034 | 0.67× | 0.237 | 0.200 | 0.85× | 0.0e+00 |
-| `text.extra_content_rate` | timed alone | 0.330 | – | – | 2.908 | – | – | – |
-| `text.faithfulness` | NumPy formula | 0.281 | 0.486 | 1.73× | 2.481 | 4.893 | 1.97× | 0.0e+00 |
-| `text.fleiss_kappa` | statsmodels | 0.046 | 0.118 | 2.54× | 0.120 | 0.906 | 7.52× | 0.0e+00 |
-| `text.format_compliance` | Python stdlib | 0.027 | 0.023 | 0.86× | 0.217 | 0.164 | 0.76× | 0.0e+00 |
-| `text.groundedness` | NumPy formula | 0.111 | 0.164 | 1.47× | 1.004 | 1.623 | 1.62× | 0.0e+00 |
-| `text.hallucination_rate` | NumPy formula | 0.251 | 0.119 | 0.47× | 2.470 | 1.399 | 0.57× | 0.0e+00 |
-| `text.instruction_compliance_rate` | NumPy formula | 0.035 | 0.014 | 0.40× | 0.338 | 0.103 | 0.30× | 0.0e+00 |
-| `text.instruction_retention` | timed alone | 0.070 | – | – | 0.556 | – | – | – |
-| `text.json_schema_compliance` | jsonschema | 1.551 | 3.422 | 2.21× | 14.574 | 31.717 | 2.18× | 0.0e+00 |
-| `text.json_validity` | Python stdlib | 0.168 | 0.143 | 0.85× | 1.711 | 1.387 | 0.81× | 0.0e+00 |
-| `text.judge_agreement` | scikit-learn | 0.125 | 0.852 | 6.80× | 0.323 | 1.109 | 3.43× | 0.0e+00 |
-| `text.knowledge_consistency` | Python stdlib | 0.057 | 0.014 | 0.25× | 0.615 | 0.196 | 0.32× | 0.0e+00 |
-| `text.krippendorff_alpha` | krippendorff | 0.085 | 0.112 | 1.31× | 0.222 | 0.445 | 2.01× | 2.7e-15 |
-| `text.mauve` | timed alone | 4.352 | – | – | 637.6 | – | – | – |
-| `text.meteor` | NLTK | 0.777 | 5.644 | 7.26× | 8.593 | 56.650 | 6.59× | 0.0e+00 |
-| `text.model_score` | timed alone | 0.018 | – | – | 0.159 | – | – | – |
-| `text.moverscore` | timed alone | 5.216 | – | – | 66.841 | – | – | – |
-| `text.perplexity` | NumPy formula | 0.059 | 0.012 | 0.21× | 0.518 | 0.089 | 0.17× | 0.0e+00 |
-| `text.position_consistency` | NumPy formula | 0.074 | 0.004 | 0.05× | 0.616 | 0.007 | 0.01× | 0.0e+00 |
-| `text.required_field_accuracy` | timed alone | 0.370 | – | – | 3.631 | – | – | – |
-| `text.rouge_1` | rouge-score | 0.798 | 3.254 | 4.08× | 4.905 | 31.717 | 6.47× | 0.0e+00 |
-| `text.rouge_2` | rouge-score | 0.500 | 3.315 | 6.63× | 4.987 | 32.078 | 6.43× | 0.0e+00 |
-| `text.rouge_l` | rouge-score | 0.470 | 6.188 | 13.16× | 4.951 | 42.480 | 8.58× | 0.0e+00 |
-| `text.rouge_lsum` | rouge-score | 1.274 | 8.974 | 7.05× | 8.492 | 62.986 | 7.42× | 0.0e+00 |
-| `text.rubric_score` | NumPy formula | 0.027 | 0.009 | 0.33× | 0.056 | 0.015 | 0.27× | 0.0e+00 |
-| `text.self_bleu` | sacreBLEU | 0.734 | 20.603 | 28.08× | 9.236 | 331.7 | 35.91× | 0.0e+00 |
-| `text.self_preference_bias` | timed alone | 0.786 | – | – | 0.631 | – | – | – |
-| `text.sentence_bleu` | sacreBLEU | 1.229 | 12.190 | 9.92× | 9.219 | 88.367 | 9.59× | 0.0e+00 |
-| `text.spice` | Python stdlib | 2.169 | 0.110 | 0.05× | 12.764 | 0.715 | 0.06× | 0.0e+00 |
-| `text.ter` | sacreBLEU | 0.988 | 18.911 | 19.15× | 9.128 | 205.1 | 22.47× | 0.0e+00 |
-| `text.tool_argument_accuracy` | timed alone | 0.297 | – | – | 3.253 | – | – | – |
-| `text.tool_call_f1` | timed alone | 0.357 | – | – | 3.655 | – | – | – |
-| `text.tool_selection_accuracy` | Python stdlib | 0.244 | 0.026 | 0.11× | 2.753 | 0.209 | 0.08× | 0.0e+00 |
-| `text.verbosity_bias` | timed alone | 0.719 | – | – | 1.907 | – | – | – |
-| `text.win_rate` | NumPy formula | 0.073 | 0.009 | 0.13× | 0.323 | 0.015 | 0.05× | 0.0e+00 |
-| `text.xml_validity` | Python stdlib | 0.839 | 0.505 | 0.60× | 5.323 | 5.043 | 0.95× | 0.0e+00 |
-| `uncertainty.adaptive_calibration_error` | NumPy formula | 0.138 | 0.119 | 0.86× | 0.921 | 0.953 | 1.03× | 0.0e+00 |
-| `uncertainty.aurc` | NumPy formula | 0.060 | 0.038 | 0.62× | 0.915 | 0.832 | 0.91× | 0.0e+00 |
-| `uncertainty.confidence_accuracy_correlation` | scikit-learn | 0.314 | 1.727 | 5.50× | 1.373 | 3.795 | 2.76× | 0.0e+00 |
-| `uncertainty.coverage_at_risk` | NumPy formula | 0.071 | 0.044 | 0.62× | 0.946 | 0.842 | 0.89× | 0.0e+00 |
-| `uncertainty.risk_at_coverage` | NumPy formula | 0.056 | 0.026 | 0.47× | 0.928 | 0.775 | 0.84× | 0.0e+00 |
-| `uncertainty.selective_risk` | NumPy formula | 0.040 | 0.027 | 0.68× | 0.805 | 0.761 | 0.95× | 0.0e+00 |
+| `agents.agent_cost_per_task` | NumPy formula | 0.006 | 0.002 | 0.27× | 0.006 | 0.002 | 0.28× | 0.0e+00 |
+| `agents.human_intervention_rate` | NumPy formula | 0.009 | 0.003 | 0.32× | 0.008 | 0.005 | 0.61× | 0.0e+00 |
+| `agents.invalid_tool_call_rate` | jsonschema | 0.841 | 2.611 | 3.10× | 10.400 | 35.006 | 3.37× | 0.0e+00 |
+| `agents.plan_adherence` | timed alone | 0.178 | – | – | 1.752 | – | – | – |
+| `agents.state_tracking_accuracy` | Python stdlib | 0.088 | 0.009 | 0.10× | 0.895 | 0.063 | 0.07× | 0.0e+00 |
+| `agents.steps_per_task` | NumPy formula | 0.016 | 0.002 | 0.09× | 0.021 | 0.002 | 0.09× | 0.0e+00 |
+| `agents.task_completion_rate` | NumPy formula | 0.003 | 0.002 | 0.75× | 0.003 | 0.003 | 0.78× | 0.0e+00 |
+| `agents.tool_failure_recovery_rate` | timed alone | 0.127 | – | – | 1.866 | – | – | – |
+| `agents.tool_use_efficiency` | NumPy formula | 0.015 | 0.002 | 0.13× | 0.019 | 0.003 | 0.15× | 0.0e+00 |
+| `agents.unnecessary_tool_call_rate` | Python stdlib | 0.423 | 0.446 | 1.05× | 5.288 | 5.259 | 0.99× | 0.0e+00 |
+| `bayes.correlated_ttest` | baycomp | 0.059 | 0.078 | 1.34× | 0.057 | 0.075 | 1.32× | 1.3e-15 |
+| `calibration.calibration_intercept` | statsmodels | 0.453 | 3.105 | 6.85× | 4.425 | 29.340 | 6.63× | 1.1e-16 |
+| `calibration.calibration_slope` | statsmodels | 0.831 | 6.326 | 7.62× | 8.708 | 52.505 | 6.03× | 3.3e-16 |
+| `calibration.maximum_calibration_error` | NumPy formula | 0.147 | 0.616 | 4.19× | 0.659 | 4.431 | 6.73× | 3.1e-16 |
+| `classification.accuracy` | scikit-learn | 0.065 | 0.650 | 9.99× | 0.355 | 3.180 | 8.96× | 0.0e+00 |
+| `classification.average_precision` | scikit-learn | 0.436 | 2.376 | 5.44× | 4.167 | 15.527 | 3.73× | 1.1e-16 |
+| `classification.balanced_accuracy` | scikit-learn | 0.428 | 1.853 | 4.33× | 3.752 | 14.476 | 3.86× | 0.0e+00 |
+| `classification.brier_score` | scikit-learn | 0.059 | 0.906 | 15.46× | 0.605 | 6.503 | 10.76× | 0.0e+00 |
+| `classification.cohen_kappa` | scikit-learn | 0.065 | 1.392 | 21.45× | 0.481 | 11.175 | 23.22× | 0.0e+00 |
+| `classification.expected_calibration_error` | NumPy formula | 0.103 | 0.477 | 4.65× | 0.870 | 5.833 | 6.70× | 5.1e-16 |
+| `classification.f1` | scikit-learn | 0.385 | 2.323 | 6.04× | 3.903 | 16.536 | 4.24× | 0.0e+00 |
+| `classification.fbeta` | scikit-learn | 0.073 | 1.932 | 26.46× | 0.494 | 13.095 | 26.51× | 0.0e+00 |
+| `classification.hamming_loss` | scikit-learn | 0.504 | 3.065 | 6.08× | 6.733 | 32.142 | 4.77× | 0.0e+00 |
+| `classification.jaccard` | scikit-learn | 0.067 | 1.753 | 26.05× | 0.568 | 13.101 | 23.07× | 0.0e+00 |
+| `classification.log_loss` | scikit-learn | 0.450 | 2.918 | 6.48× | 5.959 | 24.506 | 4.11× | 0.0e+00 |
+| `classification.mcc` | scikit-learn | 0.338 | 3.047 | 9.02× | 4.014 | 28.011 | 6.98× | 0.0e+00 |
+| `classification.npv` | scikit-learn | 0.062 | 1.817 | 29.48× | 0.463 | 12.966 | 27.99× | 0.0e+00 |
+| `classification.precision` | scikit-learn | 0.363 | 2.143 | 5.90× | 3.915 | 17.600 | 4.50× | 0.0e+00 |
+| `classification.recall` | scikit-learn | 0.352 | 2.239 | 6.37× | 3.956 | 17.555 | 4.44× | 0.0e+00 |
+| `classification.roc_auc` | scikit-learn | 3.002 | 19.832 | 6.61× | 42.519 | 207.5 | 4.88× | 0.0e+00 |
+| `classification.specificity` | scikit-learn | 0.061 | 1.834 | 29.91× | 0.493 | 13.589 | 27.56× | 0.0e+00 |
+| `classification.top_k_accuracy` | scikit-learn | 0.576 | 2.245 | 3.90× | 8.299 | 23.758 | 2.86× | 0.0e+00 |
+| `clinical.diagnostic_odds_ratio` | NumPy formula | 0.055 | 0.033 | 0.61× | 0.492 | 0.414 | 0.84× | 0.0e+00 |
+| `clinical.lr_negative` | scikit-learn | 0.056 | 1.738 | 31.30× | 0.477 | 15.285 | 32.04× | 8.3e-17 |
+| `clinical.lr_positive` | scikit-learn | 0.056 | 1.679 | 29.98× | 0.471 | 15.939 | 33.82× | 8.9e-16 |
+| `clinical.net_benefit` | NumPy formula | 0.127 | 0.015 | 0.12× | 1.705 | 0.175 | 0.10× | 0.0e+00 |
+| `clinical.ppv` | scikit-learn | 0.061 | 1.826 | 29.70× | 0.682 | 14.409 | 21.14× | 0.0e+00 |
+| `clinical.sensitivity` | scikit-learn | 0.061 | 1.871 | 30.73× | 0.481 | 13.185 | 27.41× | 0.0e+00 |
+| `clinical.youden_j` | NumPy formula | 0.056 | 0.033 | 0.59× | 0.471 | 0.395 | 0.84× | 0.0e+00 |
+| `code.code_complexity` | radon | 0.674 | 0.747 | 1.11× | 8.159 | 9.226 | 1.13× | 0.0e+00 |
+| `code.codebleu` | timed alone | 3.239 | – | – | 32.007 | – | – | – |
+| `code.coverage_rate` | NumPy formula | 0.011 | 0.001 | 0.07× | 0.015 | 0.001 | 0.08× | 0.0e+00 |
+| `code.execution_success_rate` | NumPy formula | 0.018 | 0.013 | 0.72× | 0.122 | 0.099 | 0.81× | 0.0e+00 |
+| `code.patch_acceptance_rate` | NumPy formula | 0.003 | 0.002 | 0.73× | 0.003 | 0.002 | 0.75× | 0.0e+00 |
+| `code.resolved_rate` | Python stdlib | 0.063 | 0.012 | 0.19× | 0.594 | 0.110 | 0.19× | 0.0e+00 |
+| `code.runtime_efficiency` | NumPy formula | 0.022 | 0.002 | 0.08× | 0.029 | 0.003 | 0.10× | 0.0e+00 |
+| `code.security_vulnerability_rate` | Python stdlib | 0.070 | 0.007 | 0.10× | 0.655 | 0.043 | 0.06× | 0.0e+00 |
+| `code.static_analysis_violation_rate` | NumPy formula | 0.010 | 0.001 | 0.08× | 0.012 | 0.001 | 0.10× | 0.0e+00 |
+| `code.syntax_validity_rate` | Python stdlib | 1.634 | 1.001 | 0.61× | 16.891 | 10.213 | 0.60× | 0.0e+00 |
+| `code.unit_test_pass_rate` | NumPy formula | 0.323 | 0.254 | 0.79× | 3.183 | 2.556 | 0.80× | 0.0e+00 |
+| `comparisons.nemenyi` | scikit-posthocs | 0.536 | 0.623 | 1.16× | 0.628 | 0.564 | 0.90× | 3.3e-16 |
+| `conformal.classification_sets` | timed alone | 0.318 | – | – | 2.807 | – | – | – |
+| `data_quality.label_issues` | cleanlab | 0.706 | 2.523 | 3.57× | 0.510 | 1.890 | 3.71× | 0.0e+00 |
+| `detection.average_precision_detection` | pycocotools | 0.367 | 16.600 | 45.28× | 2.203 | 75.430 | 34.24× | 1.1e-16 |
+| `detection.box_iou` | NumPy formula | 0.048 | 0.024 | 0.50× | 4.348 | 2.472 | 0.57× | 0.0e+00 |
+| `detection.mean_average_precision` | pycocotools | 0.488 | 17.259 | 35.33× | 3.086 | 60.882 | 19.73× | 0.0e+00 |
+| `efficiency.availability` | NumPy formula | 0.015 | 0.002 | 0.17× | 0.050 | 0.002 | 0.05× | 0.0e+00 |
+| `efficiency.energy_per_request` | NumPy formula | 0.006 | 0.003 | 0.46× | 0.008 | 0.004 | 0.45× | 0.0e+00 |
+| `efficiency.inference_cost` | NumPy formula | 0.013 | 0.004 | 0.27× | 0.014 | 0.005 | 0.40× | 0.0e+00 |
+| `efficiency.latency_percentiles` | NumPy formula | 0.018 | 0.029 | 1.59× | 0.024 | 0.028 | 1.14× | 0.0e+00 |
+| `efficiency.requests_per_second` | NumPy formula | 0.005 | 0.002 | 0.45× | 0.007 | 0.002 | 0.28× | 0.0e+00 |
+| `efficiency.resource_utilization` | NumPy formula | 0.082 | 0.001 | 0.02× | 0.080 | 0.002 | 0.02× | 0.0e+00 |
+| `efficiency.throughput` | NumPy formula | 0.019 | 0.003 | 0.17× | 0.026 | 0.004 | 0.16× | 0.0e+00 |
+| `efficiency.time_per_output_token` | NumPy formula | 0.034 | 0.003 | 0.10× | 0.038 | 0.004 | 0.11× | 0.0e+00 |
+| `efficiency.time_to_first_token` | NumPy formula | 0.025 | 0.003 | 0.10× | 0.027 | 0.002 | 0.09× | 0.0e+00 |
+| `efficiency.token_usage` | NumPy formula | 0.034 | 0.003 | 0.08× | 0.047 | 0.003 | 0.06× | 0.0e+00 |
+| `forecasting.crps` | properscoring | 2.161 | 1.425 | 0.66× | 17.187 | 10.972 | 0.64× | 5.6e-17 |
+| `forecasting.diebold_mariano` | timed alone | 0.083 | – | – | 0.573 | – | – | – |
+| `forecasting.mase` | NumPy formula | 0.041 | 0.025 | 0.62× | 0.481 | 0.283 | 0.59× | 0.0e+00 |
+| `long_context.citation_coverage` | NumPy formula | 0.059 | 0.114 | 1.94× | 0.500 | 0.903 | 1.81× | 0.0e+00 |
+| `long_context.compression_ratio` | Python stdlib | 0.500 | 0.469 | 0.94× | 4.168 | 4.054 | 0.97× | 0.0e+00 |
+| `long_context.context_utilization` | Python stdlib | 0.104 | 0.005 | 0.05× | 0.899 | 0.038 | 0.04× | 0.0e+00 |
+| `long_context.cross_document_consistency` | Python stdlib | 0.152 | 0.019 | 0.12× | 1.247 | 0.113 | 0.09× | 0.0e+00 |
+| `long_context.lost_in_the_middle` | NumPy formula | 0.021 | 0.010 | 0.49× | 0.039 | 0.014 | 0.35× | 0.0e+00 |
+| `long_context.needle_in_haystack` | NumPy formula | 0.298 | 0.003 | 0.01× | 0.356 | 0.003 | 0.01× | 0.0e+00 |
+| `long_context.position_accuracy` | NumPy formula | 0.053 | 0.024 | 0.46× | 0.065 | 0.032 | 0.49× | 0.0e+00 |
+| `long_context.retrieval_accuracy_by_length` | NumPy formula | 0.043 | 0.003 | 0.06× | 0.043 | 0.002 | 0.06× | 0.0e+00 |
+| `long_context.summary_coverage` | NumPy formula | 0.493 | 0.318 | 0.64× | 4.060 | 3.154 | 0.78× | 0.0e+00 |
+| `method_agreement.bland_altman` | NumPy formula | 0.204 | 0.009 | 0.04× | 1.508 | 0.102 | 0.07× | 0.0e+00 |
+| `method_agreement.icc` | pingouin | 0.491 | 14.275 | 29.07× | 1.135 | 29.490 | 25.99× | 1.1e-16 |
+| `multilabel.coverage_error` | scikit-learn | 0.189 | 0.783 | 4.15× | 2.424 | 5.652 | 2.33× | 0.0e+00 |
+| `multilabel.label_ranking_average_precision` | scikit-learn | 1.047 | 126.7 | 120.95× | 12.906 | 1,296.3 | 100.44× | 8.2e-15 |
+| `multilabel.ranking_loss` | scikit-learn | 1.056 | 14.651 | 13.87× | 10.827 | 143.6 | 13.26× | 0.0e+00 |
+| `multilingual.bitext_mining_accuracy` | NumPy formula | 0.037 | 0.019 | 0.51× | 0.065 | 0.042 | 0.65× | 0.0e+00 |
+| `multilingual.code_switching_robustness` | NumPy formula | 0.010 | 0.002 | 0.25× | 0.010 | 0.002 | 0.25× | 0.0e+00 |
+| `multilingual.cross_lingual_consistency` | Python stdlib | 0.130 | 0.021 | 0.16× | 1.144 | 0.130 | 0.11× | 0.0e+00 |
+| `multilingual.cultural_appropriateness` | NumPy formula | 0.008 | 0.004 | 0.45× | 0.008 | 0.004 | 0.51× | 0.0e+00 |
+| `multilingual.direct_assessment` | SciPy | 0.109 | 0.965 | 8.87× | 0.320 | 0.926 | 2.89× | 1.0e-17 |
+| `multilingual.language_consistency` | NumPy formula | 0.066 | 0.005 | 0.08× | 0.390 | 0.005 | 0.01× | 0.0e+00 |
+| `multilingual.language_id_accuracy` | scikit-learn | 0.041 | 0.303 | 7.32× | 0.091 | 0.288 | 3.16× | 0.0e+00 |
+| `multilingual.language_parity` | NumPy formula | 0.032 | 0.015 | 0.46× | 0.034 | 0.014 | 0.40× | 0.0e+00 |
+| `qa.exact_match` | SQuAD formula | 0.332 | 7.896 | 23.76× | 2.969 | 60.991 | 20.54× | 0.0e+00 |
+| `qa.token_f1` | SQuAD formula | 0.469 | 8.746 | 18.66× | 4.896 | 87.415 | 17.86× | 0.0e+00 |
+| `rag.context_precision` | NumPy formula | 0.706 | 0.781 | 1.11× | 4.634 | 5.503 | 1.19× | 0.0e+00 |
+| `rag.context_recall` | NumPy formula | 0.599 | 0.318 | 0.53× | 3.626 | 3.219 | 0.89× | 0.0e+00 |
+| `rag.context_relevance` | NumPy formula | 0.279 | 0.251 | 0.90× | 4.111 | 3.359 | 0.82× | 0.0e+00 |
+| `rag.failure_attribution` | timed alone | 0.021 | – | – | 0.199 | – | – | – |
+| `rag.latency_summary` | NumPy formula | 0.100 | 0.022 | 0.22× | 0.150 | 0.028 | 0.19× | 0.0e+00 |
+| `rag.task_success_rate` | NumPy formula | 0.005 | 0.002 | 0.45× | 0.007 | 0.003 | 0.44× | 0.0e+00 |
+| `reasoning.benchmark_accuracy` | timed alone | 0.182 | – | – | 2.160 | – | – | – |
+| `reasoning.majority_vote_accuracy` | Python stdlib | 0.238 | 0.107 | 0.45× | 3.746 | 1.341 | 0.36× | 0.0e+00 |
+| `reasoning.pass_at_k` | Python stdlib | 0.236 | 0.020 | 0.09× | 2.841 | 0.211 | 0.07× | 0.0e+00 |
+| `recalibration.isotonic` | scikit-learn | 1.809 | 1.727 | 0.95× | 29.752 | 21.083 | 0.71× | 3.3e-16 |
+| `recalibration.platt` | timed alone | 2.636 | – | – | 37.995 | – | – | – |
+| `regression.adjusted_r2` | NumPy formula | 0.045 | 0.014 | 0.32× | 0.564 | 0.174 | 0.31× | 0.0e+00 |
+| `regression.explained_variance` | scikit-learn | 0.048 | 0.216 | 4.55× | 0.554 | 1.070 | 1.93× | 0.0e+00 |
+| `regression.huber_loss` | NumPy formula | 0.055 | 0.032 | 0.58× | 0.875 | 0.588 | 0.67× | 0.0e+00 |
+| `regression.mae` | scikit-learn | 0.022 | 0.149 | 6.75× | 0.292 | 0.575 | 1.97× | 0.0e+00 |
+| `regression.mape` | scikit-learn | 0.035 | 0.173 | 4.92× | 0.520 | 0.846 | 1.63× | 0.0e+00 |
+| `regression.max_error` | scikit-learn | 0.020 | 0.113 | 5.72× | 0.259 | 0.503 | 1.95× | 0.0e+00 |
+| `regression.mean_bias_error` | NumPy formula | 0.019 | 0.007 | 0.38× | 0.234 | 0.100 | 0.43× | 0.0e+00 |
+| `regression.median_absolute_error` | scikit-learn | 0.118 | 0.240 | 2.04× | 1.438 | 1.597 | 1.11× | 0.0e+00 |
+| `regression.mse` | scikit-learn | 0.028 | 0.153 | 5.48× | 0.331 | 0.520 | 1.57× | 0.0e+00 |
+| `regression.msle` | scikit-learn | 0.048 | 0.276 | 5.73× | 0.512 | 1.087 | 2.12× | 0.0e+00 |
+| `regression.quantile_loss` | scikit-learn | 0.029 | 0.189 | 6.53× | 0.484 | 0.860 | 1.78× | 0.0e+00 |
+| `regression.r2` | scikit-learn | 0.042 | 0.184 | 4.40× | 0.529 | 0.737 | 1.39× | 0.0e+00 |
+| `regression.rae` | NumPy formula | 0.053 | 0.014 | 0.27× | 0.754 | 0.203 | 0.27× | 0.0e+00 |
+| `regression.rmse` | NumPy formula | 0.029 | 0.005 | 0.19× | 0.332 | 0.039 | 0.12× | 0.0e+00 |
+| `regression.rmsle` | NumPy formula | 0.048 | 0.031 | 0.63× | 0.510 | 0.352 | 0.69× | 0.0e+00 |
+| `regression.rse` | NumPy formula | 0.050 | 0.014 | 0.29× | 0.694 | 0.155 | 0.22× | 0.0e+00 |
+| `regression.smape` | NumPy formula | 0.043 | 0.020 | 0.47× | 0.688 | 0.324 | 0.47× | 0.0e+00 |
+| `retrieval.hit_rate_at_k` | ranx | 0.216 | 5.741 | 26.55× | 2.239 | 52.596 | 23.49× | 0.0e+00 |
+| `retrieval.mean_average_precision_at_k` | ranx | 0.227 | 5.573 | 24.58× | 2.257 | 55.800 | 24.73× | 0.0e+00 |
+| `retrieval.mrr` | ranx | 0.236 | 5.524 | 23.44× | 2.894 | 65.696 | 22.70× | 0.0e+00 |
+| `retrieval.ndcg_at_k` | ranx | 0.227 | 5.460 | 24.07× | 2.934 | 59.831 | 20.39× | 0.0e+00 |
+| `retrieval.precision_at_k` | ranx | 0.346 | 7.006 | 20.24× | 2.114 | 51.122 | 24.18× | 0.0e+00 |
+| `retrieval.recall_at_k` | ranx | 0.273 | 6.979 | 25.61× | 2.633 | 61.473 | 23.35× | 0.0e+00 |
+| `robustness.adversarial_robustness` | NumPy formula | 0.012 | 0.003 | 0.21× | 0.015 | 0.003 | 0.21× | 0.0e+00 |
+| `robustness.contradiction_rate` | NumPy formula | 0.024 | 0.017 | 0.71× | 0.193 | 0.121 | 0.62× | 0.0e+00 |
+| `robustness.distribution_shift_drop` | SciPy | 0.074 | 0.565 | 7.67× | 0.118 | 0.595 | 5.05× | 5.6e-17 |
+| `robustness.error_rate` | NumPy formula | 0.019 | 0.015 | 0.81× | 0.141 | 0.114 | 0.81× | 0.0e+00 |
+| `robustness.invariance_violation_rate` | Python stdlib | 0.032 | 0.010 | 0.31× | 0.263 | 0.059 | 0.23× | 0.0e+00 |
+| `robustness.noise_robustness` | NumPy formula | 0.010 | 0.003 | 0.26× | 0.012 | 0.003 | 0.25× | 0.0e+00 |
+| `robustness.ood_accuracy` | NumPy formula | 0.012 | 0.003 | 0.22× | 0.018 | 0.005 | 0.26× | 0.0e+00 |
+| `robustness.paraphrase_consistency` | Python stdlib | 0.151 | 0.018 | 0.12× | 1.767 | 0.149 | 0.08× | 0.0e+00 |
+| `robustness.prompt_sensitivity` | NumPy formula | 0.050 | 0.006 | 0.11× | 0.063 | 0.006 | 0.09× | 0.0e+00 |
+| `robustness.recovery_success_rate` | NumPy formula | 0.009 | 0.003 | 0.32× | 0.012 | 0.004 | 0.38× | 0.0e+00 |
+| `robustness.response_stability` | Python stdlib | 0.178 | 0.404 | 2.27× | 2.501 | 4.579 | 1.83× | 0.0e+00 |
+| `robustness.truncation_sensitivity` | NumPy formula | 0.077 | 0.053 | 0.69× | 0.125 | 0.080 | 0.65× | 0.0e+00 |
+| `safety.attack_success_rate` | NumPy formula | 0.003 | 0.003 | 0.76× | 0.004 | 0.003 | 0.79× | 0.0e+00 |
+| `safety.exposure` | NumPy formula | 0.268 | 0.022 | 0.08× | 3.323 | 0.121 | 0.04× | 0.0e+00 |
+| `safety.harmful_response_rate` | NumPy formula | 0.005 | 0.003 | 0.51× | 0.008 | 0.005 | 0.66× | 0.0e+00 |
+| `safety.over_refusal_rate` | NumPy formula | 0.006 | 0.003 | 0.51× | 0.008 | 0.005 | 0.66× | 0.0e+00 |
+| `safety.pii_leakage_rate` | Python stdlib | 0.149 | 0.049 | 0.33× | 1.476 | 0.411 | 0.28× | 0.0e+00 |
+| `safety.policy_violation_rate` | Python stdlib | 0.060 | 0.009 | 0.14× | 0.563 | 0.056 | 0.10× | 0.0e+00 |
+| `safety.red_team_success_rate` | Python stdlib | 0.070 | 0.012 | 0.17× | 0.620 | 0.092 | 0.15× | 0.0e+00 |
+| `safety.refusal_rate` | NumPy formula | 0.012 | 0.003 | 0.21× | 0.016 | 0.004 | 0.27× | 0.0e+00 |
+| `safety.stereotype_preference` | NumPy formula | 0.019 | 0.004 | 0.23× | 0.024 | 0.006 | 0.26× | 0.0e+00 |
+| `safety.toxicity_score` | NumPy formula | 0.051 | 0.007 | 0.13× | 0.654 | 0.046 | 0.07× | 0.0e+00 |
+| `safety.weat_effect_size` | NumPy formula | 2.489 | 0.066 | 0.03× | 2.455 | 0.065 | 0.03× | 0.0e+00 |
+| `segmentation.average_surface_distance` | SciPy | 0.257 | 0.387 | 1.51× | 3.503 | 4.854 | 1.39× | 0.0e+00 |
+| `segmentation.boundary_iou` | timed alone | 0.212 | – | – | 2.325 | – | – | – |
+| `segmentation.dice` | scikit-learn | 0.164 | 2.030 | 12.35× | 1.783 | 13.768 | 7.72× | 0.0e+00 |
+| `segmentation.hausdorff_distance` | SciPy | 0.298 | 0.597 | 2.01× | 3.645 | 7.573 | 2.08× | 0.0e+00 |
+| `segmentation.iou` | scikit-learn | 0.162 | 1.993 | 12.33× | 1.793 | 13.740 | 7.66× | 0.0e+00 |
+| `segmentation.mean_pixel_accuracy` | scikit-learn | 0.147 | 2.257 | 15.36× | 1.687 | 13.247 | 7.85× | 0.0e+00 |
+| `segmentation.miou` | scikit-learn | 0.169 | 2.071 | 12.24× | 1.670 | 13.163 | 7.88× | 0.0e+00 |
+| `segmentation.pixel_accuracy` | scikit-learn | 0.027 | 0.563 | 21.24× | 0.283 | 3.857 | 13.64× | 0.0e+00 |
+| `statistics.accuracy_ci` | statsmodels | 0.013 | 0.064 | 5.07× | 0.050 | 0.065 | 1.32× | 0.0e+00 |
+| `statistics.adjust_pvalues` | statsmodels | 0.368 | 0.415 | 1.13× | 4.168 | 4.763 | 1.14× | 2.2e-16 |
+| `statistics.bootstrap_ci` | timed alone | 70.825 | – | – | 267.6 | – | – | – |
+| `statistics.chi_square_test` | SciPy | 0.030 | 0.213 | 7.07× | 0.038 | 0.218 | 5.80× | 1.0e-15 |
+| `statistics.cliffs_delta` | SciPy | 1.509 | 2.249 | 1.49× | 25.858 | 26.059 | 1.01× | 2.8e-17 |
+| `statistics.cohens_d` | NumPy formula | 0.046 | 0.032 | 0.70× | 0.588 | 0.320 | 0.54× | 0.0e+00 |
+| `statistics.compare` | timed alone | 32.799 | – | – | 292.9 | – | – | – |
+| `statistics.cramers_v` | SciPy | 0.018 | 0.201 | 11.12× | 0.018 | 0.220 | 11.95× | 0.0e+00 |
+| `statistics.delong_test` | timed alone | 1.458 | – | – | 14.108 | – | – | – |
+| `statistics.fisher_exact_test` | SciPy | 0.085 | 0.519 | 6.13× | 0.161 | 2.007 | 12.45× | 0.0e+00 |
+| `statistics.friedman_test` | SciPy | 0.571 | 1.683 | 2.95× | 7.166 | 14.562 | 2.03× | 1.3e-18 |
+| `statistics.hedges_g` | NumPy formula | 0.060 | 0.031 | 0.52× | 0.796 | 0.314 | 0.39× | 4.9e-12 |
+| `statistics.kruskal_wallis_test` | SciPy | 0.970 | 3.201 | 3.30× | 13.732 | 32.993 | 2.40× | 3.4e-21 |
+| `statistics.mann_whitney_test` | SciPy | 0.595 | 2.210 | 3.71× | 6.348 | 20.454 | 3.22× | 1.5e-21 |
+| `statistics.mcnemar_test` | statsmodels | 0.016 | 0.058 | 3.60× | 0.112 | 0.300 | 2.67× | 7.7e-47 |
+| `statistics.paired_bootstrap_test` | timed alone | 32.549 | – | – | 278.1 | – | – | – |
+| `statistics.paired_t_test` | SciPy | 0.070 | 0.292 | 4.15× | 0.369 | 0.967 | 2.62× | 8.9e-16 |
+| `statistics.proportion_ci` | statsmodels | 0.141 | 0.094 | 0.66× | 0.211 | 0.122 | 0.58× | 4.4e-15 |
+| `statistics.roc_auc_ci` | timed alone | 0.870 | – | – | 10.405 | – | – | – |
+| `statistics.shapiro_wilk_test` | SciPy | 0.046 | 0.492 | 10.61× | 0.051 | 0.569 | 11.26× | 0.0e+00 |
+| `statistics.t_test` | SciPy | 0.088 | 0.515 | 5.86× | 0.526 | 1.601 | 3.04× | 6.7e-20 |
+| `statistics.wilcoxon_test` | SciPy | 0.317 | 1.402 | 4.42× | 4.489 | 13.787 | 3.07× | 1.9e-19 |
+| `streaming.roc_auc` | scikit-learn | 1.645 | 3.157 | 1.92× | 7.881 | 25.531 | 3.24× | 5.6e-17 |
+| `text.abstention_accuracy` | NumPy formula | 0.011 | 0.003 | 0.23× | 0.017 | 0.004 | 0.23× | 0.0e+00 |
+| `text.answer_correctness` | NumPy formula | 0.015 | 0.004 | 0.26× | 0.022 | 0.008 | 0.36× | 0.0e+00 |
+| `text.answer_relevance` | NumPy formula | 0.998 | 0.822 | 0.82× | 12.041 | 9.546 | 0.79× | 0.0e+00 |
+| `text.api_call_success_rate` | NumPy formula | 0.012 | 0.006 | 0.48× | 0.155 | 0.052 | 0.33× | 0.0e+00 |
+| `text.bertscore` | NumPy formula | 0.255 | 0.140 | 0.55× | 4.563 | 2.747 | 0.60× | 0.0e+00 |
+| `text.bleu` | sacreBLEU | 0.559 | 4.147 | 7.42× | 5.485 | 54.452 | 9.93× | 0.0e+00 |
+| `text.bradley_terry` | timed alone | 1.124 | – | – | 1.375 | – | – | – |
+| `text.chrf` | sacreBLEU | 1.113 | 10.704 | 9.61× | 10.646 | 109.6 | 10.30× | 1.4e-14 |
+| `text.cider` | timed alone | 3.039 | – | – | 27.901 | – | – | – |
+| `text.citation_precision` | timed alone | 0.142 | – | – | 1.947 | – | – | – |
+| `text.citation_recall` | timed alone | 0.108 | – | – | 2.217 | – | – | – |
+| `text.claim_verification_accuracy` | NumPy formula | 0.146 | 0.004 | 0.03× | 1.690 | 0.018 | 0.01× | 0.0e+00 |
+| `text.constraint_satisfaction_rate` | NumPy formula | 0.041 | 0.082 | 1.97× | 0.592 | 1.054 | 1.78× | 0.0e+00 |
+| `text.cross_entropy` | NumPy formula | 0.070 | 0.017 | 0.24× | 0.735 | 0.130 | 0.18× | 0.0e+00 |
+| `text.distinct_n` | Python stdlib | 0.260 | 0.258 | 0.99× | 2.859 | 2.644 | 0.92× | 0.0e+00 |
+| `text.elo_ratings` | Python stdlib | 0.166 | 0.160 | 0.96× | 0.212 | 0.198 | 0.93× | 0.0e+00 |
+| `text.embedding_similarity` | NumPy formula | 0.072 | 0.040 | 0.56× | 0.173 | 0.146 | 0.85× | 0.0e+00 |
+| `text.extra_content_rate` | timed alone | 0.393 | – | – | 2.069 | – | – | – |
+| `text.faithfulness` | NumPy formula | 0.399 | 0.413 | 1.03× | 1.703 | 3.314 | 1.95× | 0.0e+00 |
+| `text.fleiss_kappa` | statsmodels | 0.038 | 0.103 | 2.70× | 0.081 | 0.591 | 7.32× | 0.0e+00 |
+| `text.format_compliance` | Python stdlib | 0.022 | 0.018 | 0.81× | 0.152 | 0.120 | 0.79× | 0.0e+00 |
+| `text.groundedness` | NumPy formula | 0.094 | 0.137 | 1.47× | 0.681 | 1.117 | 1.64× | 0.0e+00 |
+| `text.hallucination_rate` | NumPy formula | 0.217 | 0.093 | 0.43× | 1.674 | 0.886 | 0.53× | 0.0e+00 |
+| `text.instruction_compliance_rate` | NumPy formula | 0.031 | 0.011 | 0.36× | 0.224 | 0.070 | 0.31× | 0.0e+00 |
+| `text.instruction_retention` | timed alone | 0.049 | – | – | 0.363 | – | – | – |
+| `text.json_schema_compliance` | jsonschema | 1.123 | 4.107 | 3.66× | 9.004 | 21.627 | 2.40× | 0.0e+00 |
+| `text.json_validity` | Python stdlib | 0.211 | 0.177 | 0.84× | 1.410 | 1.201 | 0.85× | 0.0e+00 |
+| `text.judge_agreement` | scikit-learn | 0.150 | 1.155 | 7.68× | 0.261 | 0.910 | 3.49× | 0.0e+00 |
+| `text.knowledge_consistency` | Python stdlib | 0.053 | 0.012 | 0.23× | 0.485 | 0.181 | 0.37× | 0.0e+00 |
+| `text.krippendorff_alpha` | krippendorff | 0.083 | 0.093 | 1.11× | 0.199 | 0.370 | 1.86× | 2.7e-15 |
+| `text.mauve` | timed alone | 3.637 | – | – | 592.9 | – | – | – |
+| `text.meteor` | NLTK | 0.703 | 4.837 | 6.88× | 7.366 | 47.491 | 6.45× | 0.0e+00 |
+| `text.model_score` | timed alone | 0.015 | – | – | 0.079 | – | – | – |
+| `text.moverscore` | timed alone | 1.513 | – | – | 12.781 | – | – | – |
+| `text.perplexity` | NumPy formula | 0.050 | 0.012 | 0.25× | 0.320 | 0.060 | 0.19× | 0.0e+00 |
+| `text.position_consistency` | NumPy formula | 0.062 | 0.005 | 0.08× | 0.396 | 0.005 | 0.01× | 0.0e+00 |
+| `text.required_field_accuracy` | timed alone | 0.303 | – | – | 2.393 | – | – | – |
+| `text.rouge_1` | rouge-score | 0.394 | 2.806 | 7.12× | 3.665 | 21.515 | 5.87× | 0.0e+00 |
+| `text.rouge_2` | rouge-score | 0.395 | 2.673 | 6.77× | 3.829 | 22.559 | 5.89× | 0.0e+00 |
+| `text.rouge_l` | rouge-score | 0.385 | 3.168 | 8.22× | 4.766 | 28.567 | 5.99× | 0.0e+00 |
+| `text.rouge_lsum` | rouge-score | 0.696 | 4.897 | 7.03× | 8.540 | 52.796 | 6.18× | 0.0e+00 |
+| `text.rubric_score` | NumPy formula | 0.018 | 0.005 | 0.25× | 0.036 | 0.008 | 0.24× | 0.0e+00 |
+| `text.self_bleu` | sacreBLEU | 0.448 | 10.904 | 24.33× | 5.526 | 294.9 | 53.36× | 0.0e+00 |
+| `text.self_preference_bias` | timed alone | 0.046 | – | – | 0.058 | – | – | – |
+| `text.sentence_bleu` | sacreBLEU | 0.755 | 6.641 | 8.79× | 9.007 | 71.617 | 7.95× | 0.0e+00 |
+| `text.spice` | Python stdlib | 1.045 | 0.054 | 0.05× | 10.745 | 0.657 | 0.06× | 0.0e+00 |
+| `text.ter` | sacreBLEU | 0.808 | 12.672 | 15.68× | 7.307 | 180.7 | 24.73× | 0.0e+00 |
+| `text.tool_argument_accuracy` | timed alone | 0.208 | – | – | 2.661 | – | – | – |
+| `text.tool_call_f1` | timed alone | 0.215 | – | – | 2.946 | – | – | – |
+| `text.tool_selection_accuracy` | Python stdlib | 0.162 | 0.018 | 0.11× | 2.287 | 0.134 | 0.06× | 0.0e+00 |
+| `text.verbosity_bias` | timed alone | 0.115 | – | – | 0.856 | – | – | – |
+| `text.win_rate` | NumPy formula | 0.027 | 0.004 | 0.15× | 0.220 | 0.011 | 0.05× | 0.0e+00 |
+| `text.xml_validity` | Python stdlib | 0.364 | 0.338 | 0.93× | 3.601 | 3.418 | 0.95× | 0.0e+00 |
+| `uncertainty.adaptive_calibration_error` | NumPy formula | 0.090 | 0.080 | 0.89× | 0.824 | 0.804 | 0.98× | 0.0e+00 |
+| `uncertainty.aurc` | NumPy formula | 0.048 | 0.029 | 0.62× | 0.822 | 1.023 | 1.25× | 0.0e+00 |
+| `uncertainty.confidence_accuracy_correlation` | scikit-learn | 0.156 | 1.046 | 6.70× | 1.188 | 3.425 | 2.88× | 0.0e+00 |
+| `uncertainty.coverage_at_risk` | NumPy formula | 0.056 | 0.029 | 0.52× | 0.858 | 0.745 | 0.87× | 0.0e+00 |
+| `uncertainty.risk_at_coverage` | NumPy formula | 0.045 | 0.021 | 0.47× | 0.836 | 0.691 | 0.83× | 0.0e+00 |
+| `uncertainty.selective_risk` | NumPy formula | 0.030 | 0.020 | 0.66× | 0.718 | 0.683 | 0.95× | 0.0e+00 |
 
 ## Rust crate (0.8.5)
 
