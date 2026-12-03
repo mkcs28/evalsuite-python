@@ -1827,7 +1827,8 @@ the effect is the odds ratio of being correct against <code>reference</code>. <c
 numbers; the absolute error is modelled with a linear model and the effect is the difference in mean
 absolute error. <code>method="gee"</code> (default): generalised estimating equations with exchangeable correlation
 and robust (sandwich) errors (Liang &amp; Zeger 1986). <code>method="mixed"</code>: a linear mixed model with a random
-intercept per cluster (<code>outcome="error"</code> only). Needs statsmodels (<code>pip install evalsuite-python[stats]</code>).</p>
+intercept per cluster fitted by REML (<code>outcome="error"</code> only). Both are EvalSuite's own implementations
+(<code>evalsuite._models</code>); the GEE follows statsmodels' algorithm and agrees with it.</p>
 
 
     </div>

@@ -868,8 +868,12 @@
 
 <h1 id="evalsuite">EvalSuite</h1>
 <p>Unified, reproducible evaluation for machine learning and research — every metric with a confidence interval.</p>
-<pre><code class="language-bash">pip install evalsuite-python
+<pre><code class="language-bash">pip install evalsuite-python            # needs only NumPy
+pip install &quot;evalsuite-python[pandas]&quot;  # adds to_dataframe() and Parquet files
 </code></pre>
+<p>Every formula is EvalSuite's own: probability distributions, statistical tests, nearest-neighbour search,
+optimal transport and the GEE / mixed models. The test suite checks each one against the library it replaces
+(SciPy, statsmodels, pandas, scikit-learn, pycocotools).</p>
 <pre><code class="language-python">import evalsuite as es
 
 result = es.evaluate(y_true, y_pred, y_prob=y_prob)
