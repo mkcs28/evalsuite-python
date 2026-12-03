@@ -215,6 +215,11 @@ def make_interactive(page: str) -> str:
 
     from .core.registry import _REGISTRY, _load_all
 
+    if not isinstance(page, str):
+        raise InputValidationError(
+            f"page must be an HTML string (an EvalSuite report); got {type(page).__name__}."
+        )
+
     _load_all()
     defs: dict[str, str] = {}
     for key, info in _REGISTRY.items():

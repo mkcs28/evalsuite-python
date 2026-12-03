@@ -4,23 +4,17 @@ from __future__ import annotations
 
 import math
 import warnings
-from typing import TYPE_CHECKING, Any, Literal, Optional
+from typing import Any, Literal, Optional
 
 import numpy as np
 from numpy.typing import NDArray
 
-if TYPE_CHECKING:
-    from scipy import special, stats
-else:
-    from .._lazy import lazy_module
-
-    special = lazy_module("scipy.special")
-    stats = lazy_module("scipy.stats")
-
+from .. import _special as special
+from .. import _stats as stats
 from .._native import array_view, core
 from ..core.exceptions import EvalSuiteError, InputValidationError, StatisticalTestError
 from ..core.types import ArrayLike
-from ..core.validation import numeric, to_numpy
+from ..core.validation import check_finite, numeric, to_numpy
 from ._resolve import MetricCall, resolve_metric
 from .results import ConfidenceInterval
 
@@ -657,6 +651,7 @@ def binary_scores(
 ) -> tuple[NDArray[np.float64], NDArray[np.float64]]:
     yt = to_numpy(y_true, "y_true")
     s = numeric(to_numpy(y_prob, "y_prob"), "y_prob").copy()
+    check_finite(s, "y_prob")  # a NaN score has no rank: reject it, as roc_auc does
     if s.shape[0] != yt.shape[0]:
         raise InputValidationError(
             "y_true and y_prob must contain the same number of observations. "

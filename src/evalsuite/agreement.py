@@ -175,7 +175,7 @@ def icc(
     (``missing="raise"``). Choose the form by design: ICC2 / ICC2k when the raters are a sample of possible raters
     and absolute agreement matters, ICC3 / ICC3k for these fixed raters' consistency, ICC1 when each subject has
     different raters; "k" forms describe the mean of the k ratings."""
-    from scipy import stats
+    from . import _stats as stats
 
     lv = _level(level)
     x = _table(ratings, subjects, raters)
@@ -358,7 +358,7 @@ def bland_altman(method_a: Any, method_b: Any, *, level: float = 0.95, loa_level
     """Bias and limits of agreement between two methods (Bland & Altman 1986), with confidence intervals for the
     bias (t) and for each limit (Bland & Altman 1999), and a test for proportional bias (regression of the
     difference on the mean)."""
-    from scipy import stats
+    from . import _stats as stats
 
     lv, ll = _level(level), _level(loa_level)
     a, b = _pair(method_a, method_b)
@@ -366,7 +366,12 @@ def bland_altman(method_a: Any, method_b: Any, *, level: float = 0.95, loa_level
     m = (a + b) / 2
     n = d.size
     bias = float(d.mean())
-    sd = float(d.std(ddof=1))
+    big = float(np.max(np.abs(d))) if d.size else 0.0
+    if math.isfinite(big) and big > 1e100:  # squares would overflow: scale by a power of two (exact) and back
+        sc = 2.0 ** math.floor(math.log2(big))
+        sd = float((d / sc).std(ddof=1)) * sc
+    else:
+        sd = float(d.std(ddof=1))
     z = float(stats.norm.ppf(1 - (1 - ll) / 2))
     t = float(stats.t.ppf(1 - (1 - lv) / 2, n - 1))
     se_bias = sd / math.sqrt(n)
@@ -400,8 +405,7 @@ def bland_altman(method_a: Any, method_b: Any, *, level: float = 0.95, loa_level
 def lins_ccc(method_a: Any, method_b: Any, *, level: float = 0.95) -> Any:
     """Lin's concordance correlation coefficient (agreement with the identity line) with the Fisher-z confidence
     interval of Lin (1989); returns a :class:`~evalsuite.MetricResult`."""
-    from scipy import stats
-
+    from . import _stats as stats
     from .core.result import MetricResult
 
     lv = _level(level)

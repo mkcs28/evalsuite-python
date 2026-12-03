@@ -9,17 +9,11 @@ from __future__ import annotations
 
 import math
 from collections.abc import Sequence
-from typing import TYPE_CHECKING, Any, Optional
+from typing import Any, Optional
 
 import numpy as np
 
-if TYPE_CHECKING:
-    from scipy import stats
-else:
-    from .._lazy import lazy_module
-
-    stats = lazy_module("scipy.stats")
-
+from .. import _stats as stats
 from .._native import core
 from ..core.exceptions import InputValidationError
 from ..core.registry import register

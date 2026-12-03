@@ -72,8 +72,7 @@ def _psi(rp: np.ndarray, cp: np.ndarray, eps: float) -> float:
 
 
 def _numeric(r: np.ndarray, c: np.ndarray, bins: int, eps: float) -> dict[str, Any]:
-    from scipy import stats
-
+    from . import _stats as stats
     from .monitor import population_stability_index
 
     ks = stats.ks_2samp(r, c)
@@ -93,8 +92,8 @@ def _numeric(r: np.ndarray, c: np.ndarray, bins: int, eps: float) -> dict[str, A
 
 
 def _categorical(r: np.ndarray, c: np.ndarray, eps: float) -> dict[str, Any]:
-    from scipy import stats
-    from scipy.spatial.distance import jensenshannon
+    from . import _stats as stats
+    from ._stats import jensenshannon
 
     rs, cs = r.astype(str), c.astype(str)
     cats = np.unique(np.concatenate([rs, cs]))
@@ -125,7 +124,7 @@ def _categorical(r: np.ndarray, c: np.ndarray, eps: float) -> dict[str, Any]:
 
 
 def _two_prop_p(x1: int, n1: int, x2: int, n2: int) -> float:
-    from scipy import stats
+    from . import _stats as stats
 
     p = (x1 + x2) / (n1 + n2)
     if p in (0.0, 1.0):

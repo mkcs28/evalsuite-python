@@ -11,13 +11,7 @@ from typing import TYPE_CHECKING, Any, Optional, cast
 import numpy as np
 from numpy.typing import NDArray
 
-if TYPE_CHECKING:
-    from scipy import special
-else:
-    from .._lazy import lazy_module
-
-    special = lazy_module("scipy.special")
-
+from .. import _special as special
 from ..core.exceptions import InputValidationError
 from ..core.export import PathLike, csv_text, html_document, html_table, save_as
 from ..core.result import _fmt, _json_safe, _latex_escape, _latex_table

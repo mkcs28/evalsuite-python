@@ -6,6 +6,90 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [2.1.2] - 2026-12-03
+
+Bug fixes found by fuzzing every public function, the speed lost in 2.1.1 won back, and the dependency updates
+that were blocked. Results are unchanged unless a fix says otherwise.
+
+### Fixed
+- **Accuracy at very large degrees of freedom (from 2.1.1).** The t, F and beta tails lost about log10(df)
+  digits when one parameter of the incomplete beta function was huge (relative error 7e-11 at df = 10⁶, 5e-9 at
+  10⁸, up to 0.1 at 10¹⁶; a t-test on a million observations has df ≈ 10⁶). The continued fraction is now
+  replaced there by DiDonato & Morris's asymptotic expansion (TOMS 708, BGRAT): exact to about 1e-13 for every
+  df, which is also more accurate than SciPy's `t.sf` in this range.
+- **A NaN probability made `report_card` hang** (and any other DeLong interval with the compiled core): the
+  ranking kernel looped forever on NaN. It now terminates, sorts by a total order, and `roc_auc_ci` and
+  `report_card` reject NaN / infinite scores with the same message as `roc_auc` (`roc_auc_ci` used to return
+  an interval computed with the NaN in it).
+- `bland_altman` and the internal linear regression handled values near 1e300 by overflowing (OverflowError);
+  extreme magnitudes are now rescaled by an exact power of two. Ordinary data takes the unchanged path.
+- Clear errors instead of raw `AttributeError` / `IndexError` / `TypeError` for wrong input types in
+  `cost_quality_report`, `history_diff`, `history_html`, `load_benchmark`, `make_interactive`, `metric_info`,
+  `format_compliance` (a non-string pattern) and `report_card` (text probabilities).
+- `run_benchmarks` imported SciPy even when timing EvalSuite alone; SciPy (and every other reference library)
+  is now optional there.
+- The release check (`scripts/check_dist.py`) required SciPy and pandas as dependencies; it now requires NumPy
+  only and fails if SciPy, pandas or statsmodels become required.
+- The R package's vendoring dropped source files some crates compile in (fancy-regex 0.20 includes its
+  documentation) and vendored dev-dependencies with paths too long for R's tar format.
+
+### Changed
+- Rust: fancy-regex 0.20 and criterion 0.8 (supersedes Dependabot #18 and #19); benches use
+  `std::hint::black_box`.
+
+### Performance
+Every row of the benchmark suite is now as fast as in 2.1.0 or faster (2.1.1 had made a few slower):
+- MoverScore's exact transport solver runs in the compiled core (bit-identical to the Python reference):
+  48 ms (2.1.0) → 14 ms on the benchmark; the Python solver itself is 66× slower than the compiled one.
+- Normal CDF / survival / density and lnΓ on arrays no longer go through a Python wrapper per element (whole
+  numbers read lnΓ from a cached table of `math.lgamma` values); both bit-identical to the scalar paths.
+  Fisher's exact test 0.23 → 0.13 ms.
+- The studentized range (Nemenyi test, Tukey) integrates on fixed nodes in one batch: 13.8 ms (2.1.1) →
+  1.8 ms; agreement with SciPy about 5e-14.
+- Binary erosion (boundary IoU, surface distances) by shifted boolean ANDs: 2.1 → 1.8 ms.
+- t quantiles (every t-based interval and the Bayesian correlated t-test) start from Hill's approximation and
+  finish with Halley steps: 45 → 13 µs each, exact to about 3e-14. Beta quantiles (Clopper–Pearson intervals)
+  skip one incomplete-beta evaluation: `proportion_ci` 0.44 → 0.13 ms.
+- Isotonic recalibration sorts once instead of twice: 18 → 9 ms at 100 000 rows (faster than scikit-learn's
+  16 ms), identical output.
+
+## [2.1.1] - 2026-12-02
+
+EvalSuite now depends on NumPy alone. Every formula it used to take from SciPy, statsmodels or pandas is
+written in the package itself and checked in the test suite against the library it replaces; results are
+unchanged (agreement to rounding, about 1e-12, unless noted below).
+
+### Changed
+- **No SciPy.** New `evalsuite._special` (normal, t, F, chi-square, beta and binomial distributions; regularized
+  incomplete beta and gamma functions and their inverses, from continued fractions and series refined by
+  safeguarded Halley steps) and `evalsuite._stats` (ranks; Pearson, Spearman, linear regression; exact binomial,
+  Wilcoxon signed-rank with the exact / permutation / normal choices of SciPy 1.15+ (with an older SciPy
+  installed, 2.1.0 followed that SciPy for small samples with ties or zeros), Mann–Whitney U with the exact null
+  distribution, Kruskal–Wallis, Friedman, chi-square contingency, Welch and pooled t, two-sample
+  Kolmogorov–Smirnov with the exact and Simard–L'Ecuyer distributions, Wasserstein and Jensen–Shannon
+  distances, the studentized range, the non-central t, Brent's root finder and bounded minimiser).
+- **No scipy.spatial / scipy.ndimage / scipy.optimize.** `evalsuite._spatial`: exact nearest-neighbour and
+  fixed-radius pair search (a k-d tree in the compiled core, with an identical Python fallback), binary erosion,
+  and an exact optimal-transport solver (successive shortest paths) for MoverScore's earth mover's distance.
+- **No statsmodels.** `clustered_comparison` uses `evalsuite._models`: GEE with an exchangeable working
+  correlation (a port of statsmodels' algorithm; agrees to about 1e-8) and a REML random-intercept mixed model
+  with statsmodels' observed-information standard errors (agrees to statsmodels' optimizer tolerance, about
+  1e-6). The `stats` extra is kept but installs nothing.
+- **pandas is optional** (`pip install evalsuite-python[pandas]`): needed only for `to_dataframe()` and Parquet
+  files. Without it, `auto_report` and the command line read CSV, TSV, JSON and JSON-lines files with a built-in
+  reader that infers column types as `pandas.read_csv` does.
+- The Shapiro–Wilk test is always Royston's algorithm as SciPy 1.18 computes it; with an older SciPy installed,
+  2.1.0 used SciPy's Fortran routine, which differs in about the 9th digit of W.
+- `import evalsuite` plus a first statistical test takes about 90 ms instead of about 320 ms.
+
+### Fixed
+- Accuracy in the far tails, where EvalSuite is now exact and SciPy is not: the t quantile next to the median
+  (e.g. `stdtrit(1, 0.49999999999999994)`, the Cauchy closed form), the non-central t CDF deep in the lower
+  tail (SciPy returns NaN), and normal tail probabilities below 1e-308 (SciPy underflows to 0).
+- The mixed model in `clustered_comparison(method="mixed")` no longer depends on statsmodels' optimizer, which
+  could stop at an intercept of exactly 0 with a huge standard error when the cluster variance was small; the
+  reported model contrasts were unaffected.
+
 ## [2.1.0] - 2026-11-30
 
 Existing results are unchanged; everything below is new API, opt-in options or speed-ups with identical results,

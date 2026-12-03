@@ -80,7 +80,12 @@ def _pava(x: np.ndarray, y: np.ndarray, w: np.ndarray) -> tuple[np.ndarray, np.n
     """Increasing isotonic fit: returns (thresholds x, fitted values), ties in x pooled first."""
     order = np.argsort(x, kind="mergesort")
     xs, ys, ws = x[order], y[order], w[order]
-    ux, start = np.unique(xs, return_index=True)
+    # xs is sorted: the first index of each distinct value, without np.unique sorting it again
+    first = np.empty(xs.size, dtype=bool)
+    first[:1] = True
+    np.not_equal(xs[1:], xs[:-1], out=first[1:])
+    start = np.flatnonzero(first)
+    ux = xs[start]
     wsum = np.add.reduceat(ws, start)
     ymean = np.add.reduceat(ws * ys, start) / wsum
     # pool adjacent violators on the unique-x means
@@ -197,7 +202,7 @@ def recalibrate(
 
     For ``method="temperature"`` ``y_prob`` may be an n × k probability matrix: integer labels index the columns,
     other labels map to the sorted labels unless ``classes=`` gives the label of each column."""
-    from scipy import optimize
+    from ._stats import minimize_scalar_bounded
 
     if method not in _METHODS:
         raise InputValidationError(f"method must be one of {', '.join(_METHODS)}; got {method!r}.")
@@ -233,7 +238,7 @@ def recalibrate(
             lse = np.log(np.exp(z).sum(axis=1))
             return float(np.mean(lse - z[np.arange(y.size), cols]))
 
-        res = optimize.minimize_scalar(nll_k, bounds=(-5, 5), method="bounded", options={"xatol": 1e-10})
+        res = minimize_scalar_bounded(nll_k, (-5, 5), xatol=1e-10)
         temp = math.exp(float(res.x))
         return Calibrator("temperature", {"temperature": temp}, int(y.size), {"n_classes": k})
     t, p, w = _binary_inputs(y_true, y_prob, sample_weight, pos_label)
@@ -251,7 +256,7 @@ def recalibrate(
             q = _clip(_sigmoid(z / math.exp(log_t)))
             return float(-np.sum(w * (t * np.log(q) + (1 - t) * np.log(1 - q))))
 
-        res = optimize.minimize_scalar(nll, bounds=(-5, 5), method="bounded", options={"xatol": 1e-10})
+        res = minimize_scalar_bounded(nll, (-5, 5), xatol=1e-10)
         return Calibrator("temperature", {"temperature": math.exp(float(res.x))}, n, {"n_classes": 2})
     if method == "beta":
         q = _clip(p)

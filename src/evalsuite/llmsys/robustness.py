@@ -256,7 +256,7 @@ def ood_accuracy(correct: Any, is_ood: Any) -> MetricResult:
 def distribution_shift_drop(source_scores: Any, target_scores: Any) -> MetricResult:
     s = floats(source_scores, "source_scores")
     t = floats(target_scores, "target_scores")
-    from scipy import stats
+    from .. import _stats as stats
 
     drop = float(s.mean() - t.mean())
     if s.size > 1 and t.size > 1:
