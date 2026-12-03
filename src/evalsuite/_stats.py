@@ -315,6 +315,20 @@ def linregress(x: Any, y: Any) -> LinregressResult:
     """Least-squares line, as ``scipy.stats.linregress``."""
     a = np.asarray(x, dtype=np.float64)
     b = np.asarray(y, dtype=np.float64)
+    big = max(float(np.max(np.abs(a))) if a.size else 0.0, float(np.max(np.abs(b))) if b.size else 0.0)
+    if math.isfinite(big) and big > 1e100:
+        # extreme magnitudes would overflow the squares: rescale by a power of two (exact), fit, scale back
+        sa = 2.0 ** math.floor(math.log2(float(np.max(np.abs(a))) or 1.0))
+        sb = 2.0 ** math.floor(math.log2(float(np.max(np.abs(b))) or 1.0))
+        r0 = linregress(a / sa, b / sb)
+        return LinregressResult(
+            r0.slope * sb / sa,
+            r0.intercept * sb,
+            r0.rvalue,
+            r0.pvalue,
+            r0.stderr * sb / sa,
+            r0.intercept_stderr * sb,
+        )
     n = a.shape[0]
     xmean, ymean = a.mean(), b.mean()
     ssxm = float(np.mean((a - xmean) ** 2))
@@ -332,8 +346,10 @@ def linregress(x: Any, y: Any) -> LinregressResult:
     tiny = 1.0e-20
     tt = r * math.sqrt(df / ((1.0 - r + tiny) * (1.0 + r + tiny)))
     p = 2 * float(sp.t_sf(abs(tt), df))
-    slope_stderr = math.sqrt((1 - r**2) * ssym / ssxm / df)
-    intercept_stderr = slope_stderr * math.sqrt(ssxm + float(xmean) ** 2)
+    # products, not **: Python's float power raises OverflowError where a product gives inf (as NumPy and SciPy do)
+    slope_stderr = math.sqrt((1 - r * r) * ssym / ssxm / df)
+    xm = float(xmean)
+    intercept_stderr = slope_stderr * math.sqrt(ssxm + xm * xm)
     return LinregressResult(slope, intercept, r, p, slope_stderr, intercept_stderr)
 
 
