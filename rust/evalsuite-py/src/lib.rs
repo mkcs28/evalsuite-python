@@ -874,6 +874,52 @@ fn transport_cost(py: Python<'_>, a: View, b: View, cost: View) -> PyResult<f64>
     Ok(py.detach(|| evalsuite_core::transport::transport_cost(a, b, c)))
 }
 
+/// Clopper–Pearson bounds `(low, high)` for `k` successes of `n` at error rate `alpha` (bit for bit as the
+/// Python reference in `_special.py`).
+#[pyfunction]
+fn clopper_pearson(k: u64, n: u64, alpha: f64) -> PyResult<(f64, f64)> {
+    if n == 0 || k > n {
+        return Err(PyValueError::new_err("need 0 <= k <= n and n > 0"));
+    }
+    Ok(evalsuite_core::special::clopper_pearson(k, n, alpha))
+}
+
+/// x with I_x(a, b) = p (the inverse regularized incomplete beta function).
+#[pyfunction]
+fn betaincinv(a: f64, b: f64, p: f64) -> f64 {
+    evalsuite_core::special::betaincinv(a, b, p)
+}
+
+/// Per-row empirical CRPS (float64 bytes) of the row-major `len(y) × m` finite ensemble; `sorted` is the same
+/// ensemble sorted along rows, or empty to sort it here. `None` when a member is not finite.
+#[pyfunction]
+fn crps_ensemble<'py>(
+    py: Python<'py>,
+    y: View,
+    ensemble: View,
+    sorted: View,
+    m: usize,
+) -> PyResult<Option<Bound<'py, PyBytes>>> {
+    let (y, e, s) = (
+        view::<f64>(y.0, y.1)?,
+        view::<f64>(ensemble.0, ensemble.1)?,
+        view::<f64>(sorted.0, sorted.1)?,
+    );
+    if m == 0 || e.len() != y.len() * m || !(s.is_empty() || s.len() == e.len()) {
+        return Err(PyValueError::new_err(
+            "ensemble must be len(y) × m with m > 0",
+        ));
+    }
+    let v = py.detach(|| {
+        if e.iter().all(|x| x.is_finite()) {
+            Some(evalsuite_core::special::crps_ensemble(y, e, s, m))
+        } else {
+            None
+        }
+    });
+    Ok(v.map(|v| f64_bytes(py, &v)))
+}
+
 /// Calibration bin sums `(Σw, Σw·y, Σw·p)` per bin (`len(inner_edges) + 2` bins, as `np.bincount` with
 /// `minlength = len(edges)`), from float64 views of `y`, `p` and `w` and the inner bin edges.
 #[pyfunction]
@@ -1297,6 +1343,9 @@ fn _core(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_function(wrap_pyfunction!(kd_nearest, m)?)?;
     m.add_function(wrap_pyfunction!(kd_pairs, m)?)?;
     m.add_function(wrap_pyfunction!(transport_cost, m)?)?;
+    m.add_function(wrap_pyfunction!(clopper_pearson, m)?)?;
+    m.add_function(wrap_pyfunction!(betaincinv, m)?)?;
+    m.add_function(wrap_pyfunction!(crps_ensemble, m)?)?;
     m.add_function(wrap_pyfunction!(minhash, m)?)?;
     m.add_function(wrap_pyfunction!(retrieval_scores, m)?)?;
     Ok(())
