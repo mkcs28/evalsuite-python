@@ -63,14 +63,17 @@ def check_wheel(wheel: Path, version: str, sdist_pkg: set[str], problems: list[s
     if meta.get("License-Expression") != "MIT OR Apache-2.0":
         problems.append(f"{tag}: License-Expression is {meta.get('License-Expression')!r}")
     requires = meta.get_all("Requires-Dist") or []
-    for dep in ("numpy", "scipy", "pandas"):
+    for dep in ("numpy",):
         if not any(r.startswith(dep) and "extra ==" not in r for r in requires):
             problems.append(f"{tag}: runtime dependency {dep} missing from Requires-Dist")
     if any(
-        r.split(";")[0].strip().startswith(("matplotlib", "scikit-learn", "pytest")) and "extra ==" not in r
+        r.split(";")[0]
+        .strip()
+        .startswith(("matplotlib", "scikit-learn", "pytest", "scipy", "pandas", "statsmodels"))
+        and "extra ==" not in r
         for r in requires
     ):
-        problems.append(f"{tag}: an optional or development tool is a required runtime dependency")
+        problems.append(f"{tag}: an optional or development tool is a required runtime dependency (NumPy only)")
     for name in names:
         if FORBIDDEN.search(name):
             problems.append(f"{tag}: file must not be shipped: {name}")
