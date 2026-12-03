@@ -58,7 +58,8 @@ def _vec(fn: Callable[..., float]) -> Callable[..., Any]:
     ufunc = np.frompyfunc(fn, fn.__code__.co_argcount, 1)
 
     def wrapped(*args: Any) -> Any:
-        if all(np.ndim(a) == 0 for a in args):
+        # Python numbers are the common case (one p-value, one quantile): skip NumPy entirely
+        if all(type(a) is float or type(a) is int for a in args) or all(np.ndim(a) == 0 for a in args):
             return float(fn(*(float(a) for a in args)))
         return np.asarray(ufunc(*(np.asarray(a, dtype=np.float64) for a in args)), dtype=np.float64)
 
@@ -147,12 +148,36 @@ def _norm_sf(x: float) -> float:
     return 0.5 * math.erfc(x / _SQRT2)
 
 
-ndtr = _vec(_ndtr)
+_ERFC = np.frompyfunc(math.erfc, 1, 1)
+
+
+def ndtr(x: Any) -> Any:
+    """Standard normal CDF Φ(x); arrays go through ``math.erfc`` as a ufunc (same arithmetic as scalars)."""
+    if type(x) is float or type(x) is int or np.ndim(x) == 0:
+        return _ndtr(float(x))
+    a = np.asarray(x, dtype=np.float64)
+    return np.asarray(0.5 * _ERFC(-a / _SQRT2), dtype=np.float64)
+
+
+def norm_sf(x: Any) -> Any:
+    """Standard normal survival function 1 − Φ(x)."""
+    if type(x) is float or type(x) is int or np.ndim(x) == 0:
+        return _norm_sf(float(x))
+    a = np.asarray(x, dtype=np.float64)
+    return np.asarray(0.5 * _ERFC(a / _SQRT2), dtype=np.float64)
+
+
+def norm_pdf(x: Any) -> Any:
+    """Standard normal density."""
+    if type(x) is float or type(x) is int or np.ndim(x) == 0:
+        return _norm_pdf(float(x))
+    a = np.asarray(x, dtype=np.float64)
+    return np.asarray(np.exp(-0.5 * a * a) / _SQRT2PI, dtype=np.float64)
+
+
 ndtri = _vec(_ndtri)
 norm_cdf = ndtr
 norm_ppf = ndtri
-norm_sf = _vec(_norm_sf)
-norm_pdf = _vec(_norm_pdf)
 
 
 def _stirling_corr(z: float) -> float:
@@ -180,7 +205,25 @@ def _gammaln(x: float) -> float:
     return math.lgamma(x) if x > 0 else (math.inf if x == 0 or float(x).is_integer() else math.lgamma(x))
 
 
-gammaln = _vec(_gammaln)
+_gammaln_vec = _vec(_gammaln)
+_LGAMMA_TABLE = np.array([math.inf])  # lnΓ(n) for n = 0, 1, 2, ... (exactly math.lgamma), grown on demand
+
+
+def gammaln(x: Any) -> Any:
+    """lnΓ(x). Arrays of whole numbers (factorials, as in exact tests) are read from a cached table of
+    ``math.lgamma`` values, so they cost one lookup each."""
+    if type(x) is float or type(x) is int or np.ndim(x) == 0:
+        return _gammaln(float(x))
+    a = np.asarray(x, dtype=np.float64)
+    if a.size and np.all((a >= 1) & (a <= 1_000_000) & (a == np.floor(a))):
+        global _LGAMMA_TABLE
+        top = int(a.max())
+        have = _LGAMMA_TABLE.size
+        if top >= have:
+            more = [math.lgamma(k) for k in range(have, max(top + 1, 2 * have))]
+            _LGAMMA_TABLE = np.concatenate([_LGAMMA_TABLE, np.asarray(more, dtype=np.float64)])
+        return _LGAMMA_TABLE[a.astype(np.int64)]
+    return _gammaln_vec(a)
 
 
 # ------------------------------------------------------------------------------------ incomplete gamma

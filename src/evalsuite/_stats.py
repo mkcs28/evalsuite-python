@@ -1086,25 +1086,60 @@ def ks_2samp(data1: Any, data2: Any, alternative: str = "two-sided", method: str
 _GL_X, _GL_W = np.polynomial.legendre.leggauss(32)
 
 
+_TUKEY_NODES: Optional[tuple[NDArray[np.float64], ...]] = None
+
+
+def _tukey_nodes() -> tuple[NDArray[np.float64], ...]:
+    """Quadrature nodes on [−9, 9] (32-point Gauss–Legendre on panels of width 2), their weights × φ(z), Φ(z) and
+    1 − Φ(z): fixed for every q and k, so computed once."""
+    global _TUKEY_NODES
+    if _TUKEY_NODES is None:
+        edges = np.arange(-9.0, 9.0 + 0.5, 2.0)
+        mid = (edges[:-1] + edges[1:]) / 2
+        half = (edges[1:] - edges[:-1]) / 2
+        z = (mid[:, None] + half[:, None] * _GL_X[None, :]).ravel()
+        w = (half[:, None] * _GL_W[None, :]).ravel()
+        wd = w * np.exp(-0.5 * z * z) / math.sqrt(2 * math.pi)
+        _TUKEY_NODES = (z, wd, np.asarray(sp.ndtr(z)), np.asarray(sp.norm_sf(z)))
+    return _TUKEY_NODES
+
+
 def _ptukey_inf(q: float, k: float) -> float:
     """CDF of the studentized range of k standard normals (infinite df):
-    k ∫ φ(z) [Φ(z) − Φ(z − q)]^(k−1) dz, by Gauss–Legendre on panels of width 0.25."""
+    k ∫ φ(z) [Φ(z) − Φ(z − q)]^(k−1) dz. The integrand is at most φ(z), so z ∈ [−9, 9] holds all of it to
+    rounding; 32-point Gauss–Legendre on width-2 panels is exact to about 1e-14 for this smooth integrand."""
     if q <= 0:
         return 0.0
     if math.isinf(q):
         return 1.0
-    lo, hi = -9.0, q + 9.0
-    npan = math.ceil((hi - lo) / 0.25)
-    edges = np.linspace(lo, hi, npan + 1)
-    mid = (edges[:-1] + edges[1:]) / 2
-    half = (edges[1:] - edges[:-1]) / 2
-    z = (mid[:, None] + half[:, None] * _GL_X[None, :]).ravel()
-    w = (half[:, None] * _GL_W[None, :]).ravel()
+    z, wd, cdf_z, sf_z = _tukey_nodes()
     upper = z > q / 2  # take the difference of upper tails where both CDFs are near 1
-    diff = np.where(upper, sp.norm_sf(z - q) - sp.norm_sf(z), sp.ndtr(z) - sp.ndtr(z - q))
-    dens = np.exp(-0.5 * z * z) / math.sqrt(2 * math.pi)
-    val = k * float(np.sum(w * dens * np.power(np.maximum(diff, 0.0), k - 1)))
+    diff = np.empty_like(z)
+    diff[upper] = np.asarray(sp.norm_sf(z[upper] - q)) - sf_z[upper]
+    diff[~upper] = cdf_z[~upper] - np.asarray(sp.ndtr(z[~upper] - q))
+    val = k * float(np.sum(wd * np.power(np.maximum(diff, 0.0), k - 1)))
     return min(max(val, 0.0), 1.0)
+
+
+def _ptukey_inf_many(qs: NDArray[np.float64], k: float) -> NDArray[np.float64]:
+    """``_ptukey_inf`` for many q at once (one batch of normal-CDF evaluations); identical arithmetic."""
+    z, wd, cdf_z, sf_z = _tukey_nodes()
+    q = np.asarray(qs, dtype=np.float64).ravel()
+    out = np.empty(q.size)
+    regular = (q > 0) & np.isfinite(q)
+    out[q <= 0] = 0.0
+    out[np.isinf(q) & (q > 0)] = 1.0
+    out[np.isnan(q)] = math.nan
+    if regular.any():
+        qq = q[regular][:, None]
+        upper = z[None, :] > qq / 2
+        shifted = z[None, :] - qq
+        diff = np.empty(shifted.shape)
+        diff[upper] = np.asarray(sp.norm_sf(shifted[upper])) - np.broadcast_to(sf_z, shifted.shape)[upper]
+        diff[~upper] = np.broadcast_to(cdf_z, shifted.shape)[~upper] - np.asarray(sp.ndtr(shifted[~upper]))
+        val = k * np.sum(wd[None, :] * np.power(np.maximum(diff, 0.0), k - 1), axis=1)
+        out[regular] = np.clip(val, 0.0, 1.0)
+    return out.reshape(np.shape(qs))
 
 
 def _brentq(
@@ -1168,13 +1203,11 @@ class _StudentizedRange:
 
     def cdf(self, q: Any, k: float, df: float) -> Any:
         self._check(df)
-        return _out(np.vectorize(lambda v: _ptukey_inf(float(v), float(k)), otypes=[float])(q))
+        return _out(_ptukey_inf_many(np.asarray(q, dtype=np.float64), float(k)))
 
     def sf(self, q: Any, k: float, df: float) -> Any:
         self._check(df)
-        return _out(
-            np.vectorize(lambda v: min(max(1.0 - _ptukey_inf(float(v), float(k)), 0.0), 1.0), otypes=[float])(q)
-        )
+        return _out(np.clip(1.0 - _ptukey_inf_many(np.asarray(q, dtype=np.float64), float(k)), 0.0, 1.0))
 
     def ppf(self, p: Any, k: float, df: float) -> Any:
         self._check(df)

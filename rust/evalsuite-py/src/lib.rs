@@ -857,6 +857,23 @@ fn kd_pairs(py: Python<'_>, data: View, dim: usize, r: f64) -> PyResult<Vec<(u64
     Ok(py.detach(|| evalsuite_core::kdtree::pairs_within(x, dim, r)))
 }
 
+/// Exact optimal transport cost (earth mover's distance): float64 views of the supplies `a` (n), demands `b` (m)
+/// and the row-major n × m costs.
+#[pyfunction]
+fn transport_cost(py: Python<'_>, a: View, b: View, cost: View) -> PyResult<f64> {
+    let (a, b, c) = (
+        view::<f64>(a.0, a.1)?,
+        view::<f64>(b.0, b.1)?,
+        view::<f64>(cost.0, cost.1)?,
+    );
+    if a.is_empty() || b.is_empty() || c.len() != a.len() * b.len() {
+        return Err(PyValueError::new_err(
+            "cost must be len(a) × len(b) and both non-empty",
+        ));
+    }
+    Ok(py.detach(|| evalsuite_core::transport::transport_cost(a, b, c)))
+}
+
 /// Calibration bin sums `(Σw, Σw·y, Σw·p)` per bin (`len(inner_edges) + 2` bins, as `np.bincount` with
 /// `minlength = len(edges)`), from float64 views of `y`, `p` and `w` and the inner bin edges.
 #[pyfunction]
@@ -1279,6 +1296,7 @@ fn _core(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_function(wrap_pyfunction!(pava, m)?)?;
     m.add_function(wrap_pyfunction!(kd_nearest, m)?)?;
     m.add_function(wrap_pyfunction!(kd_pairs, m)?)?;
+    m.add_function(wrap_pyfunction!(transport_cost, m)?)?;
     m.add_function(wrap_pyfunction!(minhash, m)?)?;
     m.add_function(wrap_pyfunction!(retrieval_scores, m)?)?;
     Ok(())

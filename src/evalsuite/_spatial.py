@@ -93,15 +93,19 @@ def binary_erosion_full(mask: NDArray[np.bool_], iterations: int) -> NDArray[np.
         same: NDArray[np.bool_] = out.copy()
         return same
     for ax in range(out.ndim):
-        a = np.moveaxis(out, ax, 0).astype(np.int64)
-        n = a.shape[0]
-        cs = np.concatenate([np.zeros((1, *a.shape[1:]), dtype=np.int64), np.cumsum(a, axis=0)])
-        i = np.arange(n)
-        lo, hi = i - w, i + w + 1
-        inside = (lo >= 0) & (hi <= n)
-        cnt = cs[np.clip(hi, 0, n)] - cs[np.clip(lo, 0, n)]
-        keep = (cnt == 2 * w + 1) & inside.reshape((n,) + (1,) * (a.ndim - 1))
-        out = np.moveaxis(keep, 0, ax)
+        n = out.shape[ax]
+        if 2 * w + 1 > n:  # the window never fits: everything erodes
+            return np.zeros(out.shape, dtype=bool)
+        # a pixel survives when every pixel within ``w`` along this axis is set: AND of the 2w shifted copies
+        keep = out.copy()
+        src = np.moveaxis(out, ax, 0)
+        dst = np.moveaxis(keep, ax, 0)
+        for sh in range(1, w + 1):
+            dst[: n - sh] &= src[sh:]  # neighbour sh steps ahead
+            dst[sh:] &= src[: n - sh]  # and behind
+        dst[:w] = False  # windows that reach past the edge (outside counts as background)
+        dst[n - w :] = False
+        out = keep
     res: NDArray[np.bool_] = np.ascontiguousarray(out)
     return res
 
@@ -114,9 +118,14 @@ def transport_cost(a: Any, b: Any, cost: Any) -> float:
     mass the cheapest route allows and empties a supply or fills a demand, so at most n + m of them are needed."""
     sup = np.array(a, dtype=np.float64)
     dem = np.array(b, dtype=np.float64)
-    c = np.asarray(cost, dtype=np.float64)
+    c = np.ascontiguousarray(cost, dtype=np.float64)
     n, m = c.shape
-    tol = 1e-15 * max(float(sup.sum()), 1.0)
+    if core is not None and n and m:
+        _a, va = array_view(np.ascontiguousarray(sup), np.float64)
+        _b, vb = array_view(np.ascontiguousarray(dem), np.float64)
+        _c, vc = array_view(c, np.float64)
+        return float(core.transport_cost(va, vb, vc))
+    tol = 1e-15 * max(float(np.cumsum(sup)[-1]), 1.0)  # strictly sequential sums, as the compiled solver
     flow = np.zeros((n, m))
     pot_s = np.zeros(n)  # potentials of supply nodes
     pot_d = c.min(axis=0)  # of demand nodes (reduced costs c + pot_s − pot_d >= 0)
@@ -182,4 +191,4 @@ def transport_cost(a: Any, b: Any, cost: Any) -> float:
         cap = dist_d[t]
         pot_s += np.minimum(np.where(fin_s, dist_s, cap), cap)
         pot_d += np.minimum(np.where(fin_d, dist_d, cap), cap)
-    return float(np.sum(flow * c))
+    return float(np.cumsum((flow * c).ravel())[-1])  # (Python 3.12+ sum() compensates; cumsum does not)
