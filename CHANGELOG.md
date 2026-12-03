@@ -6,6 +6,45 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [2.1.2] - 2026-12-03
+
+Bug fixes found by fuzzing every public function, the speed lost in 2.1.1 won back, and the dependency updates
+that were blocked. Results are unchanged unless a fix says otherwise.
+
+### Fixed
+- **A NaN probability made `report_card` hang** (and any other DeLong interval with the compiled core): the
+  ranking kernel looped forever on NaN. It now terminates, sorts by a total order, and `roc_auc_ci` and
+  `report_card` reject NaN / infinite scores with the same message as `roc_auc` (`roc_auc_ci` used to return
+  an interval computed with the NaN in it).
+- `bland_altman` and the internal linear regression handled values near 1e300 by overflowing (OverflowError);
+  extreme magnitudes are now rescaled by an exact power of two. Ordinary data takes the unchanged path.
+- Clear errors instead of raw `AttributeError` / `IndexError` / `TypeError` for wrong input types in
+  `cost_quality_report`, `history_diff`, `history_html`, `load_benchmark`, `make_interactive`, `metric_info`,
+  `format_compliance` (a non-string pattern) and `report_card` (text probabilities).
+- `run_benchmarks` imported SciPy even when timing EvalSuite alone; SciPy (and every other reference library)
+  is now optional there.
+- The release check (`scripts/check_dist.py`) required SciPy and pandas as dependencies; it now requires NumPy
+  only and fails if SciPy, pandas or statsmodels become required.
+- The R package's vendoring dropped source files some crates compile in (fancy-regex 0.20 includes its
+  documentation) and vendored dev-dependencies with paths too long for R's tar format.
+
+### Changed
+- Rust: fancy-regex 0.20 and criterion 0.8 (supersedes Dependabot #18 and #19); benches use
+  `std::hint::black_box`.
+
+### Performance
+Every row of the benchmark suite is now as fast as in 2.1.0 or faster (2.1.1 had made a few slower):
+- MoverScore's exact transport solver runs in the compiled core (bit-identical to the Python reference):
+  48 ms (2.1.0) → 14 ms on the benchmark; the Python solver itself is 66× slower than the compiled one.
+- Normal CDF / survival / density and lnΓ on arrays no longer go through a Python wrapper per element (whole
+  numbers read lnΓ from a cached table of `math.lgamma` values); both bit-identical to the scalar paths.
+  Fisher's exact test 0.23 → 0.13 ms.
+- The studentized range (Nemenyi test, Tukey) integrates on fixed nodes in one batch: 13.8 ms (2.1.1) →
+  1.8 ms; agreement with SciPy about 5e-14.
+- Binary erosion (boundary IoU, surface distances) by shifted boolean ANDs: 2.1 → 1.8 ms.
+- Isotonic recalibration sorts once instead of twice: 18 → 9 ms at 100 000 rows (faster than scikit-learn's
+  16 ms), identical output.
+
 ## [2.1.1] - 2026-12-02
 
 EvalSuite now depends on NumPy alone. Every formula it used to take from SciPy, statsmodels or pandas is

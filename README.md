@@ -14,11 +14,14 @@ evaluation into one consistent, validated, documented framework.
 > **On an older version? Upgrade once:** `pip install -U evalsuite-python`. From 1.1.2 on, EvalSuite tells you
 > when a newer release is out (`evalsuite upgrade`).
 
-> **Status: stable (2.1.1).** [Example notebooks](notebooks/README.md) (Colab) ·
+> **Status: stable (2.1.2).** [Example notebooks](notebooks/README.md) (Colab) ·
 > [in-browser tools](https://evalsuite-nine.vercel.app/tools) · [changelog](CHANGELOG.md)
 
 **What's new**
 
+- **2.1.2** — bug fixes from fuzzing every public function (a NaN probability could hang `report_card`),
+  2.1.1's slowdowns removed (MoverScore 3.5× faster than 2.1.0, isotonic recalibration 2× faster), and
+  updated Rust dependencies.
 - **2.1.1** — NumPy is the only dependency: distributions, statistical tests, nearest-neighbour search,
   optimal transport and the GEE / mixed models are now EvalSuite's own code, checked against SciPy, statsmodels
   and pandas; results unchanged; `import` and first test about 3.5× faster.
@@ -547,7 +550,7 @@ scripts, no external requests).
 ## Evaluation in pull requests
 
 ```yaml
-- uses: mkcs28/evalsuite-python@v2.1.1
+- uses: mkcs28/evalsuite-python@v2.1.2
   with:
     predictions: predictions.csv
     y-true: label
