@@ -458,3 +458,24 @@ def test_crps_core_matches_numpy(monkeypatch):
     y = rng.normal(size=200)
     e = y[:, None] + rng.normal(size=(200, 20))
     assert es.crps(y, ensemble=e).value == pytest.approx(float(ps.crps_ensemble(y, e).mean()), rel=1e-12)
+
+
+def test_conda_recipe_script(tmp_path):
+    import hashlib
+    import importlib.util
+    from pathlib import Path
+
+    root = Path(__file__).resolve().parent.parent
+    script = root / "scripts" / "conda_recipe.py"
+    if not script.exists() or not (root / "conda" / "recipe.yaml").exists():
+        pytest.skip("not a source checkout")
+    spec = importlib.util.spec_from_file_location("conda_recipe", script)
+    assert spec is not None and spec.loader is not None
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    sdist = tmp_path / "evalsuite_python-9.8.7.tar.gz"
+    sdist.write_bytes(b"pretend sdist")
+    out = tmp_path / "recipe.yaml"
+    assert mod.main(["--sdist", str(sdist), "--out", str(out)]) == 0
+    text = out.read_text()
+    assert 'version: "9.8.7"' in text and f"sha256: {hashlib.sha256(b'pretend sdist').hexdigest()}" in text

@@ -1,7 +1,8 @@
 # conda-forge recipe (rattler-build format) for evalsuite-python, ready for a pull request to
 # https://github.com/conda-forge/staged-recipes (copy this folder to recipes/evalsuite-python/).
-# Before submitting: set `version` to the release and `sha256` to the sdist's hash from
-#   https://pypi.org/project/evalsuite-python/#files  (or: pip download --no-binary :all: evalsuite-python==VERSION)
+# `version` and `sha256` are those of the latest release on PyPI. Every GitHub release carries this recipe filled
+# for that release (evalsuite_python-VERSION.conda-recipe.yaml); `python scripts/conda_recipe.py --pypi VERSION`
+# fills it locally.
 context:
   version: "2.1.2"
   name: evalsuite-python
@@ -12,7 +13,7 @@ package:
 
 source:
   url: https://pypi.org/packages/source/e/evalsuite-python/evalsuite_python-${{ version }}.tar.gz
-  sha256: REPLACE_WITH_SDIST_SHA256
+  sha256: 927529e892ec82ff3516e4510c331896f2d38dc16b0bf783996d494852ab7f86
 
 build:
   number: 0
