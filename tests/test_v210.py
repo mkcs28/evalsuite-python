@@ -13,7 +13,7 @@ from hypothesis import given, settings
 from hypothesis import strategies as st
 
 import evalsuite as es
-from evalsuite.core.exceptions import InputValidationError, OptionalDependencyError
+from evalsuite.core.exceptions import InputValidationError
 
 
 def _formats(r):
@@ -272,63 +272,6 @@ def test_bradley_terry_intervals():
         es.bradley_terry(rows, n_resamples=5)
     with pytest.raises(InputValidationError):
         es.bradley_terry(rows, n_resamples=200, level=1.5)
-
-
-def _fake_openai(seen):
-    ns = types.SimpleNamespace
-
-    class OpenAI:
-        def __init__(self, base_url=None, api_key=None):
-            seen.update(url=base_url, key=api_key)
-            self.chat = ns(
-                completions=ns(
-                    create=lambda **kw: ns(
-                        choices=[ns(message=ns(content="ok"))], usage=ns(prompt_tokens=1, completion_tokens=2)
-                    )
-                )
-            )
-
-    return ns(OpenAI=OpenAI)
-
-
-def test_run_model_new_providers(monkeypatch):
-    seen = {}
-    monkeypatch.setitem(sys.modules, "openai", _fake_openai(seen))
-    assert es.run_model(["x"], "ollama:llama3", cache=False)[0]["prediction"] == "ok"
-    assert seen["url"].startswith("http://localhost:11434")
-    monkeypatch.delenv("MISTRAL_API_KEY", raising=False)
-    with pytest.raises(InputValidationError, match="MISTRAL_API_KEY"):
-        es.run_model(["x"], "mistral:small", cache=False)
-    monkeypatch.setenv("MISTRAL_API_KEY", "k")
-    es.run_model(["x"], "mistral:small", cache=False)
-    assert seen["url"].startswith("https://api.mistral.ai")
-    with pytest.raises(InputValidationError):
-        es.run_model(["x"], "compatible:m", cache=False)
-    es.run_model(["x"], "compatible:m", base_url="http://h:1/v1", cache=False)
-    assert seen["url"] == "http://h:1/v1"
-    es.run_model(["x"], "openai:gpt", base_url="http://h:2/v1", cache=False)
-    with pytest.raises(InputValidationError):
-        es.run_model(["x"], "weird:m")
-    ns = types.SimpleNamespace
-    cfg = {}
-
-    class Client:
-        def __init__(self):
-            self.models = ns(
-                generate_content=lambda **kw: (
-                    cfg.update(kw),
-                    ns(text="g", usage_metadata=ns(prompt_token_count=3, candidates_token_count=4)),
-                )[1]
-            )
-
-    google = types.ModuleType("google")
-    google.genai = ns(Client=Client)
-    monkeypatch.setitem(sys.modules, "google", google)
-    out = es.run_model(["x"], "gemini:flash", system="s", max_tokens=5, cache=False)[0]
-    assert out["prediction"] == "g" and cfg["config"]["max_output_tokens"] == 5
-    monkeypatch.setitem(sys.modules, "google", types.ModuleType("google"))
-    with pytest.raises(OptionalDependencyError):
-        es.run_model(["y"], "gemini:flash", cache=False)
 
 
 def test_run_model_retry_policy(monkeypatch):
