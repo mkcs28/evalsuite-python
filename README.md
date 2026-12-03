@@ -14,11 +14,16 @@ evaluation into one consistent, validated, documented framework.
 > **On an older version? Upgrade once:** `pip install -U evalsuite-python`. From 1.1.2 on, EvalSuite tells you
 > when a newer release is out (`evalsuite upgrade`).
 
-> **Status: stable (2.1.2).** [Example notebooks](notebooks/README.md) (Colab) ·
+> **Status: stable (2.1.3).** [Example notebooks](notebooks/README.md) (Colab) ·
 > [in-browser tools](https://evalsuite-nine.vercel.app/tools) · [changelog](CHANGELOG.md)
 
 **What's new**
 
+- **2.1.3** — LLM evaluation without other libraries: METEOR's Porter stemmer, SPICE's WordNet synonyms (a
+  bundled table), plain-HTTPS calls to OpenAI / Anthropic / Gemini, and benchmark loading with EvalSuite's own
+  Parquet reader replace NLTK, POT, the provider SDKs and `datasets` (each checked to give identical results).
+  CRPS and Clopper–Pearson intervals run in the Rust core (bit-identical; 1.2–2× faster than properscoring,
+  about 6× faster than statsmodels); conda recipe carries the release's sha256.
 - **2.1.2** — bug fixes from fuzzing every public function (a NaN probability could hang `report_card`),
   2.1.1's slowdowns removed (MoverScore 3.5× faster than 2.1.0, isotonic recalibration 2× faster), and
   updated Rust dependencies.
@@ -532,7 +537,8 @@ print(rag.summary())  # retrieval / grounding / answer metrics, and each failure
 ```
 
 Leaderboards know common benchmarks: `es.leaderboard(runs, benchmark="gsm8k", references=es.load_benchmark("gsm8k"))`
-(also `mmlu`, `arc`, `truthfulqa`, `humaneval`; datasets via `pip install "evalsuite-python[benchmarks]"`).
+(also `mmlu`, `arc`, `truthfulqa`, `humaneval`; the Hugging Face Hub's Parquet files are downloaded once and read
+by EvalSuite's own Parquet reader — no `datasets` package; `HF_TOKEN` / `HF_ENDPOINT` are honoured).
 
 ## One HTML report
 
@@ -550,7 +556,7 @@ scripts, no external requests).
 ## Evaluation in pull requests
 
 ```yaml
-- uses: mkcs28/evalsuite-python@v2.1.2
+- uses: mkcs28/evalsuite-python@v2.1.3
   with:
     predictions: predictions.csv
     y-true: label

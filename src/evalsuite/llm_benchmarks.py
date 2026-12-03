@@ -1,13 +1,13 @@
 """Ready-made LLM benchmarks: the scorer, references, categories and prompts of common evaluation sets.
 
 >>> import evalsuite as es
->>> items = es.load_benchmark("gsm8k", limit=200)          # needs `pip install datasets`
+>>> items = es.load_benchmark("gsm8k", limit=200)          # downloaded once, then cached
 >>> # ... run your model on item["prompt"], store {"id": item["id"], "prediction": output} per model ...
 >>> board = es.leaderboard({"model-a": runs_a, "model-b": runs_b}, benchmark="gsm8k", references=items)
 
 ``benchmark=`` sets the scorer (GSM8K's final-number match, letter matching for multiple choice, pass@1 for code)
 and, with ``references`` from :func:`load_benchmark`, per-subject categories. Datasets are downloaded from the
-Hugging Face Hub by the optional ``datasets`` package and are never bundled. Runs that already contain
+Hugging Face Hub as Parquet files, read by our own reader, and are never bundled. Runs that already contain
 ``reference`` (or ``correct``) need no download at all.
 
 HumanEval completions must be executed to be scored. EvalSuite never runs model-generated code: run them in your
@@ -21,7 +21,7 @@ import string
 from dataclasses import dataclass
 from typing import Any, Callable, Optional
 
-from .core.exceptions import InputValidationError, OptionalDependencyError
+from .core.exceptions import InputValidationError
 
 __all__ = ["BENCHMARKS", "BenchmarkSpec", "format_multiple_choice", "load_benchmark"]
 
@@ -176,27 +176,73 @@ def spec(name: str) -> BenchmarkSpec:
     return BENCHMARKS[key]
 
 
+def _hub() -> tuple[str, dict[str, str]]:
+    """The Hub address (``HF_ENDPOINT`` for mirrors) and, for gated sets, ``HF_TOKEN`` from the environment."""
+    import os
+
+    endpoint = os.environ.get("HF_ENDPOINT", "https://huggingface.co").rstrip("/")
+    token = os.environ.get("HF_TOKEN") or os.environ.get("HUGGING_FACE_HUB_TOKEN")
+    return endpoint, ({"Authorization": f"Bearer {token}"} if token else {})
+
+
+def _parquet_files(repo: str, config: str, split: str, cache: Any) -> list[Any]:
+    """Download (once) the Hub's Parquet files for one config / split and return their local paths."""
+    import json
+    import urllib.parse
+
+    from ._http import HTTPStatusError, get_bytes
+
+    endpoint, headers = _hub()
+    folder = cache / repo.replace("/", "--") / config / split
+    index = folder / "files.json"
+    if index.exists():
+        names = json.loads(index.read_text())
+        if all((folder / n).exists() for n in names):
+            return [folder / n for n in names]
+    api = f"{endpoint}/api/datasets/{repo}/parquet/{urllib.parse.quote(config)}/{urllib.parse.quote(split)}"
+    try:
+        urls = json.loads(get_bytes(api, headers))
+    except HTTPStatusError as exc:
+        raise InputValidationError(
+            f"Could not list {repo} ({config}/{split}) on the Hugging Face Hub: {exc}. Gated sets need HF_TOKEN."
+        ) from None
+    if not isinstance(urls, list) or not urls:
+        raise InputValidationError(f"The Hub has no Parquet files for {repo} ({config}/{split}).")
+    folder.mkdir(parents=True, exist_ok=True)
+    names = []
+    for i, url in enumerate(urls):
+        name = f"{i:05d}.parquet"
+        (folder / (name + ".part")).write_bytes(get_bytes(str(url), headers))
+        (folder / (name + ".part")).replace(folder / name)
+        names.append(name)
+    index.write_text(json.dumps(names))
+    return [folder / n for n in names]
+
+
 def load_benchmark(
     name: str, *, split: Optional[str] = None, limit: Optional[int] = None, cache_dir: Optional[str] = None
 ) -> list[dict[str, Any]]:
     """Items of a benchmark as records with ``id``, ``prompt``, ``reference`` (and ``choices`` / ``category``
     where they exist), ready to prompt a model and to pass as ``references`` to :func:`evalsuite.leaderboard`.
-    Downloads from the Hugging Face Hub with the optional ``datasets`` package
-    (``pip install "evalsuite-python[benchmarks]"``) into EvalSuite's cache (``evalsuite cache info``), unless
-    ``cache_dir`` is given."""
+
+    Downloads the Hugging Face Hub's Parquet files directly over HTTPS and reads them with EvalSuite's own
+    Parquet reader (no ``datasets`` or ``pyarrow``), into EvalSuite's cache (``evalsuite cache info``) unless
+    ``cache_dir`` is given. ``HF_ENDPOINT`` selects a mirror and ``HF_TOKEN`` is sent for gated sets."""
+    from pathlib import Path
+
+    from ._parquet import read_parquet
+
     s = spec(name)
-    try:
-        import datasets  # type: ignore[import-not-found]
-    except ImportError as exc:
-        raise OptionalDependencyError("datasets", "benchmarks", "load_benchmark") from exc
     if cache_dir is None:
         from .cache import cache_dir as _cache_dir
 
-        cache_dir = str(_cache_dir(create=True) / "datasets")
-    ds = datasets.load_dataset(s.hf_path, s.hf_config, split=split or s.split, cache_dir=cache_dir)
-    out = []
-    for i, row in enumerate(ds):
-        if limit is not None and i >= limit:
-            break
-        out.append(s.convert(i, dict(row)))
+        root = _cache_dir(create=True) / "datasets"
+    else:
+        root = Path(cache_dir)
+    out: list[dict[str, Any]] = []
+    for path in _parquet_files(s.hf_path, s.hf_config or "default", split or s.split, root):
+        for row in read_parquet(path.read_bytes()):
+            if limit is not None and len(out) >= limit:
+                return out
+            out.append(s.convert(len(out), row))
     return out

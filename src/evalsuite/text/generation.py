@@ -846,7 +846,7 @@ def _rouge(
     if measure not in _MEASURES:
         raise InputValidationError("measure must be 'fmeasure', 'precision' or 'recall'.")
     if stemmer is not None and not callable(stemmer):
-        raise InputValidationError("stemmer must be a callable str -> str, e.g. nltk PorterStemmer().stem.")
+        raise InputValidationError("stemmer must be a callable str -> str.")
     k = _MEASURES[measure]
 
     def sents(text: str) -> list[list[str]]:
@@ -1100,11 +1100,11 @@ _REF_BANERJEE = (
 
 @functools.lru_cache(maxsize=1)
 def _porter_stem() -> Callable[[str], str]:
-    """NLTK's Porter stemmer (the one NLTK's METEOR uses), memoised per word: stemming is a pure function of the
-    word, and the same words recur across a corpus, so each distinct word is stemmed once."""
-    from nltk.stem.porter import PorterStemmer
+    """The Porter stemmer with NLTK's default rules (what NLTK's METEOR uses; EvalSuite's own implementation,
+    identical word for word), memoised per word: the same words recur across a corpus."""
+    from ._porter import porter_stem
 
-    return functools.lru_cache(maxsize=2**16)(PorterStemmer().stem)
+    return functools.lru_cache(maxsize=2**16)(porter_stem)
 
 
 def _meteor_match(
@@ -1217,14 +1217,7 @@ def meteor(
     tok = _tokenizer(tokenize)
     stem_fn: Optional[Callable[[str], str]]
     if stemmer == "porter":
-        try:
-            stem_fn = _porter_stem()
-        except ImportError as exc:
-            from ..core.exceptions import OptionalDependencyError
-
-            raise OptionalDependencyError(
-                "nltk", "llm", "METEOR's default Porter stemmer (or pass stemmer=None)"
-            ) from exc
+        stem_fn = _porter_stem()
     elif stemmer is None or callable(stemmer):
         stem_fn = stemmer
     else:

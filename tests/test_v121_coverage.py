@@ -192,8 +192,7 @@ def test_html_report_lists_figures_and_markdown(tmp_path):
         es.html_report("not sections")
 
 
-def test_load_benchmark_with_a_stub_datasets_module(monkeypatch):
-    import sys
+def test_load_benchmark_converters(monkeypatch):
     import types
 
     data = {
@@ -207,9 +206,11 @@ def test_load_benchmark_with_a_stub_datasets_module(monkeypatch):
             {"task_id": "H/0", "prompt": "def f():", "canonical_solution": "pass", "entry_point": "f", "test": ""}
         ],
     }
-    stub = types.ModuleType("datasets")
-    stub.load_dataset = lambda path, config, split=None, cache_dir=None: data[path] * 3
-    monkeypatch.setitem(sys.modules, "datasets", stub)
+    monkeypatch.setattr(
+        "evalsuite.llm_benchmarks._parquet_files",
+        lambda repo, config, split, root: [types.SimpleNamespace(read_bytes=lambda: repo)],
+    )
+    monkeypatch.setattr("evalsuite._parquet.read_parquet", lambda raw: data[raw] * 3)
     assert es.load_benchmark("gsm8k", limit=2)[0]["reference"] == "2"
     assert es.load_benchmark("mmlu")[0]["category"] == "math"
     assert es.load_benchmark("arc")[0]["reference"] == "B"
@@ -217,6 +218,3 @@ def test_load_benchmark_with_a_stub_datasets_module(monkeypatch):
     assert es.load_benchmark("humaneval")[0]["entry_point"] == "f"
     with pytest.raises(es.InputValidationError, match="At most 26"):
         es.format_multiple_choice("Q", ["x"] * 27)
-    monkeypatch.setitem(sys.modules, "datasets", None)
-    with pytest.raises(es.OptionalDependencyError):
-        es.load_benchmark("gsm8k")

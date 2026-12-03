@@ -231,21 +231,9 @@ def _euclidean_cost(x: NDArray[np.float64], y: NDArray[np.float64]) -> NDArray[n
 def _emd(
     a: NDArray[np.float64], b: NDArray[np.float64], cost: NDArray[np.float64], *, uniform: bool = False
 ) -> float:
-    """Exact earth mover's distance between histograms a and b (both summing to 1).
-
-    Uses POT's network simplex when POT is installed, otherwise EvalSuite's own exact transportation solver
-    (successive shortest paths). Both give the optimal cost."""
-    try:
-        import ot
-    except ImportError:
-        ot = None
-    if ot is not None:
-        try:
-            # The marginals are already validated and the duals are not used, so POT's checks and dual centring
-            # are skipped; the transport cost is unchanged.
-            return float(ot.emd2(a, b, cost, check_marginals=False, center_dual=False))
-        except TypeError:  # POT versions without these options
-            return float(ot.emd2(a, b, cost))
+    """Exact earth mover's distance between histograms a and b (both summing to 1), by EvalSuite's own exact
+    transportation solver (successive shortest paths; compiled when the core is available). It reaches the same
+    optimal cost as POT's network simplex, which the test suite checks."""
     from .._spatial import transport_cost
 
     return transport_cost(a, b, cost)
@@ -272,7 +260,7 @@ def moverscore(
     average: Optional[str] = "mean",
 ) -> MetricResult:
     """MoverScore from token embeddings (and optional IDF weights) you computed; uses an exact transport
-    solver (POT's ``ot.emd2`` when installed, otherwise SciPy), identical to POT."""
+    solver of EvalSuite's own (successive shortest paths), whose costs equal POT's ``ot.emd2``."""
     refs = _matrices(reference_embeddings, "reference_embeddings")
     preds = _matrices(prediction_embeddings, "prediction_embeddings")
     if len(refs) != len(preds):
