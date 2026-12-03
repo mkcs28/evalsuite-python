@@ -47,7 +47,7 @@ keras = ["keras>=3"]
 lightning = ["lightning>=2"]
 mlflow = ["mlflow>=2"]
 docx = ["python-docx>=1.0"]
-benchmarks = ["datasets>=2.14"]
+benchmarks = []  # benchmark files are downloaded and read without `datasets`
 wandb = ["wandb>=0.16"]
 # OpenAI, Anthropic and Gemini are called over plain HTTPS: these extras install nothing, kept for old commands
 openai = []

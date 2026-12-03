@@ -212,3 +212,148 @@ def test_only_http_urls(provider):
         post_json("file:///etc/passwd", {}, {})
     with pytest.raises(InputValidationError, match="http"):
         get_bytes("ftp://example.com/x")
+
+
+# ------------------------------------------------------------------------------------ parquet and benchmarks
+
+
+def _table():
+    pa = pytest.importorskip("pyarrow")
+    n = 120
+    return pa.table(
+        {
+            "i": pa.array([1, None, 3, -4] * (n // 4), pa.int64()),
+            "i32": pa.array([7, -8, None, 9] * (n // 4), pa.int32()),
+            "f": [0.5, 1.5, None, -2.0] * (n // 4),
+            "s": ["a", "bé", None, "long text " * 3] * (n // 4),
+            "b": [True, False, None, True] * (n // 4),
+            "l": [[1, 2], [], None, [3, None]] * (n // 4),
+            "ls": [["x"], ["y", "z"], [], None] * (n // 4),
+            "st": [
+                {"label": ["A", "B"], "text": ["t1", "t2"]},
+                None,
+                {"label": [], "text": []},
+                {"label": ["C"], "text": [None]},
+            ]
+            * (n // 4),
+            "m": pa.array(
+                [[("k", 1)], [], None, [("a", 2), ("b", 3)]] * (n // 4), pa.map_(pa.string(), pa.int64())
+            ),
+            "ll": [[[1], [2, 3]], [[]], None, [None, [4]]] * (n // 4),
+            "fx": pa.array([b"abcd", None, b"wxyz", b"0000"] * (n // 4), pa.binary(4)),
+        }
+    )
+
+
+def _expected(t):
+    return [dict(r, m=None if r["m"] is None else dict(r["m"])) for r in t.to_pylist()]
+
+
+@pytest.mark.parametrize("compression", ["none", "snappy", "gzip"])
+@pytest.mark.parametrize("version", ["1.0", "2.0"])
+@pytest.mark.parametrize("mode", ["dict", "plain", "delta"])
+def test_parquet_reader_matches_pyarrow(compression, version, mode):
+    import io
+
+    import pyarrow.parquet as pq
+
+    from evalsuite._parquet import read_parquet
+
+    t = _table()
+    kw: dict[str, Any] = {"compression": compression, "data_page_version": version, "row_group_size": 50,
+                          "data_page_size": 200, "use_dictionary": mode == "dict"}  # fmt: skip
+    if mode == "delta":
+        kw["column_encoding"] = {"i": "DELTA_BINARY_PACKED", "i32": "DELTA_BINARY_PACKED", "s": "DELTA_BYTE_ARRAY",
+                                 "f": "BYTE_STREAM_SPLIT", "fx": "BYTE_STREAM_SPLIT"}  # fmt: skip
+    buf = io.BytesIO()
+    pq.write_table(t, buf, **kw)
+    assert read_parquet(buf.getvalue()) == _expected(t)
+    assert read_parquet(buf.getvalue(), columns=["s", "nope"]) == [{"s": r["s"]} for r in t.to_pylist()]
+
+
+def test_parquet_more_encodings_and_errors():
+    import io
+
+    import pyarrow as pa
+    import pyarrow.parquet as pq
+
+    from evalsuite._parquet import ParquetError, _decompress, read_parquet, snappy_decompress
+
+    t = pa.table({"s": ["x" * (i % 7) for i in range(300)], "b": [i % 3 == 0 for i in range(300)]})
+    buf = io.BytesIO()
+    pq.write_table(t, buf, use_dictionary=False, column_encoding={"s": "DELTA_LENGTH_BYTE_ARRAY", "b": "RLE"},
+                   data_page_version="2.0")  # fmt: skip
+    assert read_parquet(buf.getvalue()) == t.to_pylist()
+    with pytest.raises(ParquetError, match="PAR1"):
+        read_parquet(b"not parquet at all")
+    with pytest.raises(ParquetError, match="LZ4"):
+        _decompress(5, b"", 0)
+    assert snappy_decompress(b"\x05\x10hello") == b"hello"
+    with pytest.raises(ParquetError):
+        snappy_decompress(b"\x09\x10hello\x0d\x09")  # copy from before the start
+    try:
+        from compression import zstd  # type: ignore[import-not-found, unused-ignore]  # noqa: F401
+    except ImportError:
+        with pytest.raises(ParquetError, match=r"3\.14"):
+            _decompress(6, b"", 0)
+
+
+class _Hub(BaseHTTPRequestHandler):
+    files: ClassVar[dict[str, bytes]] = {}
+    hits: ClassVar[list[tuple[str, str]]] = []
+
+    def log_message(self, *a: Any) -> None:
+        pass
+
+    def do_GET(self) -> None:
+        self.hits.append((self.path, self.headers.get("Authorization", "")))
+        host = f"http://127.0.0.1:{self.server.server_port}"
+        if self.path.startswith("/api/datasets/"):
+            key = self.path[len("/api/datasets/") :]
+            names = sorted(k for k in self.files if k.startswith(key.replace("/parquet/", "/") + "/"))
+            body = json.dumps([f"{host}/files/{n}" for n in names]).encode() if names else b'{"error": "nope"}'
+            status = 200 if names else 404
+        else:
+            body = self.files.get(self.path[len("/files/") :], b"")
+            status = 200 if body else 404
+        self.send_response(status)
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
+
+
+def test_load_benchmark_downloads_and_reads_parquet(monkeypatch, tmp_path):
+    import io
+
+    pa = pytest.importorskip("pyarrow")
+    import pyarrow.parquet as pq
+
+    def pqbytes(rows):
+        buf = io.BytesIO()
+        pq.write_table(pa.Table.from_pylist(rows), buf)
+        return buf.getvalue()
+
+    gsm = [{"question": f"{i}+1?", "answer": f"work #### {i + 1}"} for i in range(5)]
+    arc = [{"id": "q", "question": "Q", "choices": {"text": ["a", "b"], "label": ["A", "B"]}, "answerKey": "B"}]
+    _Hub.files = {
+        "openai/gsm8k/main/test/0": pqbytes(gsm[:3]),
+        "openai/gsm8k/main/test/1": pqbytes(gsm[3:]),
+        "allenai/ai2_arc/ARC-Challenge/test/0": pqbytes(arc),
+    }
+    _Hub.hits.clear()
+    server = HTTPServer(("127.0.0.1", 0), _Hub)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    monkeypatch.setenv("HF_ENDPOINT", f"http://127.0.0.1:{server.server_port}/")
+    monkeypatch.setenv("HF_TOKEN", "hf-secret")
+    try:
+        items = es.load_benchmark("gsm8k", cache_dir=str(tmp_path))
+        assert [x["reference"] for x in items] == ["1", "2", "3", "4", "5"] and items[4]["id"] is not None
+        assert all(auth == "Bearer hf-secret" for _, auth in _Hub.hits)
+        n = len(_Hub.hits)
+        assert len(es.load_benchmark("gsm8k", cache_dir=str(tmp_path), limit=2)) == 2
+        assert len(_Hub.hits) == n  # served from the cache
+        assert es.load_benchmark("arc", cache_dir=str(tmp_path))[0]["reference"] == "B"
+        with pytest.raises(InputValidationError, match="HF_TOKEN"):
+            es.load_benchmark("mmlu", cache_dir=str(tmp_path))
+    finally:
+        server.shutdown()
