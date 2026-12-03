@@ -15,7 +15,7 @@ from typing import Any, Callable, Optional, Union
 
 import numpy as np
 
-from ..core.exceptions import InputValidationError, OptionalDependencyError
+from ..core.exceptions import InputValidationError
 from ..core.registry import register
 from ..core.result import MetricResult
 from ._common import per_item
@@ -42,18 +42,10 @@ def _tuples(x: Any, name: str) -> list[Tuple_]:
 
 
 def _wordnet_synonyms() -> Callable[[str], set[str]]:
-    try:
-        from nltk.corpus import wordnet as wn
-    except ImportError as exc:  # pragma: no cover - nltk is installed with the llm extra
-        raise OptionalDependencyError("nltk", "llm", "SPICE synonym matching (synonyms='wordnet')") from exc
+    """WordNet 3.0 synset names from EvalSuite's bundled table (identical to NLTK's ``wordnet.synsets``)."""
+    from ._wordnet import synset_names
 
-    def syn(word: str) -> set[str]:
-        try:
-            return {s.name() for s in wn.synsets(word.replace(" ", "_"))}
-        except LookupError as exc:  # pragma: no cover - depends on the local NLTK data
-            raise OptionalDependencyError("nltk wordnet data", "llm", "run nltk.download('wordnet')") from exc
-
-    return syn
+    return lambda word: set(synset_names(word.replace(" ", "_")))
 
 
 def _match_count(cand: set[Tuple_], ref: set[Tuple_], syn: Optional[Callable[[str], set[str]]]) -> int:

@@ -41,7 +41,7 @@ dependencies = ["numpy>=1.22"]
 [project.optional-dependencies]
 plot = ["matplotlib>=3.5"]
 vision = ["pillow>=9"]
-llm = ["nltk>=3.8"]
+llm = []  # METEOR stemming and SPICE synonyms are built in
 sklearn = ["scikit-learn>=1.2"]
 keras = ["keras>=3"]
 lightning = ["lightning>=2"]

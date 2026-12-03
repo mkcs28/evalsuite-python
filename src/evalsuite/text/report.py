@@ -123,7 +123,7 @@ def text_report(
 ) -> TextReport:
     """BLEU, chrF, chrF++, TER (sacreBLEU conventions), ROUGE-1/2/L/Lsum (rouge-score), METEOR (NLTK), exact
     match and token F1 (SQuAD) in one report. ``metrics`` restricts the list (keys as in the report); METEOR
-    is skipped automatically when NLTK is missing and ``meteor_stemmer="porter"``."""
+    uses EvalSuite's built-in Porter stemmer by default (identical to NLTK's)."""
     from . import generation as g
     from . import qa
 
@@ -147,15 +147,9 @@ def text_report(
         "token_f1": lambda: qa.token_f1(refs, preds),
     }
     values: dict[str, float] = {}
-    skipped = []
+    skipped: list[str] = []  # kept in the report for compatibility; nothing is skipped any more
     for key in wanted:
-        try:
-            values[key] = float(fns[key]())
-        except ImportError:
-            if key == "meteor" and metrics is None:
-                skipped.append("meteor (install nltk)")
-                continue
-            raise
+        values[key] = float(fns[key]())
     return TextReport(
         values,
         {"n_examples": len(preds), "max_references": max(len(r) for r in refs), "skipped": skipped},

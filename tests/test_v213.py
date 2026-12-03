@@ -357,3 +357,38 @@ def test_load_benchmark_downloads_and_reads_parquet(monkeypatch, tmp_path):
             es.load_benchmark("mmlu", cache_dir=str(tmp_path))
     finally:
         server.shutdown()
+
+
+# ------------------------------------------------------------------------------------------------- wordnet
+
+
+def test_bundled_wordnet_matches_nltk():
+    wordnet = pytest.importorskip("nltk.corpus").wordnet
+    try:
+        wordnet.ensure_loaded()
+    except LookupError:
+        pytest.skip("NLTK's WordNet data is not downloaded")
+    from evalsuite.text._wordnet import synset_names
+
+    words = list(wordnet._lemma_pos_offset_map)[::7]
+    words += [w + s for w in words[::5] for s in ("s", "es", "ed", "ing", "er", "est", "ies", "men")]
+    words += ["Dogs", "geese", "ran", "better", "x", ""]
+    bad = [w for w in words if synset_names(w) != {s.name() for s in wordnet.synsets(w)}]
+    assert not bad, bad[:10]
+
+
+def test_spice_wordnet_needs_no_nltk(monkeypatch):
+    import sys
+
+    from evalsuite.text._wordnet import synset_names
+
+    monkeypatch.setitem(sys.modules, "nltk", None)
+    monkeypatch.setitem(sys.modules, "nltk.corpus", None)
+    assert {"dog.n.01", "chase.v.01"} <= synset_names("dogs")
+    assert "goose.n.01" in synset_names("Geese") and "run.v.01" in synset_names("ran")
+    assert synset_names("qwxzv") == frozenset()
+    parse = {"a dog runs": [("dog",), ("run",), ("dog", "run")], "a hound running": [("hound",), ("run",),
+             ("hound", "run")]}  # fmt: skip
+    plain = es.spice(["a dog runs"], ["a hound running"], parser=parse.__getitem__)
+    syn = es.spice(["a dog runs"], ["a hound running"], parser=parse.__getitem__, synonyms="wordnet")
+    assert float(syn.value) > float(plain.value)
