@@ -54,7 +54,7 @@ class _Inputs:
         yt = to_numpy(y_true, "y_true", allow_2d=True)
         yp = to_numpy(y_pred, "y_pred", allow_2d=True)
         for arr, name in ((yt, "y_true"), (yp, "y_pred")):
-            if not np.issubdtype(arr.dtype, np.number) or np.issubdtype(arr.dtype, np.bool_):
+            if arr.dtype.kind not in "iufc" or arr.dtype.kind in "b":
                 raise InputValidationError(
                     f"{name} must be numeric for regression metrics; got dtype {arr.dtype}."
                 )

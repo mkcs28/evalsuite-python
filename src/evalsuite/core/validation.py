@@ -120,7 +120,7 @@ def validate_sample_weight(sample_weight: Optional[ArrayLike], n: int) -> Option
 def unique_labels(y: NDArray[Any]) -> NDArray[Any]:
     """Sorted unique values, like ``np.unique``. Small-range integer labels (the usual case for class labels)
     are found with one marking pass instead of a sort, which is several times faster on large arrays."""
-    if y.size and np.issubdtype(y.dtype, np.integer):
+    if y.size and y.dtype.kind in "iu":
         lo, hi = int(y.min()), int(y.max())
         if hi - lo <= 1:  # min and max are themselves the labels (the binary case): no counting pass
             return np.array([lo] if hi == lo else [lo, hi], dtype=y.dtype)
@@ -149,13 +149,13 @@ def target_type(y: NDArray[Any]) -> TargetType:
     if y.ndim == 2:
         if y.shape[1] > 1 and np.isin(y, (0, 1)).all():
             return "multilabel"
-        if np.issubdtype(y.dtype, np.floating) and _has_fraction(y):
+        if y.dtype.kind in "f" and _has_fraction(y):
             return "continuous"  # multi-output regression
         raise InputValidationError(
             "2-D targets must be a binary indicator matrix (0/1, one column per label) for multilabel tasks; "
             f"received shape {y.shape} with values other than 0 and 1."
         )
-    if np.issubdtype(y.dtype, np.floating) and _has_fraction(y):
+    if y.dtype.kind in "f" and _has_fraction(y):
         return "continuous"
     try:
         n_unique = unique_labels(y).shape[0]
@@ -182,8 +182,8 @@ def resolve_labels(
         )
     if (
         y_pred is not None
-        and np.issubdtype(y_true.dtype, np.integer)
-        and np.issubdtype(y_pred.dtype, np.integer)
+        and y_true.dtype.kind in "iu"
+        and y_pred.dtype.kind in "iu"
         and y_true.dtype == y_pred.dtype
     ):
         # Union of each array's labels: no concatenated copy of the data.

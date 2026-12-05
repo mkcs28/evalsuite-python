@@ -115,6 +115,8 @@ def _accuracy(ctx: ClassificationContext) -> MetricResult:
         correct = (ctx.y_true == ctx.y_pred).all(axis=1)
     else:
         correct = ctx.true_idx == ctx.pred_idx
+    if ctx.sample_weight is None:  # the unweighted mean: an exact count over n, as np.average gives it
+        return MetricResult("accuracy", "Accuracy", np.count_nonzero(correct) / correct.shape[0])
     return MetricResult("accuracy", "Accuracy", float(np.average(correct, weights=ctx.weights)))
 
 

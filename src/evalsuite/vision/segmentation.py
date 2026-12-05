@@ -111,8 +111,8 @@ def _as_images(masks: Masks, name: str) -> list[NDArray[Any]]:
             raise InputValidationError(f"{name}[{i}] must have at least 2 dimensions; received shape {m.shape}.")
         if m.dtype == bool:
             m = m.astype(np.int64)
-        if not np.issubdtype(m.dtype, np.integer):
-            if np.issubdtype(m.dtype, np.floating) and np.all(np.isfinite(m)) and np.all(m == np.round(m)):
+        if m.dtype.kind not in "iu":
+            if m.dtype.kind in "f" and np.all(np.isfinite(m)) and np.all(m == np.round(m)):
                 m = m.astype(np.int64)
             else:
                 raise InputValidationError(
