@@ -15,6 +15,7 @@ was not trained on, and evaluate on different data again.
 from __future__ import annotations
 
 import math
+import platform
 from dataclasses import dataclass, field
 from typing import Any
 
@@ -78,7 +79,7 @@ def _newton_logistic(x: np.ndarray, t: np.ndarray, w: np.ndarray, max_iter: int 
 
 # NumPy's compiled interp is fused (one rounding, FMA) on ARM builds and not on x86-64; the core's port does the
 # unfused x86-64 arithmetic, so it is used only there.
-_X86 = __import__("platform").machine().lower() in ("x86_64", "amd64", "i386", "i686", "x86")
+_X86 = platform.machine().lower() in ("x86_64", "amd64", "i386", "i686", "x86")
 
 
 def _pava(x: np.ndarray, y: np.ndarray, w: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
