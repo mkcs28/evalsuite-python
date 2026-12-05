@@ -874,6 +874,52 @@ fn transport_cost(py: Python<'_>, a: View, b: View, cost: View) -> PyResult<f64>
     Ok(py.detach(|| evalsuite_core::transport::transport_cost(a, b, c)))
 }
 
+/// Ranks (float64 bytes) of a float64 (`kind` "f", no NaN) or int64 (`kind` "i") array, ties by `method`
+/// ("average", "min", "max", "dense", "ordinal"): the values of `_stats._rank1`, by a stable radix sort.
+#[pyfunction]
+fn rankdata<'py>(
+    py: Python<'py>,
+    x: View,
+    kind: &str,
+    method: &str,
+) -> PyResult<Bound<'py, PyBytes>> {
+    use evalsuite_core::rank::{self, Method};
+    let m = match method {
+        "average" => Method::Average,
+        "min" => Method::Min,
+        "max" => Method::Max,
+        "dense" => Method::Dense,
+        "ordinal" => Method::Ordinal,
+        _ => return Err(PyValueError::new_err("unknown rank method")),
+    };
+    let v = match kind {
+        "f" => {
+            let xs = view::<f64>(x.0, x.1)?;
+            py.detach(|| rank::rank_f64(xs, m))
+        }
+        "i" => {
+            let xs = view::<i64>(x.0, x.1)?;
+            py.detach(|| rank::rank_i64(xs, m))
+        }
+        _ => return Err(PyValueError::new_err("kind must be 'f' or 'i'")),
+    };
+    Ok(f64_bytes(py, &v))
+}
+
+/// Bucket counts for a decision curve: (all, positives) per "j sorted thresholds ≤ risk", j = 0..=k.
+#[pyfunction]
+fn threshold_buckets(py: Python<'_>, p: View, y: View, ts: View) -> PyResult<(Vec<u64>, Vec<u64>)> {
+    let (p, y, ts) = (
+        view::<f64>(p.0, p.1)?,
+        view::<f64>(y.0, y.1)?,
+        view::<f64>(ts.0, ts.1)?,
+    );
+    if p.len() != y.len() {
+        return Err(PyValueError::new_err("p and y must have the same length"));
+    }
+    Ok(py.detach(|| evalsuite_core::rank::threshold_buckets(p, y, ts)))
+}
+
 /// Clopper–Pearson bounds `(low, high)` for `k` successes of `n` at error rate `alpha` (bit for bit as the
 /// Python reference in `_special.py`).
 #[pyfunction]
@@ -1344,6 +1390,8 @@ fn _core(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_function(wrap_pyfunction!(kd_pairs, m)?)?;
     m.add_function(wrap_pyfunction!(transport_cost, m)?)?;
     m.add_function(wrap_pyfunction!(clopper_pearson, m)?)?;
+    m.add_function(wrap_pyfunction!(rankdata, m)?)?;
+    m.add_function(wrap_pyfunction!(threshold_buckets, m)?)?;
     m.add_function(wrap_pyfunction!(betaincinv, m)?)?;
     m.add_function(wrap_pyfunction!(crps_ensemble, m)?)?;
     m.add_function(wrap_pyfunction!(minhash, m)?)?;

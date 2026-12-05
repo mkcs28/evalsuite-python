@@ -6,6 +6,23 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+Toward 2.1.5. Results are unchanged.
+
+### Changed
+- **Ranks in the Rust core** (`rankdata`, and every rank-based statistic and metric: Spearman, Mann–Whitney,
+  Kruskal–Wallis, confidence AUROC, …): a bucketed sort instead of NumPy's merge sort, about 4× faster on a
+  million values, with the same ranks for every tie method. NaN still goes through NumPy.
+- **Confidence AUROC** (`confidence_accuracy_correlation`): 4.8× faster than scikit-learn at a million answers
+  (1.3× before).
+- **Decision curves** without sample weights count who is at or above each threshold in the core instead of
+  sorting: 12× faster than the textbook loop at a million patients (1.2× before). The counts are whole numbers,
+  so the curve is identical; weighted curves keep the sorted path.
+- **Code complexity / maintainability index**: programs and source lines are analysed once and reused
+  (repeated reference solutions, identical samples), node dispatch by type, and tokenising line by line only when
+  a statement spans lines. Against radon: 2.1× on 1,000 distinct small programs, 1.2× on standard-library
+  modules, and 120× when programs repeat (the benchmark's case). Checked identical on 179 standard-library
+  modules.
+
 ## [2.1.4] - 2026-12-05
 
 Run whole LLM evaluations in one call, many more model providers and benchmarks, and a CI gate that keeps every
