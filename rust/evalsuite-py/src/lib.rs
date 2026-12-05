@@ -920,6 +920,37 @@ fn threshold_buckets(py: Python<'_>, p: View, y: View, ts: View) -> PyResult<(Ve
     Ok(py.detach(|| evalsuite_core::rank::threshold_buckets(p, y, ts)))
 }
 
+/// Stable ascending order (int64 bytes) of a float64 array without NaN.
+#[pyfunction]
+fn argsort_f64<'py>(py: Python<'py>, x: View) -> PyResult<Bound<'py, PyBytes>> {
+    let xs = view::<f64>(x.0, x.1)?;
+    let idx: Vec<i64> = py.detach(|| {
+        evalsuite_core::rank::argsort_f64(xs)
+            .into_iter()
+            .map(i64::from)
+            .collect()
+    });
+    let bytes: Vec<u8> = idx.iter().flat_map(|v| v.to_ne_bytes()).collect();
+    Ok(PyBytes::new(py, &bytes))
+}
+
+/// `numpy.interp` (float64 bytes) for increasing `xp` with at least two points.
+#[pyfunction]
+fn interp<'py>(py: Python<'py>, x: View, xp: View, fp: View) -> PyResult<Bound<'py, PyBytes>> {
+    let (x, xp, fp) = (
+        view::<f64>(x.0, x.1)?,
+        view::<f64>(xp.0, xp.1)?,
+        view::<f64>(fp.0, fp.1)?,
+    );
+    if xp.len() < 2 || xp.len() != fp.len() {
+        return Err(PyValueError::new_err(
+            "xp and fp need the same length, at least 2",
+        ));
+    }
+    let v = py.detach(|| evalsuite_core::rank::interp(x, xp, fp));
+    Ok(f64_bytes(py, &v))
+}
+
 /// Clopper–Pearson bounds `(low, high)` for `k` successes of `n` at error rate `alpha` (bit for bit as the
 /// Python reference in `_special.py`).
 #[pyfunction]
@@ -1391,6 +1422,8 @@ fn _core(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_function(wrap_pyfunction!(transport_cost, m)?)?;
     m.add_function(wrap_pyfunction!(clopper_pearson, m)?)?;
     m.add_function(wrap_pyfunction!(rankdata, m)?)?;
+    m.add_function(wrap_pyfunction!(argsort_f64, m)?)?;
+    m.add_function(wrap_pyfunction!(interp, m)?)?;
     m.add_function(wrap_pyfunction!(threshold_buckets, m)?)?;
     m.add_function(wrap_pyfunction!(betaincinv, m)?)?;
     m.add_function(wrap_pyfunction!(crps_ensemble, m)?)?;

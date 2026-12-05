@@ -146,3 +146,50 @@ pub fn threshold_buckets(p: &[f64], y: &[f64], ts: &[f64]) -> (Vec<u64>, Vec<u64
             },
         )
 }
+
+/// Indices that sort `x` ascending, ties in input order: NumPy's `argsort(kind="stable")` for floats without
+/// NaN (−0 and +0 tie, as they compare equal).
+pub fn argsort_f64(x: &[f64]) -> Vec<u32> {
+    let keys: Vec<u64> = x.iter().map(|&v| f64_key(v)).collect();
+    stable_sorted(&keys).into_iter().map(|(_, i)| i).collect()
+}
+
+/// `numpy.interp(x, xp, fp)` for increasing `xp` (len ≥ 2) and the default `left` / `right`: the same search
+/// and the same arithmetic (`slope · (x − xp[j]) + fp[j]`, with NumPy's NaN fallbacks), so the same bits.
+pub fn interp(x: &[f64], xp: &[f64], fp: &[f64]) -> Vec<f64> {
+    let n = xp.len();
+    let (left, right) = (fp[0], fp[n - 1]);
+    let slopes: Vec<f64> = (0..n - 1)
+        .map(|j| (fp[j + 1] - fp[j]) / (xp[j + 1] - xp[j]))
+        .collect();
+    x.iter()
+        .map(|&v| {
+            if v.is_nan() {
+                return v;
+            }
+            if v > xp[n - 1] {
+                return right;
+            }
+            if v < xp[0] {
+                return left;
+            }
+            if v == xp[n - 1] {
+                return fp[n - 1];
+            }
+            // last j with xp[j] <= v (NumPy's binary search gives the same interval)
+            let j = xp.partition_point(|&t| t <= v) - 1;
+            if xp[j] == v {
+                return fp[j];
+            }
+            let s = slopes[j];
+            let mut r = s * (v - xp[j]) + fp[j];
+            if r.is_nan() {
+                r = s * (v - xp[j + 1]) + fp[j + 1];
+                if r.is_nan() && fp[j] == fp[j + 1] {
+                    r = fp[j];
+                }
+            }
+            r
+        })
+        .collect()
+}

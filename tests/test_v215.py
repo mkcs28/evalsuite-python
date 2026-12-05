@@ -113,3 +113,19 @@ def test_code_complexity_cache_and_fast_paths():
     )
     with pytest.raises(es.InputValidationError, match="code\\[1\\]"):
         es.code_complexity(["x = 1", "def ("])
+
+
+def test_isotonic_core_equals_numpy(monkeypatch):
+    rng = np.random.default_rng(4)
+    for i in range(40):
+        n = int(rng.choice([80, 2000, 20000]))
+        p = rng.random(n) if i % 2 else np.round(rng.random(n), 2)
+        y = (rng.random(n) < p).astype(int)
+        w = None if i % 3 else rng.random(n) + 0.1
+        q = np.concatenate([rng.random(500), [0.0, 1.0, -0.0]])
+        fast = es.recalibrate(y, p, method="isotonic", sample_weight=w)
+        a, b = fast(p), fast(q)
+        with monkeypatch.context() as m:
+            _python(m)
+            slow = es.recalibrate(y, p, method="isotonic", sample_weight=w)
+            assert np.array_equal(a, slow(p)) and np.array_equal(b, slow(q))
