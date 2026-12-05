@@ -226,7 +226,7 @@ def auto_report(
     df = df.loc[keep].reset_index(drop=True)
     y = df[t].to_numpy()
     n_classes = len(np.unique(y))
-    numeric_target = np.issubdtype(y.dtype, np.number)
+    numeric_target = y.dtype.kind in "iufc"
     if task is None:
         task = "binary" if n_classes == 2 else "regression" if numeric_target and n_classes > 20 else "multiclass"
     yp = df[found["pred"]].to_numpy() if found["pred"] else None

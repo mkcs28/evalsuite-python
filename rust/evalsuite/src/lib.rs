@@ -38,6 +38,7 @@ pub mod detection;
 pub mod efficiency;
 pub mod error;
 pub mod factuality;
+pub mod forecasting;
 pub mod generation;
 pub mod json_schema;
 pub mod judge;

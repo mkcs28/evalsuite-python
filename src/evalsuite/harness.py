@@ -34,6 +34,7 @@ from __future__ import annotations
 import json
 import math
 import os
+import re
 from collections.abc import Iterable, Mapping
 from dataclasses import dataclass, field
 from typing import Any, Callable, Optional, Union
@@ -44,7 +45,7 @@ from .core.exceptions import InputValidationError
 
 Records = Union[str, "os.PathLike[str]", Iterable[Mapping[str, Any]], Any]
 
-_SCORERS = ("exact_match", "contains", "gsm8k", "boxed", "choice", "last_line", "numeric")
+_SCORERS = ("exact_match", "contains", "gsm8k", "boxed", "math", "choice", "yes_no", "last_line", "numeric")
 
 
 def _load(src: Records, name: str) -> list[dict[str, Any]]:
@@ -103,6 +104,27 @@ def _scorer(name: Union[str, Callable[[str, str], Any]]) -> Callable[[str, str],
         return lambda p, r: (float(normalize_answer(p) == normalize_answer(r)), True)
     if name == "contains":
         return lambda p, r: (float(normalize_answer(r) in normalize_answer(p)), True)
+    if name == "math":
+        from .text.reasoning import normalize_math_answer
+
+        def math_equiv(p: str, r: str) -> tuple[float, bool]:
+            a = extract_answer(p, style="math")
+            gold = extract_answer(r, style="math") if "\\boxed" in r else r.strip()
+            if a is None:
+                return 0.0, False
+            return float(normalize_math_answer(a) == normalize_math_answer(gold or "")), True
+
+        return math_equiv
+    if name == "yes_no":
+
+        def yes_no(p: str, r: str) -> tuple[float, bool]:
+            words = re.findall(r"\b(yes|no|true|false)\b", p.lower())
+            if not words:
+                return 0.0, False
+            said = words[-1] in ("yes", "true")
+            return float(said == (str(r).strip().lower() in ("yes", "true", "1"))), True
+
+        return yes_no
     if name == "numeric":
 
         def numeric(p: str, r: str) -> tuple[float, bool]:
@@ -293,14 +315,14 @@ def leaderboard(
 
     ``runs`` maps model names to records (a JSONL / JSON path, a list of dicts or a DataFrame). ``references``
     optionally supplies the gold answers separately (records with ``id`` and ``reference``). ``scorer`` is one
-    of "exact_match" (SQuAD-normalised), "contains", "gsm8k", "boxed", "choice", "last_line", "numeric", or a
+    of "exact_match" (SQuAD-normalised), "contains", "gsm8k", "boxed", "math" (MATH's answer equivalence),
+    "choice", "yes_no", "last_line", "numeric", or a
     callable (prediction, reference) -> score in [0, 1]; records with a ``correct`` or ``score`` field are used
     as given. ``train_corpus`` (iterable of texts) enables the contamination check.
-    ``benchmark`` (``"gsm8k"``, ``"mmlu"``, ``"arc"``, ``"arc-easy"``, ``"truthfulqa"``, ``"humaneval"``) picks
-    that
-    benchmark's scorer (unless ``scorer`` is given); pass ``references=es.load_benchmark(name)`` for its gold
-    answers and categories. For HumanEval, records carry ``passed`` (or ``n_samples`` / ``n_correct``) from your
-    own sandboxed execution; the score is pass@1.
+    ``benchmark`` (any name in ``evalsuite.BENCHMARKS``, such as ``"gsm8k"``, ``"mmlu"`` or ``"hellaswag"``)
+    picks that benchmark's scorer (unless ``scorer`` is given); pass ``references=es.load_benchmark(name)`` for its
+    gold answers and categories. For HumanEval and MBPP, records carry ``passed`` (or ``n_samples`` /
+    ``n_correct``) from your own sandboxed execution; the score is pass@1.
     """
     from . import adjust_pvalues, mcnemar_test, position_consistency, proportion_ci
 

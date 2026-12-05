@@ -919,18 +919,10 @@ pub fn proportion_ci(
                 (centre + half).max(p).min(1.0),
             )
         }
-        ProportionMethod::ClopperPearson => (
-            if successes == 0 {
-                0.0
-            } else {
-                special::beta_inc_inv(s, nf - s + 1.0, alpha / 2.0)
-            },
-            if successes == n {
-                1.0
-            } else {
-                special::beta_inc_inv(s + 1.0, nf - s, 1.0 - alpha / 2.0)
-            },
-        ),
+        // The same bits as the Python package (its inverse incomplete beta, ported operation for operation).
+        ProportionMethod::ClopperPearson => {
+            evalsuite_core::special::clopper_pearson(successes, n, alpha)
+        }
         ProportionMethod::Normal => {
             let half = z * (p * (1.0 - p) / nf).sqrt();
             ((p - half).max(0.0), (p + half).min(1.0))
