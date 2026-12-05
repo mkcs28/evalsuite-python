@@ -21,6 +21,7 @@ from typing import Any, Optional
 import numpy as np
 
 from .core.exceptions import InputValidationError
+from .core.options import as_float
 from .core.validation import numeric
 
 __all__ = ["ICCResult", "ICCForm", "BlandAltman", "icc", "bland_altman", "lins_ccc"]
@@ -175,6 +176,7 @@ def icc(
     (``missing="raise"``). Choose the form by design: ICC2 / ICC2k when the raters are a sample of possible raters
     and absolute agreement matters, ICC3 / ICC3k for these fixed raters' consistency, ICC1 when each subject has
     different raters; "k" forms describe the mean of the k ratings."""
+    level = as_float(level, "level", finite=False)
     from . import _stats as stats
 
     lv = _level(level)
@@ -358,6 +360,8 @@ def bland_altman(method_a: Any, method_b: Any, *, level: float = 0.95, loa_level
     """Bias and limits of agreement between two methods (Bland & Altman 1986), with confidence intervals for the
     bias (t) and for each limit (Bland & Altman 1999), and a test for proportional bias (regression of the
     difference on the mean)."""
+    level = as_float(level, "level", finite=False)
+    loa_level = as_float(loa_level, "loa_level", finite=False)
     from . import _stats as stats
 
     lv, ll = _level(level), _level(loa_level)
@@ -405,6 +409,7 @@ def bland_altman(method_a: Any, method_b: Any, *, level: float = 0.95, loa_level
 def lins_ccc(method_a: Any, method_b: Any, *, level: float = 0.95) -> Any:
     """Lin's concordance correlation coefficient (agreement with the identity line) with the Fisher-z confidence
     interval of Lin (1989); returns a :class:`~evalsuite.MetricResult`."""
+    level = as_float(level, "level", finite=False)
     from . import _stats as stats
     from .core.result import MetricResult
 

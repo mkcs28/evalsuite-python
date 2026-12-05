@@ -35,6 +35,7 @@ from typing import Any, Callable, Optional, Union
 import numpy as np
 
 from .core.exceptions import InputValidationError, OptionalDependencyError
+from .core.options import MAX_DRAWS, as_float, as_int, as_list, make_rng
 
 __all__ = [
     "run_model",
@@ -504,10 +505,11 @@ def agent_report(
     is a dict with ``success`` (bool) and optionally ``steps`` (int), ``tool_calls`` / ``expected_tool_calls``
     (lists of ``{"name", "arguments"}`` for tool-call F1), ``invalid_tool_calls`` (int), ``cost`` and
     ``latency_s``."""
+    level = as_float(level, "level", finite=False)
     from .text.structured import tool_call_f1
 
     systems = episodes if isinstance(episodes, Mapping) else {"agent": episodes}
-    rng = np.random.default_rng(random_state)
+    rng = make_rng(random_state)
     rows = []
     for name, eps in systems.items():
         eps = list(eps)
@@ -612,6 +614,8 @@ def conversation_report(
     optionally ``success`` (did the whole conversation achieve its goal). Reports the mean turn score, the share of
     dialogues with every turn acceptable (score ≥ 0.5), the worst-turn mean, goal success, and the mean score by
     turn position (does quality drift over long conversations?)."""
+    level = as_float(level, "level", finite=False)
+    n_resamples = as_int(n_resamples, "n_resamples", minimum=1, maximum=MAX_DRAWS)
     if not dialogues:
         raise InputValidationError("No dialogues given.")
     turn_scores: list[np.ndarray] = []
@@ -629,7 +633,7 @@ def conversation_report(
         turn_scores.append(arr)
         if "success" in d:
             success.append(bool(d["success"]))
-    rng = np.random.default_rng(random_state)
+    rng = make_rng(random_state)
     nd = len(turn_scores)
 
     def stats_of(sel: np.ndarray) -> dict[str, float]:
@@ -714,11 +718,12 @@ def cost_quality_report(
     """Per model: mean quality (each record's ``correct`` (bool) or ``score``), cost per item and latency, with
     intervals. Cost comes from each record's ``cost``, or from ``input_tokens`` / ``output_tokens`` and
     ``prices[model] = (price per 1M input tokens, price per 1M output tokens)``."""
+    level = as_float(level, "level", finite=False)
     if not isinstance(runs, Mapping):
         raise InputValidationError(
             "runs must map each model name to its list of records (dicts with correct/score, cost, latency)."
         )
-    rng = np.random.default_rng(random_state)
+    rng = make_rng(random_state)
     rows = []
     for model, recs in runs.items():
         recs = list(recs)
@@ -805,10 +810,13 @@ def contamination_check(
     texts; streamed, so it can be large). Items are strings or records with ``prompt`` / ``question`` /
     ``text`` (and ``id``). 13-grams follow the GPT-3 / GPT-4 contamination analyses; items shorter than n words are
     checked as a whole. An item is flagged when the overlap is at least ``threshold``."""
+    threshold = as_float(threshold, "threshold", finite=False)
+    level = as_float(level, "level", finite=False)
+    n = as_int(n, "n", minimum=1, maximum=1_000)
     if n < 1 or not 0 < threshold <= 1:
         raise InputValidationError("n must be ≥ 1 and threshold in (0, 1].")
     texts, ids = [], []
-    for i, it in enumerate(items):
+    for i, it in enumerate(as_list(items, "items")):
         if isinstance(it, Mapping):
             t = it.get("prompt") or it.get("question") or it.get("text")
             if t is None:
@@ -826,6 +834,8 @@ def contamination_check(
     for k, g in grams:
         needed.setdefault(k, set()).update(g)
     seen: dict[int, set[int]] = {k: set() for k in needed}
+    if corpus is None or isinstance(corpus, (str, bytes)):
+        raise InputValidationError("corpus must be an iterable of training texts (not None or a single string).")
     for doc in corpus:
         for k, want in needed.items():
             seen[k].update(_ngrams(str(doc), k) & want)

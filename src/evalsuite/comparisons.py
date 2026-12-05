@@ -28,6 +28,7 @@ from typing import Any, Optional, Union, cast
 import numpy as np
 
 from .core.exceptions import InputValidationError
+from .core.options import MAX_DRAWS, as_float, as_int
 from .core.result import MetricResult
 from .core.validation import numeric
 from .stats.results import ConfidenceInterval, TestResult
@@ -159,6 +160,9 @@ def noninferiority_test(
     """Is model A (new) no worse than model B (reference) by more than ``margin``? One-sided test at ``alpha``
     (0.025 by default, as regulators expect) on paired bootstrap differences; ``params["conclusion"]`` is True when
     the lower (1 − 2α) confidence bound of A − B (oriented so higher is better) is above −margin."""
+    margin = as_float(margin, "margin", finite=False)
+    alpha = as_float(alpha, "alpha", finite=False)
+    n_resamples = as_int(n_resamples, "n_resamples", minimum=1, maximum=MAX_DRAWS)
     return _margin_test(
         "noninferiority",
         metric,
@@ -197,6 +201,9 @@ def equivalence_test(
     """Are models A and B equivalent within ±``margin``? Two one-sided tests (TOST) at ``alpha`` on paired
     bootstrap differences; ``params["conclusion"]`` is True when the (1 − 2α) interval of A − B lies inside
     ±margin."""
+    margin = as_float(margin, "margin", finite=False)
+    alpha = as_float(alpha, "alpha", finite=False)
+    n_resamples = as_int(n_resamples, "n_resamples", minimum=1, maximum=MAX_DRAWS)
     return _margin_test(
         "equivalence",
         metric,
@@ -308,6 +315,7 @@ def nemenyi_test(
 ) -> NemenyiResult:
     """Compare k models over N data sets (or folds): ``scores`` is N × k (a DataFrame's columns name the models),
     or a mapping model → N scores. Ranks are computed per data set (ties share the average rank; 1 = best)."""
+    alpha = as_float(alpha, "alpha", finite=False)
     from . import _stats as stats
     from .stats.hypothesis import friedman_test
 
@@ -393,6 +401,10 @@ def ipw_metric(
     if second is None:
         raise InputValidationError("Give y_pred, or y_prob for probability metrics.")
     s = np.asarray(second)
+    if s.ndim == 0 or s.shape[0] != obs.size:
+        raise InputValidationError(
+            f"{'y_prob' if y_prob is not None else 'y_pred'} must have one entry per observation ({obs.size})."
+        )
     yy, ss, ww = y[idx], s[idx], w[idx]
     if prob:
         weighted = fn(yy, y_prob=ss, sample_weight=ww, **metric_kwargs)
@@ -505,6 +517,7 @@ def clustered_comparison(
     intercept per cluster fitted by REML (``outcome="error"`` only). Both are EvalSuite's own implementations
     (``evalsuite._models``); the GEE follows statsmodels' algorithm and agrees with it.
     """
+    level = as_float(level, "level", finite=False)
     from ._models import gee_exchangeable, lmm_random_intercept
 
     if outcome not in ("correct", "error"):
@@ -519,6 +532,8 @@ def clustered_comparison(
         raise InputValidationError(f"level must be strictly between 0 and 1; got {level}.")
     y = np.asarray(y_true)
     g = np.asarray(clusters)
+    if y.ndim == 0 or g.ndim == 0:
+        raise InputValidationError("y_true and clusters must be arrays with one entry per item.")
     n = y.shape[0]
     if y.ndim != 1 or g.shape != (n,):
         raise InputValidationError("y_true and clusters must be 1-D and the same length.")
@@ -536,6 +551,8 @@ def clustered_comparison(
             val = (pr == y).astype(float)
         else:
             val = np.abs(numeric(pr, f"predictions[{name!r}]") - numeric(y, "y_true"))
+            if not np.all(np.isfinite(val)):
+                raise InputValidationError(f"y_true and predictions[{name!r}] must be finite numbers.")
         vals.append(val)
         mcol.append(np.full(n, order.index(str(name))))
     value = np.concatenate(vals)

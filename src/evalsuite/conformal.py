@@ -38,6 +38,7 @@ from typing import Any, Optional
 import numpy as np
 
 from .core.exceptions import InputValidationError
+from .core.options import as_float, as_int
 from .core.validation import numeric
 
 __all__ = [
@@ -56,6 +57,7 @@ __all__ = [
 def conformal_quantile(scores: Any, alpha: float) -> float:
     """The split-conformal threshold: the ⌈(n + 1)(1 − α)⌉-th smallest score (infinity when that exceeds n, i.e.
     the calibration set is too small for this α)."""
+    alpha = as_float(alpha, "alpha", finite=False)
     s = numeric(scores, "scores").ravel()
     if s.size == 0 or not np.all(np.isfinite(s)):
         raise InputValidationError("Calibration scores must be finite and non-empty.")
@@ -221,6 +223,8 @@ def _probs(p: Any, what: str) -> np.ndarray:
 
 def _label_index(y: Any, classes: Optional[Any], k: int, what: str) -> tuple[np.ndarray, tuple[Any, ...]]:
     arr = np.asarray(y)
+    if arr.ndim != 1:
+        raise InputValidationError(f"{what} must be 1-D: one class label per example.")
     if classes is not None:
         order = list(np.asarray(classes).tolist())
     elif arr.dtype.kind in "iu":
@@ -259,6 +263,9 @@ def conformal_classification(
     ``y_cal`` / ``p_cal`` are held-out calibration labels and probabilities (n × k); ``p_test`` the probabilities
     to build sets for. ``by`` / ``by_test`` (or ``by="class"``) give group-conditional thresholds. With ``y_test``
     the result also reports coverage overall, per group and per set size."""
+    alpha = as_float(alpha, "alpha", finite=False)
+    lam = as_float(lam, "lam", finite=False)
+    level = as_float(level, "level", finite=False)
     if method not in ("lac", "aps", "raps"):
         raise InputValidationError("method must be 'lac', 'aps' or 'raps'.")
     pc, pt = _probs(p_cal, "p_cal"), _probs(p_test, "p_test")
@@ -441,6 +448,8 @@ def conformal_regression(
     ``scale_cal`` / ``scale_test`` (positive per-example scales such as predicted SDs); interval pred ± q̂·scale.
     ``"cqr"``: ``pred_*`` are n × 2 arrays of lower and upper quantile predictions (e.g. the α/2 and 1 − α/2
     quantiles); interval [lo − q̂, hi + q̂]. ``by`` / ``by_test`` give a threshold per group."""
+    alpha = as_float(alpha, "alpha", finite=False)
+    level = as_float(level, "level", finite=False)
     if method not in ("absolute", "normalized", "cqr"):
         raise InputValidationError("method must be 'absolute', 'normalized' or 'cqr'.")
     yc = _vec(y_cal, "y_cal")
@@ -582,6 +591,8 @@ def conformal_risk_control(
     ``lambdas[j]``, in ``[0, bound]`` and non-increasing in λ (larger λ = more conservative). Returns the
     smallest λ with (n / (n + 1)) · mean loss + bound / (n + 1) ≤ α, which guarantees E[loss] ≤ α for a new
     exchangeable example. ``losses_test`` (same layout) reports the realised test risk at that λ."""
+    alpha = as_float(alpha, "alpha", finite=False)
+    bound = as_float(bound, "bound", finite=False)
     L = numeric(losses, "losses")
     lam = numeric(lambdas, "lambdas").ravel()
     if L.ndim != 2 or L.shape[1] != lam.size or L.shape[0] == 0:
@@ -624,6 +635,8 @@ def conformal_multilabel(
     example's true labels on average (false-negative rate controlled by :func:`conformal_risk_control`).
     ``y_cal`` / ``y_test``: n × L 0/1 indicators; ``p_cal`` / ``p_test``: n × L probabilities. With ``y_test``,
     ``coverage`` is the fraction of true test labels inside their sets."""
+    alpha = as_float(alpha, "alpha", finite=False)
+    level = as_float(level, "level", finite=False)
     Yc = numeric(y_cal, "y_cal")
     Pc, Pt = numeric(p_cal, "p_cal"), numeric(p_test, "p_test")
     if Yc.ndim != 2 or Pc.shape != Yc.shape or Pt.ndim != 2 or Pt.shape[1] != Yc.shape[1]:
@@ -680,6 +693,12 @@ def adaptive_conformal(
     ``window`` if given); α_t is updated by α_{t+1} = α_t + γ (α − miss_t), so coverage over time approaches
     1 − α even when the series drifts. ``y`` and ``pred`` are in time order; the result covers steps
     ``warmup`` onwards, with ``threshold`` the final α_t."""
+    alpha = as_float(alpha, "alpha", finite=False)
+    gamma = as_float(gamma, "gamma", finite=False)
+    level = as_float(level, "level", finite=False)
+    warmup = as_int(warmup, "warmup", minimum=1)
+    if window is not None:
+        window = as_int(window, "window", minimum=1)
     yv, pv = _vec(y, "y"), _vec(pred, "pred")
     if yv.size != pv.size:
         raise InputValidationError(f"y has {yv.size} values for {pv.size} predictions.")

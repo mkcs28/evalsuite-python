@@ -26,6 +26,7 @@ from typing import Any, Optional
 from .. import _stats as optimize
 from .. import _stats as stats
 from ..core.exceptions import InputValidationError
+from ..core.options import as_float
 
 __all__ = [
     "SampleSize",
@@ -102,6 +103,9 @@ def _ceil(x: float) -> int:
 def sample_size_proportion(p: float, half_width: float, *, level: float = 0.95) -> SampleSize:
     """Items so that a proportion near ``p`` is estimated within ``± half_width`` (normal approximation,
     n = z² p (1 − p) / w²). Use p = 0.5 when nothing is known (the most conservative choice)."""
+    p = as_float(p, "p", finite=False)
+    half_width = as_float(half_width, "half_width", finite=False)
+    level = as_float(level, "level", finite=False)
     p = _check_prob("p", p)
     w = _check_prob("half_width", half_width)
     if w >= 0.5:
@@ -127,6 +131,13 @@ def sample_size_sensitivity_specificity(
     """Total items for a diagnostic-accuracy study (Buderer 1996): enough cases for the sensitivity interval and
     enough non-cases for the specificity interval to be no wider than ``± half_width``, at the expected
     ``prevalence``. Give ``sensitivity``, ``specificity`` or both (the larger requirement is returned)."""
+    prevalence = as_float(prevalence, "prevalence", finite=False)
+    half_width = as_float(half_width, "half_width", finite=False)
+    if sensitivity is not None:
+        sensitivity = as_float(sensitivity, "sensitivity", finite=False)
+    if specificity is not None:
+        specificity = as_float(specificity, "specificity", finite=False)
+    level = as_float(level, "level", finite=False)
     prev = _check_prob("prevalence", prevalence)
     if sensitivity is None and specificity is None:
         raise InputValidationError("Give the expected sensitivity, specificity or both.")
@@ -198,6 +209,12 @@ def sample_size_two_proportions(
     Without ``discordance``, ψ assumes independent errors, p1(1 − p2) + p2(1 − p1), which is conservative when
     the models are correlated (they usually are; a pilot estimate of ψ gives a smaller n).
     ``paired=False``: two separate samples, n per group (Fleiss, Levin & Paik 2003)."""
+    p1 = as_float(p1, "p1", finite=False)
+    p2 = as_float(p2, "p2", finite=False)
+    alpha = as_float(alpha, "alpha", finite=False)
+    power = as_float(power, "power", finite=False)
+    if discordance is not None:
+        discordance = as_float(discordance, "discordance", finite=False)
     p1, p2 = _check_prob("p1", p1), _check_prob("p2", p2)
     n, extra = _n_two_props(p1, p2, alpha, power, paired, discordance, two_sided)
     return SampleSize(
@@ -219,6 +236,11 @@ def power_two_proportions(
     two_sided: bool = True,
 ) -> float:
     """Power to detect ``p1`` vs ``p2`` with ``n`` items (paired) or ``n`` per group (unpaired)."""
+    p1 = as_float(p1, "p1", finite=False)
+    p2 = as_float(p2, "p2", finite=False)
+    alpha = as_float(alpha, "alpha", finite=False)
+    if discordance is not None:
+        discordance = as_float(discordance, "discordance", finite=False)
     p1, p2 = _check_prob("p1", p1), _check_prob("p2", p2)
     if n < 1:
         raise InputValidationError("n must be a positive integer.")
@@ -260,6 +282,15 @@ def sample_size_auc(
     Give ``half_width`` for an interval no wider than ``± half_width``, or ``auc0`` to show that the AUC exceeds a
     reference value (one-sided, at ``alpha`` with ``power``; variance under both hypotheses, Obuchowski 1998).
     Variances follow Hanley & McNeil (1982)."""
+    auc = as_float(auc, "auc", finite=False)
+    prevalence = as_float(prevalence, "prevalence", finite=False)
+    if half_width is not None:
+        half_width = as_float(half_width, "half_width", finite=False)
+    if auc0 is not None:
+        auc0 = as_float(auc0, "auc0", finite=False)
+    level = as_float(level, "level", finite=False)
+    alpha = as_float(alpha, "alpha", finite=False)
+    power = as_float(power, "power", finite=False)
     auc = _check_prob("auc", auc)
     prev = _check_prob("prevalence", prevalence)
     if (half_width is None) == (auc0 is None):
@@ -310,6 +341,10 @@ def sample_size_auc(
 
 def power_auc(n: int, auc: float, auc0: float, *, prevalence: float, alpha: float = 0.05) -> float:
     """Power of a one-sided test that the AUC exceeds ``auc0`` with ``n`` items at ``prevalence``."""
+    auc = as_float(auc, "auc", finite=False)
+    auc0 = as_float(auc0, "auc0", finite=False)
+    prevalence = as_float(prevalence, "prevalence", finite=False)
+    alpha = as_float(alpha, "alpha", finite=False)
     auc, a0, prev = _check_prob("auc", auc), _check_prob("auc0", auc0), _check_prob("prevalence", prevalence)
     npos, nneg = max(n * prev, 1.0), max(n * (1 - prev), 1.0)
     za = _z_alpha(alpha, False)
@@ -334,6 +369,10 @@ def sample_size_mean_difference(
     ``paired=True``: ``sd`` is the standard deviation of the per-item differences; n = ((z_α + z_β) σ / δ)²,
     refined with the t distribution. ``paired=False``: ``sd`` is the per-group standard deviation; n per group =
     2 ((z_α + z_β) σ / δ)², refined likewise."""
+    delta = as_float(delta, "delta", finite=False)
+    sd = as_float(sd, "sd", finite=False)
+    alpha = as_float(alpha, "alpha", finite=False)
+    power = as_float(power, "power", finite=False)
     delta, sd = _number("delta", delta), _number("sd", sd)
     if not (math.isfinite(delta) and delta != 0 and math.isfinite(sd) and sd > 0):
         raise InputValidationError("delta must be a non-zero number and sd a positive number.")
@@ -361,6 +400,11 @@ def power_mean_difference(
     n: int, delta: float, sd: float, *, alpha: float = 0.05, paired: bool = True, two_sided: bool = True
 ) -> float:
     """Power of a paired (or two-sample, ``n`` per group) t-test to detect ``delta`` (noncentral t)."""
+    nf = as_float(n, "n")
+    delta = as_float(delta, "delta")
+    sd = as_float(sd, "sd")
+    alpha = as_float(alpha, "alpha", low=0, high=1, low_open=True, high_open=True)
+    n = nf  # type: ignore[assignment]  # a sample size may be fractional in planning
     if n < 2:
         raise InputValidationError("n must be at least 2.")
     if not (sd > 0 and delta != 0):

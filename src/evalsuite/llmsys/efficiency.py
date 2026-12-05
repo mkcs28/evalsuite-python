@@ -12,6 +12,7 @@ from typing import Any, Optional
 import numpy as np
 
 from ..core.exceptions import InputValidationError
+from ..core.options import as_float
 from ..core.registry import register
 from ..core.result import MetricResult
 from ._common import floats, rate, same_length, seq, summary
@@ -116,6 +117,7 @@ def time_per_output_token(first_token_times: Any, end_times: Any, output_tokens:
     higher_is_better=False,
 )
 def latency_percentiles(latencies: Any, *, unit: str = "s", percentile: float = 95) -> MetricResult:
+    percentile = as_float(percentile, "percentile", finite=False)
     x = floats(latencies, "latencies", lo=0)
     if not 0 <= percentile <= 100:
         raise InputValidationError("percentile must be in [0, 100].")
@@ -198,6 +200,10 @@ def inference_cost(
     cached_price: Optional[float] = None,
 ) -> MetricResult:
     """Prices are per million tokens. ``cached_tokens`` (part of the input billed at ``cached_price``)."""
+    input_price = as_float(input_price, "input_price", finite=False)
+    output_price = as_float(output_price, "output_price", finite=False)
+    if cached_price is not None:
+        cached_price = as_float(cached_price, "cached_price", finite=False)
     i = floats(input_tokens, "input_tokens", lo=0)
     o = floats(output_tokens, "output_tokens", lo=0)
     same_length(("input_tokens", i), ("output_tokens", o))
@@ -269,6 +275,10 @@ def energy_per_request(
     n_requests: int,
     total_joules: Optional[float] = None,
 ) -> MetricResult:
+    if interval_s is not None:
+        interval_s = as_float(interval_s, "interval_s", finite=False)
+    if total_joules is not None:
+        total_joules = as_float(total_joules, "total_joules", finite=False)
     if isinstance(n_requests, bool) or not isinstance(n_requests, (int, np.integer)) or n_requests < 1:
         raise InputValidationError("n_requests must be a positive integer.")
     if total_joules is not None:
@@ -301,6 +311,8 @@ def energy_per_request(
 )
 def requests_per_second(completion_times: Any, *, start_time: Optional[float] = None) -> MetricResult:
     """With ``start_time`` (when the load test began) the rate is n / (t_last − start_time)."""
+    if start_time is not None:
+        start_time = as_float(start_time, "start_time", finite=False)
     t = np.sort(floats(completion_times, "completion_times"))
     if start_time is not None:
         span, n = float(t[-1] - start_time), t.size
@@ -327,6 +339,7 @@ def requests_per_second(completion_times: Any, *, start_time: Optional[float] = 
     references=(_REF_SRE,),
 )
 def availability(success: Any, *, slo: float = 0.999) -> MetricResult:
+    slo = as_float(slo, "slo", finite=False)
     items = seq(success, "success")
     ok = np.array(
         [

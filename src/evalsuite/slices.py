@@ -27,6 +27,7 @@ from typing import Any, Optional
 import numpy as np
 
 from .core.exceptions import InputValidationError
+from .core.options import as_float, as_int
 from .core.validation import numeric
 
 __all__ = ["SliceReport", "find_failing_slices", "per_example_loss"]
@@ -225,6 +226,9 @@ def find_failing_slices(
     """Search one- and (``max_order=2``) two-feature slices for clearly worse performance; see the module
     documentation. ``losses`` (one number per example, higher is worse) replaces the built-in losses.
     Slices smaller than ``min_size`` are skipped."""
+    alpha = as_float(alpha, "alpha", finite=False)
+    level = as_float(level, "level", finite=False)
+    n_bins = as_int(n_bins, "n_bins", minimum=1, maximum=1_000_000)
     from . import _stats as stats
     from .stats.effect import adjust_pvalues
 

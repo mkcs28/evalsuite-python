@@ -16,6 +16,7 @@ from typing import Any, Optional
 import numpy as np
 
 from ..core.exceptions import InputValidationError
+from ..core.options import as_list
 from ..core.registry import register
 from ..core.result import MetricResult
 from ..core.validation import numeric
@@ -223,7 +224,7 @@ def groundedness(support_scores: Any, *, average: Optional[str] = "macro") -> Me
 # ---------------------------------------------------------------- citations (ALCE)
 def _citation_inputs(citations: Any) -> list[list[tuple[bool, list[bool]]]]:
     """Per answer, per statement: (statement supported by its citations, [each citation relevant])."""
-    answers = list(citations) if not isinstance(citations, (str, bytes)) else []
+    answers = as_list(citations, "citations") if not isinstance(citations, (str, bytes)) else []
     if not answers:
         raise InputValidationError("citations must be a non-empty list (one list of statements per answer).")
     out = []
@@ -307,8 +308,8 @@ def citation_precision(citations: Any, *, average: Optional[str] = "macro") -> M
 )
 def claim_verification_accuracy(gold_verdicts: Any, predicted_verdicts: Any) -> MetricResult:
     """Label accuracy for claim verification, with macro F1 over the three verdict classes in ``params``."""
-    gold = [_verdict(v, "gold_verdicts") for v in gold_verdicts]
-    pred = [_verdict(v, "predicted_verdicts") for v in predicted_verdicts]
+    gold = [_verdict(v, "gold_verdicts") for v in as_list(gold_verdicts, "gold_verdicts")]
+    pred = [_verdict(v, "predicted_verdicts") for v in as_list(predicted_verdicts, "predicted_verdicts")]
     if not gold or len(gold) != len(pred):
         raise InputValidationError("gold_verdicts and predicted_verdicts must be non-empty and the same length.")
     g, p = np.array(gold), np.array(pred)
@@ -426,7 +427,7 @@ def answer_relevance(
     """Answer relevance from embeddings: ``question_embeddings`` is ``(n, dim)``; ``generated_question_embeddings``
     holds, per answer, a ``(k, dim)`` array of embeddings of questions an LLM regenerated from the answer."""
     q = numeric(question_embeddings, "question_embeddings")
-    gens = list(generated_question_embeddings)
+    gens = as_list(generated_question_embeddings, "generated_question_embeddings")
     if q.ndim != 2 or len(gens) != q.shape[0] or q.shape[0] == 0:
         raise InputValidationError("question_embeddings must be (n, dim) with one generated set per question.")
     scores = np.empty(q.shape[0])

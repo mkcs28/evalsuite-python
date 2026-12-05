@@ -25,6 +25,7 @@ from typing import Any, Optional, Union
 import numpy as np
 
 from .core.exceptions import InputValidationError
+from .core.options import MAX_DRAWS, as_float, as_int, make_rng
 
 __all__ = ["FairnessReport", "fairness_report"]
 
@@ -230,6 +231,10 @@ def fairness_report(
     ``intersectional=False`` each attribute is analysed on its own and the reports' groups are listed per
     attribute). ``y_pred`` gives labels; with only ``y_prob`` labels are ``y_prob >= threshold``. ``reference``:
     the group the others are tested against (default: the largest)."""
+    threshold = as_float(threshold, "threshold", finite=False)
+    level = as_float(level, "level", finite=False)
+    alpha = as_float(alpha, "alpha", finite=False)
+    n_resamples = as_int(n_resamples, "n_resamples", minimum=1, maximum=MAX_DRAWS)
     from . import adjust_pvalues, fisher_exact_test, proportion_ci, roc_auc_ci
 
     if not 0 < level < 1 or not 0 < alpha < 1:
@@ -340,7 +345,7 @@ def fairness_report(
         }
 
     point = gaps_of(counts)
-    rng = np.random.default_rng(random_state)
+    rng = make_rng(random_state)
     members = [np.flatnonzero(codes == g) for g in range(names.size)]
     boot: dict[str, list[float]] = {k: [] for k in point}
     cell = 2 * y + p  # one (truth, prediction) cell per observation; a resample is summarised by four counts

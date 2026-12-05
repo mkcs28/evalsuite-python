@@ -22,6 +22,7 @@ from typing import Any
 import numpy as np
 
 from .core.exceptions import InputValidationError, StatisticalTestError
+from .core.options import as_int
 from .core.validation import numeric
 
 __all__ = ["Calibrator", "recalibrate"]
@@ -219,6 +220,7 @@ def recalibrate(
 
     For ``method="temperature"`` ``y_prob`` may be an n × k probability matrix: integer labels index the columns,
     other labels map to the sorted labels unless ``classes=`` gives the label of each column."""
+    n_bins = as_int(n_bins, "n_bins", minimum=1, maximum=1_000_000)
     from ._stats import minimize_scalar_bounded
 
     if method not in _METHODS:

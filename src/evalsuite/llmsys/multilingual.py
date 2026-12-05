@@ -15,6 +15,7 @@ from typing import Any, Callable, Optional
 import numpy as np
 
 from ..core.exceptions import InputValidationError
+from ..core.options import as_int
 from ..core.registry import register
 from ..core.result import MetricResult
 from ..core.validation import numeric
@@ -135,6 +136,7 @@ def bitext_mining_accuracy(
 ) -> MetricResult:
     """``scoring="margin"`` uses the ratio margin of Artetxe & Schwenk with ``k`` neighbours, which removes hub
     effects."""
+    k = as_int(k, "k", minimum=1, maximum=1_000_000_000)
     s = _unit(source_embeddings, "source_embeddings")
     t = _unit(target_embeddings, "target_embeddings")
     if s.shape != t.shape:

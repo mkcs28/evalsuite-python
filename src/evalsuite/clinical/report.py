@@ -14,6 +14,7 @@ from numpy.typing import NDArray
 from .. import _special as special
 from ..core.exceptions import InputValidationError
 from ..core.export import PathLike, csv_text, html_document, html_table, save_as
+from ..core.options import MAX_DRAWS, as_float, as_int, make_rng
 from ..core.result import _fmt, _json_safe, _latex_escape, _latex_table
 from ..core.types import ArrayLike
 from ..stats.intervals import _check_level, proportion_ci
@@ -191,6 +192,7 @@ def diagnostic_report(
     0.5 added to every cell when one is zero; Youden's J uses the Wald interval from the independent
     sensitivity and specificity variances, clipped to [−1, 1].
     """
+    level = as_float(level, "level", finite=False)
     level = _check_level(level)
     tp, fp, fn, tn = binary_counts(y_true, y_pred, pos_label=pos_label)
     _need_both_classes(tp, fp, fn, tn, "A diagnostic report")
@@ -390,6 +392,8 @@ def decision_curve(
     and, with two or more models, the paired difference in net benefit of every other model against the first
     with its interval (``differences``; an interval excluding 0 means a clear difference at that threshold).
     """
+    level = as_float(level, "level", finite=False)
+    n_resamples = as_int(n_resamples, "n_resamples", minimum=0, maximum=MAX_DRAWS)
     t = _check_thresholds(np.arange(1, 100) / 100 if thresholds is None else thresholds)
     if not np.all(np.diff(t) > 0):
         raise InputValidationError("thresholds must be strictly increasing.")
@@ -443,7 +447,7 @@ def _net_benefit_bootstrap(
     resample counts as weights (one sort per model, cumulative sums per resample)."""
     first = next(iter(data.values()))
     n = first[0].shape[0]
-    rng = np.random.default_rng(random_state)
+    rng = make_rng(random_state)
     odds = t / (1 - t)
     prepared = {}
     for k, (y, p, w) in data.items():
