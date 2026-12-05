@@ -213,10 +213,36 @@ binom = _Binom()
 # ----------------------------------------------------------------------------------------------- ranks
 
 
+def _rank1_native(a: NDArray[Any], method: str) -> Optional[NDArray[np.float64]]:
+    """The compiled core's radix-sort ranks (the same values as below), or None when it does not apply."""
+    from ._native import array_view, core
+
+    if core is None or a.shape[0] < 256 or a.shape[0] >= 2**32 or method not in _RANK_METHODS:
+        return None
+    kind = a.dtype.kind
+    if kind == "f" and a.dtype.itemsize <= 8:
+        x = a.astype(np.float64, copy=False)
+        if np.isnan(x).any():  # NaN ordering is left to NumPy's sort
+            return None
+        code = "f"
+    elif kind in "bi" or (kind == "u" and a.dtype.itemsize < 8):
+        x, code = a.astype(np.int64, copy=False), "i"
+    else:
+        return None
+    _keep, view = array_view(x, np.float64 if code == "f" else np.int64)  # _keep holds the memory
+    return np.frombuffer(core.rankdata(view, code, method), dtype=np.float64)
+
+
+_RANK_METHODS = ("average", "min", "max", "dense", "ordinal")
+
+
 def _rank1(a: NDArray[Any], method: str) -> NDArray[np.float64]:
     n = a.shape[0]
     if n == 0:
         return np.zeros(0)
+    fast = _rank1_native(a, method)
+    if fast is not None:
+        return fast
     order = np.argsort(a, kind="mergesort")
     s = a[order]
     new = np.empty(n, dtype=bool)

@@ -292,6 +292,31 @@ def net_benefit_curve(
 
     Sorting once and using cumulative sums makes this O((n + k) log n) for k thresholds and O(n) memory."""
     n = w.sum()
+    if p.shape[0] > 4 * thresholds.shape[0] and np.all(w == 1.0):
+        # Unweighted: TP and FP are whole numbers, so counting who is at or above each threshold (no sort)
+        # gives exactly the sums the sorted path below accumulates.
+        ts = np.sort(thresholds)
+        k = thresholds.shape[0]
+        from .._native import array_view, core
+
+        if core is not None:
+            pc, yc, tc = (array_view(a, np.float64) for a in (p, y, ts))
+            all_c, pos_c = core.threshold_buckets(pc[1], yc[1], tc[1])
+            all_in, pos_in = np.asarray(all_c, dtype=np.float64), np.asarray(pos_c, dtype=np.float64)
+        else:
+            bucket = np.searchsorted(ts, p, side="right")  # how many sorted thresholds are ≤ each risk
+            pos_in = np.bincount(bucket, weights=y, minlength=k + 1)
+            all_in = np.bincount(bucket, minlength=k + 1).astype(np.float64)
+        # risk ≥ ts[j] exactly when bucket > j: suffix sums from the top bucket down
+        pos_ge = np.cumsum(pos_in[::-1])[::-1][1:]
+        all_ge = np.cumsum(all_in[::-1])[::-1][1:]
+        back = np.argsort(np.argsort(thresholds, kind="stable"), kind="stable")
+        tp_s, fp_s = pos_ge[back], (all_ge - pos_ge)[back]
+        odds = thresholds / (1 - thresholds)
+        model = tp_s / n - fp_s / n * odds
+        prevalence = float(np.sum(y) / n)
+        treat_all = prevalence - (1 - prevalence) * odds
+        return model, treat_all
     order = np.argsort(p, kind="mergesort")
     p_sorted = p[order]
     wy = (w * y)[order]
