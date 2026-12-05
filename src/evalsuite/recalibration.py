@@ -78,7 +78,13 @@ def _newton_logistic(x: np.ndarray, t: np.ndarray, w: np.ndarray, max_iter: int 
 
 def _pava(x: np.ndarray, y: np.ndarray, w: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
     """Increasing isotonic fit: returns (thresholds x, fitted values), ties in x pooled first."""
-    order = np.argsort(x, kind="mergesort")
+    from ._native import array_view, core
+
+    if core is not None and x.size > 64 and x.size < 2**32 and not np.isnan(x).any():
+        _xa, xv = array_view(x, np.float64)
+        order = np.frombuffer(core.argsort_f64(xv), dtype=np.int64)  # the same stable order, in O(n)
+    else:
+        order = np.argsort(x, kind="mergesort")
     xs, ys, ws = x[order], y[order], w[order]
     # xs is sorted: the first index of each distinct value, without np.unique sorting it again
     first = np.empty(xs.size, dtype=bool)
@@ -89,8 +95,6 @@ def _pava(x: np.ndarray, y: np.ndarray, w: np.ndarray) -> tuple[np.ndarray, np.n
     wsum = np.add.reduceat(ws, start)
     ymean = np.add.reduceat(ws * ys, start) / wsum
     # pool adjacent violators on the unique-x means
-    from ._native import array_view, core
-
     if core is not None and hasattr(core, "pava"):
         _ya, yv = array_view(ymean, np.float64)  # keep the arrays referenced during the call
         _wa, wv = array_view(wsum, np.float64)
@@ -150,6 +154,13 @@ class Calibrator:
             xs, fy = self._state["x"], self._state["y"]
             if xs.size == 1:
                 return np.full(p.shape, float(fy[0]))
+            from ._native import array_view, core
+
+            if core is not None and p.size > 64:  # numpy.interp's search and arithmetic, the same bits
+                _pa, pv = array_view(p, np.float64)
+                _xa, xv = array_view(xs, np.float64)
+                _fa, fv = array_view(fy, np.float64)
+                return np.frombuffer(core.interp(pv, xv, fv), dtype=np.float64).reshape(p.shape)
             return np.asarray(np.interp(p, xs, fy))  # constant beyond the fitted range
         # histogram
         edges, rates = self._state["edges"], self._state["rates"]
