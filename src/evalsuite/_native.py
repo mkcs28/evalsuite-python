@@ -42,7 +42,7 @@ def array_view(arr: Any, dtype: Any) -> tuple[Any, tuple[int, int]]:
     a = np.ascontiguousarray(arr, dtype=dtype)
     if not a.flags.c_contiguous or a.dtype != np.dtype(dtype):  # pragma: no cover - guaranteed by NumPy
         raise ValueError("array must be C-contiguous with the requested dtype")
-    return a, (int(a.ctypes.data), int(a.size))
+    return a, (a.__array_interface__["data"][0], a.size)
 
 
 class Vocab:
