@@ -14,6 +14,7 @@ pub mod kdtree;
 pub mod meteor;
 pub mod permutation;
 pub mod qa;
+pub mod rank;
 pub mod ranks;
 pub mod resample;
 pub mod special;

@@ -9,6 +9,7 @@ maintainability index (``ast``, the same counting rules as radon). Pass@k is the
 from __future__ import annotations
 
 import ast
+import functools
 import io
 import math
 import tokenize
@@ -376,23 +377,20 @@ class _Complexity(ast.NodeVisitor):
         v.visit(node)
         return v
 
+    def visit(self, node: ast.AST) -> None:
+        # NodeVisitor's dispatch, by node type instead of a method-name lookup per node
+        special = _COMPLEXITY_VISIT.get(type(node))
+        if special is not None:
+            special(self, node)
+        else:
+            self.generic_visit(node)
+
     def generic_visit(self, node: ast.AST) -> None:
-        name = type(node).__name__
-        if name in ("Try", "TryStar"):
-            self.complexity += len(node.handlers) + bool(node.orelse)  # type: ignore[attr-defined]
-        elif name == "BoolOp":
-            self.complexity += len(node.values) - 1  # type: ignore[attr-defined]
-        elif name in ("If", "IfExp"):
-            self.complexity += 1
-        elif name == "Match":
-            cases = node.cases  # type: ignore[attr-defined]
-            underscore = any(getattr(c.pattern, "pattern", False) is None for c in cases)
-            self.complexity += max(0, len(cases) - underscore)
-        elif name in ("For", "While", "AsyncFor"):
-            self.complexity += bool(node.orelse) + 1  # type: ignore[attr-defined]
-        elif name == "comprehension":
-            self.complexity += len(node.ifs) + 1  # type: ignore[attr-defined]
-        super().generic_visit(node)
+        step = _COMPLEXITY_STEP.get(type(node))
+        if step is not None:
+            self.complexity += step(node)
+        for child in ast.iter_child_nodes(node):
+            self.visit(child)
 
     def visit_Assert(self, node: ast.Assert) -> None:
         self.complexity += 1
@@ -429,6 +427,36 @@ class _Complexity(ast.NodeVisitor):
         return [*self.functions, *getattr(self, "functions_methods", [])]
 
 
+def _match_cases(node: Any) -> int:
+    cases = node.cases
+    underscore = any(getattr(c.pattern, "pattern", False) is None for c in cases)
+    return max(0, len(cases) - underscore)
+
+
+# Decision points per node type (radon's ComplexityVisitor.generic_visit)
+_COMPLEXITY_STEP: dict[type, Callable[[Any], int]] = {
+    ast.Try: lambda n: len(n.handlers) + bool(n.orelse),
+    ast.BoolOp: lambda n: len(n.values) - 1,
+    ast.If: lambda n: 1,
+    ast.IfExp: lambda n: 1,
+    ast.For: lambda n: bool(n.orelse) + 1,
+    ast.While: lambda n: bool(n.orelse) + 1,
+    ast.AsyncFor: lambda n: bool(n.orelse) + 1,
+    ast.comprehension: lambda n: len(n.ifs) + 1,
+}
+if hasattr(ast, "TryStar"):  # Python 3.11+
+    _COMPLEXITY_STEP[ast.TryStar] = _COMPLEXITY_STEP[ast.Try]
+if hasattr(ast, "Match"):  # Python 3.10+
+    _COMPLEXITY_STEP[ast.Match] = _match_cases
+
+_COMPLEXITY_VISIT: dict[type, Callable[[Any, Any], None]] = {
+    ast.Assert: _Complexity.visit_Assert,
+    ast.FunctionDef: _Complexity.visit_FunctionDef,
+    ast.AsyncFunctionDef: _Complexity.visit_AsyncFunctionDef,
+    ast.ClassDef: _Complexity.visit_ClassDef,
+}
+
+
 def _halstead_volume(tree: ast.AST) -> float:
     """Halstead volume N·log2(η) with radon's operator / operand rules (functions analysed in their own
     context)."""
@@ -445,37 +473,40 @@ def _halstead_volume(tree: ast.AST) -> float:
             return (ctx, node.value)
         return (ctx, id(node))  # radon keys any other operand node by identity
 
-    def walk(node: ast.AST, ctx: Any) -> None:
-        for child in ast.iter_child_nodes(node):
-            visit(child, ctx)
+    func_types = (ast.FunctionDef, ast.AsyncFunctionDef)
+    no_record = (ast.Name, ast.Load, ast.Store, ast.Constant, ast.Expr, ast.Call, ast.Attribute, ast.arguments,
+                 ast.arg, ast.Return, ast.Assign, ast.keyword)  # fmt: skip
 
     def visit(node: ast.AST, ctx: Any) -> None:
-        if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
-            for child in node.body:
-                visit(child, node.name)
+        t = type(node)
+        if t in func_types:
+            for child in node.body:  # type: ignore[attr-defined]
+                visit(child, node.name)  # type: ignore[attr-defined]
             return
-        rec: Optional[tuple[int, int, list[str], list[ast.AST]]] = None
-        if isinstance(node, ast.BinOp):
-            rec = (1, 2, [type(node.op).__name__], [node.left, node.right])
-        elif isinstance(node, ast.UnaryOp):
-            rec = (1, 1, [type(node.op).__name__], [node.operand])
-        elif isinstance(node, ast.BoolOp):
-            rec = (1, len(node.values), [type(node.op).__name__], list(node.values))
-        elif isinstance(node, ast.AugAssign):
-            rec = (1, 2, [type(node.op).__name__], [node.target, node.value])
-        elif isinstance(node, ast.Compare):
-            rec = (
-                len(node.ops),
-                len(node.comparators) + 1,
-                [type(o).__name__ for o in node.ops],
-                [*node.comparators, node.left],
-            )
-        if rec is not None:
-            counts[0] += rec[0]
-            counts[1] += rec[1]
-            ops_seen.update(rec[2])
-            opnds_seen.update(operand_key(o, ctx) for o in rec[3])
-        walk(node, ctx)
+        if t not in no_record:  # the common node types never carry an operator: skip the checks below
+            rec: Optional[tuple[int, int, list[str], list[ast.AST]]] = None
+            if t is ast.BinOp:
+                rec = (1, 2, [type(node.op).__name__], [node.left, node.right])  # type: ignore[attr-defined]
+            elif t is ast.UnaryOp:
+                rec = (1, 1, [type(node.op).__name__], [node.operand])  # type: ignore[attr-defined]
+            elif t is ast.BoolOp:
+                rec = (1, len(node.values), [type(node.op).__name__], list(node.values))  # type: ignore[attr-defined]
+            elif t is ast.AugAssign:
+                rec = (1, 2, [type(node.op).__name__], [node.target, node.value])  # type: ignore[attr-defined]
+            elif t is ast.Compare:
+                rec = (
+                    len(node.ops),  # type: ignore[attr-defined]
+                    len(node.comparators) + 1,  # type: ignore[attr-defined]
+                    [type(o).__name__ for o in node.ops],  # type: ignore[attr-defined]
+                    [*node.comparators, node.left],  # type: ignore[attr-defined]
+                )
+            if rec is not None:
+                counts[0] += rec[0]
+                counts[1] += rec[1]
+                ops_seen.update(rec[2])
+                opnds_seen.update(operand_key(o, ctx) for o in rec[3])
+        for child in ast.iter_child_nodes(node):
+            visit(child, ctx)
 
     for child in ast.iter_child_nodes(tree):
         visit(child, None)
@@ -483,9 +514,24 @@ def _halstead_volume(tree: ast.AST) -> float:
     return n * math.log2(eta) if eta > 0 else 0.0
 
 
+@functools.lru_cache(maxsize=65536)
+def _one_line_tokens(line: str) -> Optional[tuple[Any, ...]]:
+    """The tokens of one stripped line on its own, or None when it does not tokenise alone (it continues on the
+    next line). A pure function of the text, so lines that recur across programs are tokenised once."""
+    try:
+        tokens = tuple(tokenize.generate_tokens(io.StringIO(line).readline))
+    except tokenize.TokenError:
+        return None
+    return None if any(t[0] == tokenize.ERRORTOKEN for t in tokens) else tokens
+
+
 def _line_tokens(line: str, lines: Any) -> tuple[list[Any], list[str]]:
     """Shortest tokenisable run of stripped lines starting at ``line`` (multi-line strings and statements)."""
-    buffer, used = line, [line]
+    alone = _one_line_tokens(line)
+    if alone is not None:
+        return list(alone), [line]
+    nxt = next(lines)  # it continues: grow the run line by line
+    buffer, used = line + "\n" + nxt, [line, nxt]
     while True:
         try:
             tokens = list(tokenize.generate_tokens(io.StringIO(buffer).readline))
@@ -542,6 +588,32 @@ def _raw(src: str) -> tuple[int, int, int]:
     return lloc, sloc, comments + multi
 
 
+@functools.lru_cache(maxsize=4096)
+def _analyse(src: str) -> tuple[tuple[tuple[str, int], ...], int, float]:
+    """(function complexities, total complexity, maintainability index) of one program. A pure function of the
+    source, so repeated programs (the same reference solution, identical samples) are analysed once."""
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore", SyntaxWarning)
+        tree = ast.parse(src)
+    visitor = _Complexity.run(tree)
+    v = _halstead_volume(tree)
+    g = visitor.total
+    lloc, sloc, comments = _raw(src)
+    c_pct = comments / sloc * 100 if sloc else 0.0
+    if v <= 0 or lloc <= 0:
+        m = 100.0
+    else:
+        nn = (
+            171
+            - 5.2 * math.log(v)
+            - 0.23 * g
+            - 16.2 * math.log(lloc)
+            + 50 * math.sin(math.sqrt(2.46 * math.radians(c_pct)))
+        )
+        m = min(max(0.0, nn * 100 / 171.0), 100.0)
+    return tuple(visitor.blocks), g, m
+
+
 @register(
     category=_C,
     task="code-quality",
@@ -564,33 +636,14 @@ def code_complexity(code: Any) -> MetricResult:
     per = []
     for i, src in enumerate(progs):
         try:
-            with warnings.catch_warnings():
-                warnings.simplefilter("ignore", SyntaxWarning)
-                tree = ast.parse(src)
-            visitor = _Complexity.run(tree)
-            v = _halstead_volume(tree)
+            blocks, g, m = _analyse(src)
         except SyntaxError as exc:
             raise InputValidationError(f"code[{i}] is not valid Python: {exc.msg} (line {exc.lineno}).") from exc
         except _PARSE_ERRORS as exc:
             raise InputValidationError(
                 f"code[{i}] is too deeply nested to analyse ({type(exc).__name__})."
             ) from exc
-        blocks = visitor.blocks
         funcs += [c for _, c in blocks]
-        g = visitor.total
-        lloc, sloc, comments = _raw(src)
-        c_pct = comments / sloc * 100 if sloc else 0.0
-        if v <= 0 or lloc <= 0:
-            m = 100.0
-        else:
-            nn = (
-                171
-                - 5.2 * math.log(v)
-                - 0.23 * g
-                - 16.2 * math.log(lloc)
-                + 50 * math.sin(math.sqrt(2.46 * math.radians(c_pct)))
-            )
-            m = min(max(0.0, nn * 100 / 171.0), 100.0)
         mi.append(m)
         per.append({"functions": dict(blocks), "total_complexity": g, "maintainability_index": m})
     value = float(np.mean(funcs)) if funcs else 1.0

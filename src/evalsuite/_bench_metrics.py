@@ -1878,11 +1878,13 @@ def _llmsys(c: _Cases, n: int, rng: np.random.Generator) -> None:
         "NumPy formula",
         lambda: float(np.mean(tg / tr)),
     )
+    from .benchmarks import _cold_code_complexity
+
     srcs = list(_CODE_SAMPLES) * max(1, m // 50)
     radon_metrics = _opt("radon.metrics")
     c.add(
         "code.code_complexity",
-        lambda: [es.code_complexity(srcs).params["maintainability_index"]],
+        lambda: [_cold_code_complexity(srcs).params["maintainability_index"]],
         "radon",
         (lambda: [float(np.mean([radon_metrics.mi_visit(s, True) for s in srcs]))]) if radon_metrics else None,
     )

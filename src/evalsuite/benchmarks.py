@@ -533,6 +533,17 @@ def _clinical_cases(n: int, rng: np.random.Generator) -> list[Case]:
     return [(name, ref, es_fn, own if own is not None else refs.get(name)) for name, ref, es_fn, own in cases]
 
 
+def _cold_code_complexity(progs: list[str]) -> Any:
+    """code_complexity with its per-program and per-line caches emptied first, so repeated timings measure the
+    analysis itself and not a cache hit (the reference, radon, has no cache)."""
+    import evalsuite as es
+    from evalsuite.llmsys.code import _analyse, _one_line_tokens
+
+    _analyse.cache_clear()
+    _one_line_tokens.cache_clear()
+    return es.code_complexity(progs)
+
+
 def _llmsys_cases(n: int, rng: np.random.Generator) -> list[Case]:
     """v0.5.0: LLM systems workloads (code quality, selective prediction, agent tool calls, shift, latency)."""
     import json as _json
@@ -576,7 +587,7 @@ def _llmsys_cases(n: int, rng: np.random.Generator) -> list[Case]:
         (
             f"systems: maintainability index ({len(progs)} programs)",
             "radon",
-            lambda: [float(es.code_complexity(progs).params["maintainability_index"])],
+            lambda: [float(_cold_code_complexity(progs).params["maintainability_index"])],
             None,
         ),
         (
