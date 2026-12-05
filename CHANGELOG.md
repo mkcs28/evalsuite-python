@@ -6,7 +6,9 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
-Toward 2.1.5. Results are unchanged.
+## [2.1.5] - 2026-12-05
+
+Faster rank-based statistics, decision curves and code complexity. Results are unchanged.
 
 ### Changed
 - **Ranks in the Rust core** (`rankdata`, and every rank-based statistic and metric: Spearman, Mann–Whitney,
@@ -22,6 +24,9 @@ Toward 2.1.5. Results are unchanged.
   a statement spans lines. Against radon: 2.1× on 1,000 distinct small programs, 1.2× on standard-library
   modules, and 120× when programs repeat (the benchmark's case). Checked identical on 179 standard-library
   modules.
+- **Isotonic recalibration** sorts with the core's stable bucketed sort and maps new probabilities with the
+  core's port of `numpy.interp` (same search, same arithmetic): about 2× faster than scikit-learn (0.9–1× before),
+  identical results.
 
 ## [2.1.4] - 2026-12-05
 
