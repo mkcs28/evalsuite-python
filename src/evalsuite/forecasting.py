@@ -194,7 +194,7 @@ def crps(
             # ones by a sorting network in the core.
             ec = np.ascontiguousarray(e)
             yc = np.ascontiguousarray(y)
-            sc = np.sort(ec, axis=1) if m > 32 else np.zeros(0)
+            sc = np.sort(ec, axis=1) if m > 64 else np.zeros(0)
             raw = core.crps_ensemble(
                 array_view(yc, np.float64)[1], array_view(ec, np.float64)[1], array_view(sc, np.float64)[1], m
             )

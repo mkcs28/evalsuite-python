@@ -215,6 +215,11 @@ if TYPE_CHECKING:  # static analysers and IDEs see the full eager API
         cost_quality_report,
         run_model,
     )
+    from .llm_runner import (
+        run_benchmark,
+        run_judge,
+        run_rubric,
+    )
     from .llmsys import *
     from .monitor import (
         Alert,
@@ -612,6 +617,11 @@ _EXPORTS: dict[str, tuple[str, ...]] = {
         "BENCHMARKS",
         "format_multiple_choice",
         "load_benchmark",
+    ),
+    ".llm_runner": (
+        "run_benchmark",
+        "run_judge",
+        "run_rubric",
     ),
     ".llmsys": (
         "PII_PATTERNS",
@@ -1259,7 +1269,10 @@ __all__ = [
     "rse",
     "rubric_report",
     "rubric_score",
+    "run_benchmark",
+    "run_judge",
     "run_model",
+    "run_rubric",
     "runtime_efficiency",
     "sample_size_auc",
     "sample_size_mean_difference",

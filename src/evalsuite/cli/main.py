@@ -436,6 +436,43 @@ def cmd_leaderboard(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_run(args: argparse.Namespace) -> int:
+    import json
+
+    import evalsuite as es
+
+    params: dict[str, Any] = {}
+    if args.temperature is not None:
+        params["temperature"] = args.temperature
+    if args.max_tokens is not None:
+        params["max_tokens"] = args.max_tokens
+    models = (
+        {k: v[0] for k, v in pairs(args.model, "--model").items()}
+        if any("=" in m for m in args.model)
+        else args.model
+    )
+    board = es.run_benchmark(
+        args.benchmark,
+        models,
+        limit=args.limit,
+        split=args.split,
+        system=args.system,
+        cache=not args.no_cache,
+        concurrency=args.concurrency,
+        base_url=args.base_url,
+        random_state=args.seed,
+        **params,
+    )
+    if args.save_runs:
+        os.makedirs(args.save_runs, exist_ok=True)
+        for name, recs in board.runs.items():
+            safe = "".join(c if c.isalnum() or c in "-_." else "_" for c in name)
+            with open(os.path.join(args.save_runs, f"{safe}.jsonl"), "w", encoding="utf-8") as fh:
+                fh.writelines(json.dumps(r, default=str) + "\n" for r in recs)
+    emit(board, args)
+    return 0
+
+
 def _missing(v: Any) -> bool:
     return v is None or (isinstance(v, float) and v != v) or (isinstance(v, str) and not v.strip())
 
@@ -844,6 +881,33 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--output", "-o", required=True, help="image file (.png, .pdf, .svg)")
     p.set_defaults(func=cmd_plot)
 
+    from ..llm_benchmarks import BENCHMARKS
+
+    p = sub.add_parser(
+        "run",
+        help="run models on a benchmark and rank them: download, prompt, score, report in one command",
+    )
+    p.add_argument("benchmark", choices=sorted(k for k, v in BENCHMARKS.items() if v.scorer != "pass"))
+    p.add_argument(
+        "--model",
+        "-m",
+        action="append",
+        required=True,
+        help="provider:name (e.g. openai:gpt-4o-mini), or NAME=provider:name; repeat for several models",
+    )
+    p.add_argument("--limit", type=int, help="first N items only")
+    p.add_argument("--split", help="dataset split (default: the benchmark's usual one)")
+    p.add_argument("--system", help="system prompt")
+    p.add_argument("--temperature", type=float)
+    p.add_argument("--max-tokens", type=int)
+    p.add_argument("--concurrency", type=int, default=4, help="parallel requests per model (default 4)")
+    p.add_argument("--base-url", help="server URL for compatible / local providers")
+    p.add_argument("--no-cache", action="store_true", help="do not reuse cached model answers")
+    p.add_argument("--save-runs", metavar="DIR", help="also write each model's answers to DIR/<model>.jsonl")
+    p.add_argument("--seed", type=int, default=0, help="random seed for bootstrap intervals (default 0)")
+    add_output(p, digits=3)
+    p.set_defaults(func=cmd_run)
+
     p = sub.add_parser(
         "leaderboard",
         help="rank LLMs from their JSONL outputs with confidence intervals, paired tests and data checks",
@@ -853,13 +917,13 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--references", help="JSONL with id and reference (when the runs do not carry them)")
     p.add_argument(
         "--benchmark",
-        choices=["gsm8k", "mmlu", "arc", "arc-easy", "truthfulqa", "humaneval"],
+        choices=sorted(BENCHMARKS),
         help="use that benchmark's scorer (and, with --references from es.load_benchmark, its categories)",
     )
     p.add_argument(
         "--scorer",
         default=None,
-        choices=["exact_match", "contains", "gsm8k", "boxed", "choice", "last_line", "numeric"],
+        choices=["exact_match", "contains", "gsm8k", "boxed", "math", "choice", "yes_no", "last_line", "numeric"],
         help="how predictions are scored against references (records with 'correct' or 'score' are used as given)",
     )
     p.add_argument("--level", type=float, default=0.95, help="confidence level (default 0.95)")

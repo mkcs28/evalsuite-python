@@ -216,7 +216,7 @@ def recalibrate(
             order = list(np.asarray(classes).tolist())
             if len(order) != k:
                 raise InputValidationError(f"classes has {len(order)} entries for {k} probability columns.")
-        elif np.issubdtype(y.dtype, np.integer):
+        elif y.dtype.kind in "iu":
             order = list(range(k))
         else:
             order = sorted(set(y.tolist()))

@@ -425,47 +425,60 @@ pub fn clopper_pearson(k: u64, n: u64, alpha: f64) -> (f64, f64) {
 
 const LANES: usize = 8;
 
-/// Bitonic sorting network run on `LANES` rows at once (`a[i][r]` is element i of row r): every step is a
-/// lane-wise min / max, which the compiler turns into vector instructions. Finite values only; equal values are
-/// interchangeable (±0 give the same products and sums).
-#[inline(always)]
-fn bitonic_rows<const N: usize>(a: &mut [[f64; LANES]; N]) {
-    let mut k = 2;
-    while k <= N {
-        let mut j = k / 2;
-        while j > 0 {
-            let mut base = 0;
-            while base < N {
-                let up = base & k == 0;
-                for t in 0..j {
-                    let (i, l) = (base + t, base + t + j);
-                    let (head, tail) = a.split_at_mut(l);
-                    let (p, q) = (&mut head[i], &mut tail[0]);
-                    for r in 0..LANES {
-                        let (x, y) = (p[r], q[r]);
-                        let c = x < y;
-                        let (lo, hi) = (if c { x } else { y }, if c { y } else { x });
-                        p[r] = if up { lo } else { hi };
-                        q[r] = if up { hi } else { lo };
+/// Comparators (i, j), i < j, of Batcher's odd–even merge sort on the next power of two ≥ m, keeping only those
+/// with j < m: every comparator puts the smaller value at the lower index, so padding with +∞ above m never
+/// moves and comparators touching it can be dropped.
+fn batcher_pairs(m: usize) -> Vec<(usize, usize)> {
+    let n = m.next_power_of_two();
+    let mut out = Vec::new();
+    let mut p = 1;
+    while p < n {
+        let mut k = p;
+        while k >= 1 {
+            let mut j = k % p;
+            while j + k < n {
+                for i in 0..k.min(n - j - k) {
+                    let (x, y) = (i + j, i + j + k);
+                    if x / (2 * p) == y / (2 * p) && y < m {
+                        out.push((x, y));
                     }
                 }
-                base += 2 * j;
+                j += 2 * k;
             }
-            j /= 2;
+            k /= 2;
         }
-        k *= 2;
+        p *= 2;
     }
+    out
 }
 
-/// Sort `rows` (each of length m ≤ N, at most LANES of them) into `out` (row-major, m per row).
-fn sort_rows_net<const N: usize>(rows: &[&[f64]], m: usize, out: &mut [f64]) {
-    let mut a = [[f64::INFINITY; LANES]; N];
+/// Sort up to `LANES` rows at once with the comparator network `pairs` (`a[i][r]` is element i of row r); each
+/// comparator is a lane-wise min / max, which the compiler turns into vector instructions. Finite values only;
+/// equal values are interchangeable (±0 give the same products and sums).
+fn sort_rows_net(
+    rows: &[&[f64]],
+    m: usize,
+    pairs: &[(usize, usize)],
+    a: &mut [[f64; LANES]],
+    out: &mut [f64],
+) {
     for (r, row) in rows.iter().enumerate() {
         for (i, &x) in row.iter().enumerate() {
             a[i][r] = x;
         }
     }
-    bitonic_rows(&mut a);
+    for &(i, l) in pairs {
+        let (x, y) = (a[i], a[l]);
+        let mut lo = [0.0f64; LANES];
+        let mut hi = [0.0f64; LANES];
+        for r in 0..LANES {
+            let c = x[r] < y[r];
+            lo[r] = if c { x[r] } else { y[r] };
+            hi[r] = if c { y[r] } else { x[r] };
+        }
+        a[i] = lo;
+        a[l] = hi;
+    }
     for r in 0..rows.len() {
         for i in 0..m {
             out[r * m + i] = a[i][r];
@@ -473,21 +486,8 @@ fn sort_rows_net<const N: usize>(rows: &[&[f64]], m: usize, out: &mut [f64]) {
     }
 }
 
-/// Ascending sort of each row of `rows` into `out`, as NumPy's sort (finite values).
-fn sort_rows(rows: &[&[f64]], m: usize, out: &mut [f64]) {
-    match m {
-        0..=8 => sort_rows_net::<8>(rows, m, out),
-        9..=16 => sort_rows_net::<16>(rows, m, out),
-        17..=32 => sort_rows_net::<32>(rows, m, out),
-        _ => {
-            for (r, row) in rows.iter().enumerate() {
-                let dst = &mut out[r * m..(r + 1) * m];
-                dst.copy_from_slice(row);
-                dst.sort_unstable_by(f64::total_cmp);
-            }
-        }
-    }
-}
+/// Rows of at most this many members are sorted by the network here; wider ones are sorted by the caller.
+pub const NET_MAX: usize = 64;
 
 fn crps_rows(
     e: &[f64],
@@ -502,13 +502,28 @@ fn crps_rows(
     let mf = m as f64;
     let mut buf = vec![0.0f64; m];
     let mut sorted = vec![0.0f64; m * LANES];
+    let network = pre.is_empty() && m <= NET_MAX;
+    let pairs = if network {
+        batcher_pairs(m)
+    } else {
+        Vec::new()
+    };
+    let mut lanes = vec![[0.0f64; LANES]; if network { m } else { 0 }];
     for (c, ochunk) in out.chunks_mut(LANES).enumerate() {
         let first = c * LANES;
         let rows: Vec<&[f64]> = (0..ochunk.len())
             .map(|j| &e[(first + j) * m..(first + j + 1) * m])
             .collect();
         if pre.is_empty() {
-            sort_rows(&rows, m, &mut sorted);
+            if m <= NET_MAX {
+                sort_rows_net(&rows, m, &pairs, &mut lanes, &mut sorted);
+            } else {
+                for (r, row) in rows.iter().enumerate() {
+                    let dst = &mut sorted[r * m..(r + 1) * m];
+                    dst.copy_from_slice(row);
+                    dst.sort_unstable_by(f64::total_cmp);
+                }
+            }
         } else {
             let k = ochunk.len() * m;
             sorted[..k].copy_from_slice(&pre[first * m..first * m + k]);

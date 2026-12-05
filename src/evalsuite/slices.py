@@ -77,7 +77,7 @@ def per_example_loss(
         raise InputValidationError(f"y_pred has {pr.size} values for {y.size} labels.")
     kind: Optional[str] = loss
     if kind is None:
-        is_num = np.issubdtype(y.dtype, np.floating) or np.issubdtype(pr.dtype, np.floating)
+        is_num = y.dtype.kind in "f" or pr.dtype.kind in "f"
         kind = "absolute" if is_num and np.unique(y).size > 20 else "error"
     if kind == "error":
         return np.asarray(pr != y, dtype=float)

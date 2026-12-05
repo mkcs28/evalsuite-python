@@ -38,6 +38,40 @@ pub fn evaluate(metric: &str, args: &JsValue) -> Result<JsValue, JsError> {
     parse_result(&out).map_err(|_| JsError::new("internal: invalid JSON result"))
 }
 
+/// Mean empirical CRPS of ensemble forecasts: `yTrue` has n observations, `ensemble` their n × m members row
+/// by row (a flat Float64Array), `m` members each.
+#[wasm_bindgen]
+pub fn crps(y_true: Vec<f64>, ensemble: Vec<f64>, m: usize) -> Result<f64, JsError> {
+    if m == 0 || ensemble.len() != y_true.len() * m {
+        return Err(JsError::new(
+            "ensemble must hold m members for every observation",
+        ));
+    }
+    let rows: Vec<Vec<f64>> = ensemble.chunks(m).map(<[f64]>::to_vec).collect();
+    evalsuite::forecasting::crps_ensemble(&y_true, &rows).map_err(|e| JsError::new(&e.to_string()))
+}
+
+/// A binomial proportion interval `[low, high]` for `k` successes of `n` at `level` (0.95 by default), by
+/// `method` "wilson" (default), "clopper-pearson" or "normal".
+#[wasm_bindgen(js_name = proportionCi)]
+pub fn proportion_ci(
+    k: u32,
+    n: u32,
+    level: Option<f64>,
+    method: Option<String>,
+) -> Result<Vec<f64>, JsError> {
+    use evalsuite::stats::ProportionMethod as M;
+    let m = match method.as_deref().unwrap_or("wilson") {
+        "wilson" => M::Wilson,
+        "clopper-pearson" | "exact" => M::ClopperPearson,
+        "normal" | "wald" => M::Normal,
+        other => return Err(JsError::new(&format!("unknown method '{other}'"))),
+    };
+    let ci = evalsuite::stats::proportion_ci(u64::from(k), u64::from(n), level.unwrap_or(0.95), m)
+        .map_err(|e| JsError::new(&e.to_string()))?;
+    Ok(vec![ci.low, ci.high])
+}
+
 /// The metric names `evaluateJson` understands.
 #[wasm_bindgen]
 pub fn metrics() -> Vec<String> {
