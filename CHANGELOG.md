@@ -6,7 +6,9 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
-Toward 2.1.5. Results are unchanged.
+## [2.1.5] - 2026-12-05
+
+Faster rank-based statistics, decision curves and code complexity. Results are unchanged.
 
 ### Changed
 - **Ranks in the Rust core** (`rankdata`, and every rank-based statistic and metric: Spearman, Mann–Whitney,
