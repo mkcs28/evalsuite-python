@@ -28,6 +28,7 @@ from typing import Any, Optional
 import numpy as np
 
 from .core.exceptions import InputValidationError
+from .core.options import MAX_DRAWS, as_float, as_int, make_rng
 from .core.validation import numeric
 
 __all__ = ["ReclassificationResult", "reclassification", "ExternalValidation", "external_validation"]
@@ -161,13 +162,15 @@ def reclassification(
     """NRI and IDI of a new risk model against an old one on the same patients (see the module docstring).
     ``cutoffs`` (e.g. ``[0.05, 0.2]``) define risk categories for the categorical NRI and the reclassification
     tables; the continuous NRI and the IDI are always reported."""
+    level = as_float(level, "level", finite=False)
+    n_resamples = as_int(n_resamples, "n_resamples", minimum=1, maximum=MAX_DRAWS)
     from . import _stats as stats
 
     yy, (old, new) = _binary(y, p_old, p_new)
     cut = None
     if cutoffs is not None:
         cut = np.sort(numeric(list(cutoffs), "cutoffs"))
-        if cut.size == 0 or np.any((cut <= 0) | (cut >= 1)):
+        if cut.ndim != 1 or cut.size == 0 or np.any((cut <= 0) | (cut >= 1)):
             raise InputValidationError("cutoffs must be risks strictly between 0 and 1.")
     if not 0 < level < 1 or n_resamples < 100:
         raise InputValidationError("level must be in (0, 1) and n_resamples at least 100.")
@@ -178,7 +181,7 @@ def reclassification(
         ("NRI (continuous)", lambda yv, o, n_: _nri_parts(yv, o, n_, None)["nri"]),
         ("IDI", _idi),
     ]
-    rng = np.random.default_rng(random_state)
+    rng = make_rng(random_state)
     ev, ne = np.flatnonzero(yy == 1), np.flatnonzero(yy == 0)
     draws = np.empty((n_resamples, len(measures)))
     for b in range(n_resamples):
@@ -319,6 +322,7 @@ def external_validation(
     y_dev: Any, p_dev: Any, y_ext: Any, p_ext: Any, *, level: float = 0.95
 ) -> ExternalValidation:
     """Compare a model's performance at development and at an external site (see the module docstring)."""
+    level = as_float(level, "level", finite=False)
     from . import _stats as stats
     from .calibration import logistic_fit
 

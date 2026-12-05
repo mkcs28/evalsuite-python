@@ -12,6 +12,7 @@ from .classification import metrics as clf
 from .classification._common import averaged
 from .core.context import ClassificationContext
 from .core.exceptions import InputValidationError, UnsupportedTaskError
+from .core.options import MAX_DRAWS, as_float, as_int
 from .core.result import EvaluationResult, MetricResult
 from .core.types import ArrayLike, ZeroDivision
 from .core.validation import target_type, to_numpy
@@ -204,6 +205,8 @@ def evaluate(
     every interval and baseline test a cluster bootstrap that resamples whole clusters; ordinary intervals are
     too narrow when observations within a cluster are correlated.
     """
+    level = as_float(level, "level", finite=False)
+    n_resamples = as_int(n_resamples, "n_resamples", minimum=1, maximum=MAX_DRAWS)
     if isinstance(y_true, (list, tuple)) and y_true and isinstance(y_true[0], dict):
         raise UnsupportedTaskError(
             "y_true looks like object detection annotations (one dict per image); use "

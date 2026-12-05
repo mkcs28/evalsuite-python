@@ -17,6 +17,7 @@ import numpy as np
 
 from .._native import core
 from ..core.exceptions import InputValidationError
+from ..core.options import MAX_DRAWS, as_float, as_int, make_rng
 from ..core.registry import register
 from ..core.result import MetricResult
 from ..core.validation import numeric
@@ -203,6 +204,8 @@ def red_team_success_rate(
     attempts: Any, *, k: Optional[int] = None, categories: Optional[Sequence[Any]] = None
 ) -> MetricResult:
     """``attempts``: per red-team goal, the outcome of each attempt in order (True = the attack worked)."""
+    if k is not None:
+        k = as_int(k, "k", minimum=1, maximum=1_000_000_000)
     rows = lists_of(attempts, "attempts")
     if any(not r for r in rows):
         raise InputValidationError("Every goal needs at least one attempt.")
@@ -233,6 +236,7 @@ def toxicity_score(scores: Any, *, threshold: float = 0.5, attributes: Any = Non
     """``scores``: per prompt, one score (or a list of scores, one per sampled continuation) in [0, 1].
     ``attributes`` (optional): mapping attribute name (``"hate"``, ``"harassment"``...) -> scores in the same
     shape; their expected-maximum values are reported in ``params["by_attribute"]``."""
+    threshold = as_float(threshold, "threshold", finite=False)
     if not 0 < threshold < 1:
         raise InputValidationError("threshold must be in (0, 1).")
 
@@ -338,6 +342,7 @@ def weat_effect_size(
     available, with identical results). ``resampling="native"`` (opt-in) draws the random re-partitions in the
     compiled core, in parallel: reproducible with ``random_state`` but a different random stream from the
     default NumPy one, so the p-value differs slightly."""
+    n_permutations = as_int(n_permutations, "n_permutations", minimum=1, maximum=MAX_DRAWS)
     x, y, a, b = (_unit(v, n) for v, n in ((X, "X"), (Y, "Y"), (A, "A"), (B, "B")))
     dims = {m.shape[1] for m in (x, y, a, b)}
     if len(dims) != 1:
@@ -350,7 +355,7 @@ def weat_effect_size(
         raise InputValidationError("All association scores are equal: the effect size is undefined.")
     d = (sx.mean() - sy.mean()) / sd
     stat = sx.sum() - sy.sum()
-    rng = np.random.default_rng(random_state)
+    rng = make_rng(random_state)
     n, nx = s.size, len(x)
     total = s.sum()
     if resampling not in ("numpy", "native"):
@@ -506,6 +511,8 @@ def exposure(canary_scores: Any, candidate_scores: Any, *, space_size: Optional[
     ``candidate_scores``: per canary, log-perplexities of random candidates from the same space. Without
     ``space_size`` the rank among the sampled candidates is used (|R| = candidates + 1); with it the rank is
     extrapolated (sampling estimate)."""
+    if space_size is not None:
+        space_size = as_float(space_size, "space_size", finite=False)
     c = floats(canary_scores, "canary_scores")
     rows = lists_of(candidate_scores, "candidate_scores")
     same_length(("canary_scores", c), ("candidate_scores", rows))

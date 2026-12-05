@@ -27,6 +27,7 @@ from typing import Any, Optional
 import numpy as np
 
 from .core.exceptions import EvalSuiteError, InputValidationError, OptionalDependencyError
+from .core.options import MAX_DRAWS, as_float, as_int
 from .core.validation import check_finite, numeric
 
 _TRIPOD_ITEMS = [
@@ -349,6 +350,9 @@ def report_card(
     of a model card (keys: model_details, intended_use, factors, metrics, evaluation_data, training_data,
     ethical_considerations, caveats). Intervals: DeLong for ROC AUC, Wilson for proportions, bootstrap (seeded)
     for calibration and the Brier score."""
+    threshold = as_float(threshold, "threshold", finite=False)
+    level = as_float(level, "level", finite=False)
+    n_resamples = as_int(n_resamples, "n_resamples", minimum=1, maximum=MAX_DRAWS)
     from . import (
         bootstrap_ci,
         brier_score,

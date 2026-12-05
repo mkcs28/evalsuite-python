@@ -6,6 +6,45 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [2.1.6] - 2026-12-05
+
+A bug clean found by fuzzing every public function: each of the ~340 functions was replayed with corrupted
+versions of the calls the test suite makes (empty, one-element and mismatched inputs, NaN, infinity, huge
+values, wrong types and shapes, bad options). Findings went from 567 to 160, with no hang or crash left; most
+of the rest are NumPy's own `ValueError` for text inside numeric data, and overflow warnings for values near
+1e300. Results for valid inputs are unchanged (seeded resampling gives the same draws).
+
+### Fixed
+- **Hangs.** `calibration_report`, `fairness_report` and `multilabel_report` ran for hours on a huge or
+  infinite `n_resamples`; every resample, permutation and sample count is now checked (a whole number, at most
+  10,000,000).
+- **Raw errors on bad options** across 70 functions: `n_resamples`, `n_permutations`, `n_samples`,
+  `n_bins`, `bins`, `k`, `num_classes`, `window`, `warmup`, `h`, `m`, `max_iter`, `ngram`, `n`, `char_order`,
+  `word_order` and `random_state` (26 functions), and every option typed as a number (thresholds, levels,
+  margins, prices, …; about 150 functions) now raise `InputValidationError` naming the option, instead of
+  `TypeError` / `OverflowError` / `IndexError` from inside NumPy. `n_resamples=0` is still accepted where it
+  means "no intervals".
+- `conversation_report`, `multilabel_report` and `weat_effect_size` crashed (`IndexError`) with zero resamples or
+  permutations.
+- `crps(mean=..., sd=...)` with the wrong number of values raised a NumPy broadcasting error.
+- `iou` / `dice` / segmentation metrics: `labels` holding NaN or huge values caused an `IndexError`.
+- `ipw_metric` with predictions shorter than the labels raised `IndexError`.
+- `moverscore_from_embeddings` with the wrong number of weight arrays raised `IndexError`.
+- `stream_evaluate` with a column name not in the data raised `KeyError`.
+- `fisher_exact_test` with astronomically large counts raised `OverflowError`; counts above 2⁵³ (not exact as
+  floats) are rejected.
+- `clustered_comparison` with NaN in the outcome raised `OverflowError`.
+- `interval_coverage` with `level` outside (0, 1) raised a raw error.
+- `power_mean_difference` with an infinite `n`, `delta` or `sd` raised `OverflowError`.
+- `zero_division` given a huge integer, and `fbeta` given `beta=True`, raised `TypeError`.
+- `pinball_loss` with nested `quantiles`, `reclassification` with nested `cutoffs`, and
+  `conformal_classification` / `label_issues` with 2-D labels raised raw errors.
+- Passing a single value or `None` where a list is expected (about 60 LLM, RAG, structured-output and system
+  metrics) raised `TypeError: ... is not iterable`; it now says which argument must be a list.
+
+### Added
+- `evalsuite.core.options`: `as_int`, `as_float`, `as_list` and `make_rng`, the shared checks behind these fixes.
+
 ## [2.1.5] - 2026-12-05
 
 Faster rank-based statistics, decision curves and code complexity. Results are unchanged.

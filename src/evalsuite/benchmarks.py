@@ -33,6 +33,7 @@ import numpy as np
 
 from ._bench_metrics import metric_cases
 from .core.exceptions import OptionalDependencyError
+from .core.options import make_rng
 from .core.result import _json_safe, _latex_escape, _latex_table
 
 if TYPE_CHECKING:
@@ -920,7 +921,7 @@ def run_benchmarks(
         raise ValueError("repeat must be at least 1.")
     if suite not in ("all", "core", "clinical", "vision", "llm", "llmsys", "metrics"):
         raise ValueError("suite must be 'all', 'core', 'clinical', 'vision', 'llm', 'llmsys' or 'metrics'.")
-    rng = np.random.default_rng(random_state)
+    rng = make_rng(random_state)
     rows: list[dict[str, Any]] = []
     versions: dict[str, Optional[str]] = {"sklearn": None, "statsmodels": None, "pycocotools": None}
     if compare_sklearn:

@@ -13,6 +13,7 @@ from typing import Any, Callable, Optional
 import numpy as np
 
 from ..core.exceptions import InputValidationError
+from ..core.options import as_float, as_int
 from ..core.registry import register
 from ..core.result import MetricResult
 from ..core.validation import numeric
@@ -87,6 +88,7 @@ def _bin_accuracy(c: np.ndarray, x: np.ndarray, edges: np.ndarray) -> dict[str, 
     references=(_REF_RULER, _REF_LONGBENCH),
 )
 def retrieval_accuracy_by_length(correct: Any, context_lengths: Any, *, threshold: float = 0.85) -> MetricResult:
+    threshold = as_float(threshold, "threshold", finite=False)
     c = bools(correct, "correct")
     L = floats(context_lengths, "context_lengths", lo=0)
     same_length(("correct", c), ("context_lengths", L))
@@ -164,6 +166,7 @@ def needle_in_haystack(correct: Any, context_lengths: Any, depths: Any) -> Metri
 )
 def position_accuracy(correct: Any, positions: Any, *, n_bins: int = 5) -> MetricResult:
     """``positions``: relative position of the relevant passage in [0, 1] (0 = start)."""
+    n_bins = as_int(n_bins, "n_bins", minimum=1, maximum=1_000_000)
     c = floats(numeric(seq(correct, "correct"), "correct"), "correct", lo=0, hi=1)
     p = floats(positions, "positions", lo=0, hi=1)
     same_length(("correct", c), ("positions", p))
@@ -192,6 +195,7 @@ def position_accuracy(correct: Any, positions: Any, *, n_bins: int = 5) -> Metri
     higher_is_better=False,
 )
 def lost_in_the_middle(correct: Any, positions: Any, *, edge: float = 0.2) -> MetricResult:
+    edge = as_float(edge, "edge", finite=False)
     c = floats(numeric(seq(correct, "correct"), "correct"), "correct", lo=0, hi=1)
     p = floats(positions, "positions", lo=0, hi=1)
     same_length(("correct", c), ("positions", p))

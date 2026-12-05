@@ -22,6 +22,7 @@ from dataclasses import dataclass
 from typing import Any, Callable, Optional
 
 from .core.exceptions import InputValidationError
+from .core.options import as_list
 
 __all__ = ["BENCHMARKS", "BenchmarkSpec", "format_multiple_choice", "load_benchmark"]
 
@@ -44,6 +45,7 @@ def format_multiple_choice(question: str, choices: list[str], *, instruction: Op
     """A standard multiple-choice prompt: the question, lettered options and "Answer:"."""
     if not isinstance(question, str) or isinstance(choices, str):
         raise InputValidationError("format_multiple_choice takes a question string and a list of option strings.")
+    choices = as_list(choices, "choices")
     if len(choices) > 26:
         raise InputValidationError("At most 26 options are supported.")
     lines = [question.strip(), ""]

@@ -5,6 +5,7 @@ Inputs are converted to NumPy once, checked once, and never modified in place.
 
 from __future__ import annotations
 
+import math
 import warnings
 from typing import Any, Literal, Optional
 
@@ -241,8 +242,11 @@ def validate_probabilities(
 def validate_zero_division(zero_division: ZeroDivision) -> ZeroDivision:
     if zero_division == "warn":
         return zero_division
-    if isinstance(zero_division, (int, float)) and (np.isnan(zero_division) or 0 <= zero_division <= 1):
-        return float(zero_division)
+    if isinstance(zero_division, bool) or not isinstance(zero_division, (int, float)):
+        raise InputValidationError('zero_division must be "warn", 0, 1 or np.nan.')
+    z = float(zero_division)
+    if math.isnan(z) or 0 <= z <= 1:
+        return z
     raise InputValidationError('zero_division must be "warn", 0, 1 or np.nan.')
 
 

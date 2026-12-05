@@ -23,6 +23,7 @@ from typing import Any, Callable, Optional, Union
 import numpy as np
 
 from .core.exceptions import EvalSuiteError, InputValidationError
+from .core.options import MAX_DRAWS, as_float, as_int, make_rng
 from .core.validation import numeric
 
 __all__ = ["BayesComparison", "bayes_compare", "bayes_correlated_ttest"]
@@ -191,6 +192,8 @@ def bayes_compare(
     the metric on both models with those weights, so the pairing is kept. ``pred_a`` / ``pred_b`` are labels, or
     scores for probability metrics (``metric="roc_auc"``, ``"brier"``...). ``rope`` is the region of practical
     equivalence on the metric's scale (±0.01 by default)."""
+    level = as_float(level, "level", finite=False)
+    n_samples = as_int(n_samples, "n_samples", minimum=1, maximum=MAX_DRAWS)
     from .stats._resolve import resolve_metric
     from .stats.compare import _needs_prob
 
@@ -203,6 +206,8 @@ def bayes_compare(
     prob = _needs_prob(name) if isinstance(metric, str) else False
     y = np.asarray(y_true)
     a, b = np.asarray(pred_a), np.asarray(pred_b)
+    if 0 in (y.ndim, a.ndim, b.ndim):
+        raise InputValidationError("y_true, pred_a and pred_b must be arrays with one row per example.")
     if not (y.shape[0] == a.shape[0] == b.shape[0]):
         raise InputValidationError(
             f"y_true, pred_a and pred_b must have one row per example; got {y.shape[0]}, {a.shape[0]} and "
@@ -226,7 +231,7 @@ def bayes_compare(
 
         info = _info(name)
         higher_is_better = True if info is None or info.higher_is_better is None else bool(info.higher_is_better)
-    rng = np.random.default_rng(random_state)
+    rng = make_rng(random_state)
     diff = np.empty(n_samples)
     failed = 0
     fast = _curve_fast_path(fn, y, a, b, metric_kwargs) if prob and "sample_weight" not in metric_kwargs else None
@@ -288,6 +293,10 @@ def bayes_correlated_ttest(
     of two models on the same folds. ``test_fraction`` is n_test / n_total of a fold (1/k for k-fold; the default),
     which sets the correlation between folds (Nadeau & Bengio 2003). The posterior of the mean difference is a
     Student t with n − 1 degrees of freedom; probabilities are exact and the draws only feed ``samples``."""
+    if test_fraction is not None:
+        test_fraction = as_float(test_fraction, "test_fraction", finite=False)
+    level = as_float(level, "level", finite=False)
+    n_samples = as_int(n_samples, "n_samples", minimum=1, maximum=MAX_DRAWS)
     from . import _stats as stats
 
     sa = numeric(scores_a, "scores_a").ravel()
@@ -339,7 +348,7 @@ def bayes_correlated_ttest(
 
         def _later() -> Any:  # only feeds ``samples`` (plots): drawn on first access, same draws as before
             post = stats.t(df=dfree, loc=mean, scale=scale)
-            return post.rvs(size=n_samples, random_state=np.random.default_rng(random_state))
+            return post.rvs(size=n_samples, random_state=make_rng(random_state))
 
         draws = _later
 

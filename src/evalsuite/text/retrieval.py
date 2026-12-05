@@ -15,6 +15,7 @@ import numpy as np
 
 from .._native import PY_SUM_COMPENSATED, core
 from ..core.exceptions import InputValidationError
+from ..core.options import as_int
 from ..core.registry import register
 from ..core.result import MetricResult
 from ._common import _seq, as_mapping_or_set, check_positive_int, per_item
@@ -112,6 +113,7 @@ def _native_scores(
 @per_item
 def precision_at_k(relevant: Any, retrieved: Any, *, k: int = 10, average: Optional[str] = "mean") -> MetricResult:
     """Mean Precision@k over queries."""
+    k = as_int(k, "k", minimum=1, maximum=1_000_000_000)
     k = check_positive_int(k, "k")
     scores = _native_scores("precision", relevant, retrieved, k)
     if scores is None:
@@ -132,6 +134,7 @@ def precision_at_k(relevant: Any, retrieved: Any, *, k: int = 10, average: Optio
 @per_item
 def recall_at_k(relevant: Any, retrieved: Any, *, k: int = 10, average: Optional[str] = "mean") -> MetricResult:
     """Mean Recall@k over queries (every query needs at least one relevant document)."""
+    k = as_int(k, "k", minimum=1, maximum=1_000_000_000)
     k = check_positive_int(k, "k")
     scores = _native_scores("recall", relevant, retrieved, k, "Recall@k")
     if scores is None:
@@ -154,6 +157,7 @@ def recall_at_k(relevant: Any, retrieved: Any, *, k: int = 10, average: Optional
 @per_item
 def hit_rate_at_k(relevant: Any, retrieved: Any, *, k: int = 10, average: Optional[str] = "mean") -> MetricResult:
     """Hit rate@k (success@k)."""
+    k = as_int(k, "k", minimum=1, maximum=1_000_000_000)
     k = check_positive_int(k, "k")
     scores = _native_scores("hit", relevant, retrieved, k)
     if scores is None:
@@ -177,6 +181,8 @@ def mrr(
     relevant: Any, retrieved: Any, *, k: Optional[int] = None, average: Optional[str] = "mean"
 ) -> MetricResult:
     """Mean reciprocal rank, optionally only within the top ``k``."""
+    if k is not None:
+        k = as_int(k, "k", minimum=1, maximum=1_000_000_000)
     k = _k(k)
     native = _native_scores("mrr", relevant, retrieved, k)
     if native is not None:
@@ -209,6 +215,8 @@ def mean_average_precision_at_k(
     relevant: Any, retrieved: Any, *, k: Optional[int] = None, average: Optional[str] = "mean"
 ) -> MetricResult:
     """MAP (``k=None``) or MAP@k: only the top ``k`` documents count, the denominator stays |relevant|."""
+    if k is not None:
+        k = as_int(k, "k", minimum=1, maximum=1_000_000_000)
     k = _k(k)
     native = _native_scores("map", relevant, retrieved, k, "Average precision")
     if native is not None:
@@ -248,6 +256,8 @@ def ndcg_at_k(
     average: Optional[str] = "mean",
 ) -> MetricResult:
     """NDCG@k. ``gains="linear"`` uses the grade itself, ``"exponential"`` uses 2^grade − 1."""
+    if k is not None:
+        k = as_int(k, "k", minimum=1, maximum=1_000_000_000)
     k = _k(k)
     if gains not in ("linear", "exponential"):
         raise InputValidationError("gains must be 'linear' or 'exponential'.")
