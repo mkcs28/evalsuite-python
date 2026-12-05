@@ -14,11 +14,14 @@ evaluation into one consistent, validated, documented framework.
 > **On an older version? Upgrade once:** `pip install -U evalsuite-python`. From 1.1.2 on, EvalSuite tells you
 > when a newer release is out (`evalsuite upgrade`).
 
-> **Status: stable (2.1.3).** [Example notebooks](notebooks/README.md) (Colab) ·
+> **Status: stable (2.1.4).** [Example notebooks](notebooks/README.md) (Colab) ·
 > [in-browser tools](https://evalsuite-nine.vercel.app/tools) · [changelog](CHANGELOG.md)
 
 **What's new**
 
+- **2.1.4** — one-call LLM evaluation (`evalsuite run gsm8k -m openai:…`, `run_judge`, `run_rubric`), 11 more
+  benchmarks (HellaSwag, MMLU-Pro, GPQA, MATH-500, …), Azure / Cohere / Groq / DeepSeek / OpenRouter and other
+  providers, CRPS up to 2.8× faster than properscoring, a parity page and a CI speed gate.
 - **2.1.3** — LLM evaluation without other libraries: METEOR's Porter stemmer, SPICE's WordNet synonyms (a
   bundled table), plain-HTTPS calls to OpenAI / Anthropic / Gemini, and benchmark loading with EvalSuite's own
   Parquet reader replace NLTK, POT, the provider SDKs and `datasets` (each checked to give identical results).
@@ -537,8 +540,20 @@ print(rag.summary())  # retrieval / grounding / answer metrics, and each failure
 ```
 
 Leaderboards know common benchmarks: `es.leaderboard(runs, benchmark="gsm8k", references=es.load_benchmark("gsm8k"))`
-(also `mmlu`, `arc`, `truthfulqa`, `humaneval`; the Hugging Face Hub's Parquet files are downloaded once and read
-by EvalSuite's own Parquet reader — no `datasets` package; `HF_TOKEN` / `HF_ENDPOINT` are honoured).
+(17 in all: `mmlu`, `mmlu-pro`, `arc`, `hellaswag`, `winogrande`, `piqa`, `boolq`, `commonsenseqa`, `openbookqa`,
+`sciq`, `gpqa`, `math500`, `truthfulqa`, `humaneval`, `mbpp`, …; the Hugging Face Hub's Parquet files are
+downloaded once and read by EvalSuite's own Parquet reader — no `datasets` package; `HF_TOKEN` / `HF_ENDPOINT`
+are honoured). Or run everything in one call:
+
+```bash
+evalsuite run mmlu -m openai:gpt-4o-mini -m anthropic:claude-haiku-4-5 --limit 500 -o board.html
+```
+
+```py
+board = es.run_benchmark("gsm8k", ["openai:gpt-4o-mini", "groq:llama-3.3-70b-versatile"], limit=200)
+judged = es.run_judge(prompts, {"a": outs_a, "b": outs_b}, judge="openai:gpt-4o")  # win rates, biases
+graded = es.run_rubric(prompts, {"a": outs_a}, {"correct": "Is it correct?"}, judge="openai:gpt-4o")
+```
 
 ## One HTML report
 
@@ -556,7 +571,7 @@ scripts, no external requests).
 ## Evaluation in pull requests
 
 ```yaml
-- uses: mkcs28/evalsuite-python@v2.1.3
+- uses: mkcs28/evalsuite-python@v2.1.4
   with:
     predictions: predictions.csv
     y-true: label
