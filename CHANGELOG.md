@@ -6,6 +6,39 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [2.1.4] - 2026-12-05
+
+Run whole LLM evaluations in one call, many more model providers and benchmarks, and a CI gate that keeps every
+metric at least as fast as its reference library. Results are unchanged.
+
+### Added
+- **`run_benchmark(name, models)`** and **`evalsuite run gsm8k -m openai:gpt-4o-mini`**: download the benchmark,
+  prompt each model, score, and rank with intervals, paired tests and per-category scores (`--save-runs` keeps
+  the answers). Code benchmarks are refused: EvalSuite never executes model-generated code.
+- **LLM-as-judge in one call.** `run_judge(prompts, {model: responses}, judge=...)` asks the judge about every
+  pair in both orders and returns `judge_report` (win rates with Wilson intervals, Bradley–Terry ratings with
+  bootstrap intervals, position and length bias tests); `run_rubric(...)` scores every response on each
+  criterion and returns `rubric_report` (means with t intervals).
+- **Model providers** over plain HTTPS: Azure OpenAI (`azure:<deployment>`, `AZURE_OPENAI_ENDPOINT`), Cohere,
+  Groq, Together, DeepSeek, OpenRouter, Fireworks, xAI, Perplexity, and local LM Studio and llama.cpp servers.
+- **Benchmarks** in `load_benchmark`: HellaSwag, WinoGrande, PIQA, BoolQ, CommonsenseQA, OpenBookQA, SciQ,
+  MMLU-Pro, GPQA Diamond (gated), MATH-500 and MBPP (17 in all). Shuffled options (SciQ, GPQA) use a fixed,
+  platform-independent order.
+- Scorers `"math"` (MATH's answer equivalence, `normalize_math_answer`) and `"yes_no"`.
+- **Parity page** (`docs/parity.md`): every metric next to its reference library or formula, with the largest
+  difference between the two results and the speed-up.
+- **CI speed and parity gate** (`scripts/speed_check.py`): fails when a metric is slower than its reference
+  library or disagrees with it.
+- Rust crate: `forecasting::crps_ensemble`; its Clopper–Pearson interval now gives the Python package's bits.
+  WebAssembly (npm): `crps` and `proportionCi`.
+
+### Changed
+- **CRPS** sorts ensembles of up to 64 members with a pruned Batcher network in the core: 1.3× faster than
+  properscoring at 1,000 forecasts, 2.4× at 10,000, 2.8× at 100,000 (identical results).
+- Lower per-call overhead: cheaper hand-off of arrays to the compiled core (every core call), dtype checks
+  without `np.issubdtype`, and unweighted accuracy without `np.average` (accuracy on 100 items: 92 → 24 µs).
+- WEAT's permutation test sums all permutations in one call (same permutations, same p-value).
+
 ## [2.1.3] - 2026-12-03
 
 LLM evaluation no longer needs any other library, and the last two metrics slower than their reference

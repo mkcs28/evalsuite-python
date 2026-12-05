@@ -455,7 +455,13 @@ fn batcher_pairs(m: usize) -> Vec<(usize, usize)> {
 /// Sort up to `LANES` rows at once with the comparator network `pairs` (`a[i][r]` is element i of row r); each
 /// comparator is a lane-wise min / max, which the compiler turns into vector instructions. Finite values only;
 /// equal values are interchangeable (±0 give the same products and sums).
-fn sort_rows_net(rows: &[&[f64]], m: usize, pairs: &[(usize, usize)], a: &mut [[f64; LANES]], out: &mut [f64]) {
+fn sort_rows_net(
+    rows: &[&[f64]],
+    m: usize,
+    pairs: &[(usize, usize)],
+    a: &mut [[f64; LANES]],
+    out: &mut [f64],
+) {
     for (r, row) in rows.iter().enumerate() {
         for (i, &x) in row.iter().enumerate() {
             a[i][r] = x;
@@ -497,7 +503,11 @@ fn crps_rows(
     let mut buf = vec![0.0f64; m];
     let mut sorted = vec![0.0f64; m * LANES];
     let network = pre.is_empty() && m <= NET_MAX;
-    let pairs = if network { batcher_pairs(m) } else { Vec::new() };
+    let pairs = if network {
+        batcher_pairs(m)
+    } else {
+        Vec::new()
+    };
     let mut lanes = vec![[0.0f64; LANES]; if network { m } else { 0 }];
     for (c, ochunk) in out.chunks_mut(LANES).enumerate() {
         let first = c * LANES;

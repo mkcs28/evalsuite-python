@@ -26,12 +26,54 @@ def _measure(sizes: list[int], repeat: int) -> dict[tuple[str, int], dict]:
     return {(r["case"], int(r["n"])): dict(r) for r in res.rows}
 
 
+def parity_markdown(rows: dict[tuple[str, int], dict], tolerance: float) -> str:
+    """Every metric next to its reference: the largest difference between the two results and the speed-up."""
+    import platform
+
+    import evalsuite as es
+
+    by_area: dict[str, list[dict]] = {}
+    for (case, _n), r in sorted(rows.items()):
+        by_area.setdefault(case.split(".", 1)[0], []).append({**r, "case": case})
+    sizes = sorted({int(r["n"]) for r in rows.values()})
+    lines = [
+        "# Parity with reference implementations",
+        "",
+        f"Every registered metric and statistics function, run on the same data as its reference library (or, "
+        f"where no library exists, the textbook formula in NumPy or the Python standard library). **Largest "
+        f"difference** is the biggest absolute difference between the two results; results that differ by at "
+        f"most {tolerance:g} count as identical. **Speed-up** is the reference's time divided by EvalSuite's "
+        f"(fastest of 5 runs; above 1 means EvalSuite is faster). Formula references skip input validation, so "
+        f"their speed-ups are not a fair comparison and are shown for completeness.",
+        "",
+        f"EvalSuite {es.__version__}, Python {platform.python_version()}, {platform.system()} "
+        f"{platform.machine()}; n = {', '.join(f'{s:,}' for s in sizes)} (see `evalsuite benchmark --suite "
+        f"metrics`). On every change, CI fails if any metric is slower than its reference library or disagrees "
+        f"with it (`scripts/speed_check.py`, which also writes this page with `--parity-md`).",
+        "",
+    ]
+    for area, items in by_area.items():
+        lines += [f"## {area.replace('_', ' ').capitalize()}", "", "| Metric | Reference | Largest difference "
+                  "| Speed-up |", "|---|---|---|---|"]  # fmt: skip
+        for r in items:
+            d = r.get("max_abs_diff")
+            diff = "—" if d is None else ("identical" if d == 0 else f"{d:.1e}" + ("" if d <= tolerance else " ⚠"))
+            sp = r.get("speedup")
+            lines.append(
+                f"| `{r['case'].split('.', 1)[1]}` | {r.get('reference') or '—'} | {diff} | "
+                f"{'—' if sp is None else f'{sp:.2f}×'} |"
+            )
+        lines.append("")
+    return "\n".join(lines)
+
+
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--sizes", type=int, nargs="+", default=[10_000])
     ap.add_argument("--floor", type=float, default=0.9, help="minimum speed-up against a library (default 0.9)")
     ap.add_argument("--repeat", type=int, default=5)
     ap.add_argument("--json", help="write every row to this file")
+    ap.add_argument("--parity-md", help="write the parity table (docs/parity.md) to this file")
     args = ap.parse_args(argv)
 
     from evalsuite.benchmarks import MATCH_TOLERANCE
@@ -61,6 +103,9 @@ def main(argv: list[str] | None = None) -> int:
     if args.json:
         with open(args.json, "w", encoding="utf-8") as fh:
             json.dump([{**r, "case": k[0]} for k, r in sorted(rows.items())], fh, indent=1, default=str)
+    if args.parity_md:
+        with open(args.parity_md, "w", encoding="utf-8") as fh:
+            fh.write(parity_markdown(rows, MATCH_TOLERANCE))
     if failures:
         print("\nFAILED:", *failures, sep="\n  ", file=sys.stderr)
         return 1
