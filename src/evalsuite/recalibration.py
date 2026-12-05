@@ -76,6 +76,11 @@ def _newton_logistic(x: np.ndarray, t: np.ndarray, w: np.ndarray, max_iter: int 
     raise StatisticalTestError("The recalibration model did not converge (the outcome may be separable).")
 
 
+# NumPy's compiled interp is fused (one rounding, FMA) on ARM builds and not on x86-64; the core's port does the
+# unfused x86-64 arithmetic, so it is used only there.
+_X86 = __import__("platform").machine().lower() in ("x86_64", "amd64", "i386", "i686", "x86")
+
+
 def _pava(x: np.ndarray, y: np.ndarray, w: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
     """Increasing isotonic fit: returns (thresholds x, fitted values), ties in x pooled first."""
     from ._native import array_view, core
@@ -156,7 +161,7 @@ class Calibrator:
                 return np.full(p.shape, float(fy[0]))
             from ._native import array_view, core
 
-            if core is not None and p.size > 64:  # numpy.interp's search and arithmetic, the same bits
+            if core is not None and p.size > 64 and _X86:  # numpy.interp's search and arithmetic, same bits
                 _pa, pv = array_view(p, np.float64)
                 _xa, xv = array_view(xs, np.float64)
                 _fa, fv = array_view(fy, np.float64)
