@@ -1,0 +1,3457 @@
+
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+      
+      
+        <link rel="canonical" href="https://mkcs28.github.io/evalsuite-python/2.1/parity/">
+      
+      
+        <link rel="prev" href="../guides/workflow/">
+      
+      
+        <link rel="next" href="../deprecation/">
+      
+      
+        
+      
+      
+      <link rel="icon" href="../assets/images/favicon.png">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+    
+    
+      
+        <title>Parity with reference libraries - EvalSuite</title>
+      
+    
+    
+      <link rel="stylesheet" href="../assets/stylesheets/main.57a0d79d.min.css">
+      
+        
+        <link rel="stylesheet" href="../assets/stylesheets/palette.fb2fffe2.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+      
+    
+    
+      <link rel="stylesheet" href="../assets/_mkdocstrings.css">
+    
+    <script>__md_scope=new URL("..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    
+    
+      
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#parity-with-reference-implementations" class="md-skip">
+          Skip to content
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+      <div data-md-color-scheme="default" data-md-component="outdated" hidden>
+        
+      </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Header">
+    <a href=".." title="EvalSuite" class="md-header__button md-logo" aria-label="EvalSuite" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            EvalSuite
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              Parity with reference libraries
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+        <form class="md-header__option" data-md-component="palette">
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="Dark mode"  type="radio" name="__palette" id="__palette_0">
+    
+      <label class="md-header__button md-icon" title="Dark mode" for="__palette_1" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a4 4 0 0 0-4 4 4 4 0 0 0 4 4 4 4 0 0 0 4-4 4 4 0 0 0-4-4m0 10a6 6 0 0 1-6-6 6 6 0 0 1 6-6 6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12z"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="" data-md-color-scheme="slate" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="Light mode"  type="radio" name="__palette" id="__palette_1">
+    
+      <label class="md-header__button md-icon" title="Light mode" for="__palette_0" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 18c-.89 0-1.74-.2-2.5-.55C11.56 16.5 13 14.42 13 12s-1.44-4.5-3.5-5.45C10.26 6.2 11.11 6 12 6a6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12z"/></svg>
+      </label>
+    
+  
+</form>
+      
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Search" placeholder="Search" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Search">
+        
+        <button type="reset" class="md-search__icon md-icon" title="Clear" aria-label="Clear" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+        <div class="md-search__suggest" data-md-component="search-suggest"></div>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Initializing search
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+      <div class="md-header__source">
+        <a href="https://github.com/mkcs28/evalsuite-python" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    GitHub
+  </div>
+</a>
+      </div>
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+
+<nav class="md-nav md-nav--primary" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href=".." title="EvalSuite" class="md-nav__button md-logo" aria-label="EvalSuite" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    EvalSuite
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/mkcs28/evalsuite-python" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    GitHub
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href=".." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Home
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_2" >
+        
+          
+          <label class="md-nav__link" for="__nav_2" id="__nav_2_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Guides
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_2_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_2">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Guides
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../guides/conformal/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Conformal prediction
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../guides/data-quality/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Data quality and leakage
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../guides/checklists/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Reporting checklists
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../guides/llm/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    LLMs and AI systems
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../guides/workflow/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Workflow: tests, history and CI
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Parity with reference libraries
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="./" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Parity with reference libraries
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#agents" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Agents
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#bayes" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Bayes
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#calibration" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Calibration
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#classification" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Classification
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#clinical" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Clinical
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#code" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Code
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#comparisons" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Comparisons
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#conformal" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Conformal
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#data-quality" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Data quality
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#detection" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Detection
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#efficiency" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Efficiency
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#forecasting" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Forecasting
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#long-context" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Long context
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#method-agreement" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Method agreement
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#multilabel" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Multilabel
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#multilingual" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Multilingual
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#qa" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Qa
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#rag" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Rag
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#reasoning" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Reasoning
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#recalibration" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Recalibration
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#regression" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Regression
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#retrieval" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Retrieval
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#robustness" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Robustness
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#safety" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Safety
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#segmentation" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Segmentation
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#statistics" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Statistics
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#streaming" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Streaming
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#text" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Text
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#uncertainty" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Uncertainty
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../deprecation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Deprecation policy
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5" >
+        
+          
+          <label class="md-nav__link" for="__nav_5" id="__nav_5_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    API reference
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    API reference
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../api/core/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Evaluate, compare, intervals
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../api/classification/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Classification and regression metrics
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../api/calibration/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Calibration and recalibration
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../api/clinical/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Clinical and survival
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../api/comparisons/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Comparisons, agreement and Bayesian
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../api/data/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Data quality, drift and forecasting
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../api/llm/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    LLM and AI systems
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../api/vision/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Computer vision
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../api/reports/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Reports, workflow and cache
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#agents" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Agents
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#bayes" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Bayes
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#calibration" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Calibration
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#classification" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Classification
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#clinical" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Clinical
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#code" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Code
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#comparisons" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Comparisons
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#conformal" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Conformal
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#data-quality" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Data quality
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#detection" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Detection
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#efficiency" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Efficiency
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#forecasting" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Forecasting
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#long-context" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Long context
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#method-agreement" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Method agreement
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#multilabel" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Multilabel
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#multilingual" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Multilingual
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#qa" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Qa
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#rag" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Rag
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#reasoning" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Reasoning
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#recalibration" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Recalibration
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#regression" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Regression
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#retrieval" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Retrieval
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#robustness" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Robustness
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#safety" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Safety
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#segmentation" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Segmentation
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#statistics" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Statistics
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#streaming" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Streaming
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#text" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Text
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#uncertainty" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Uncertainty
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+
+<h1 id="parity-with-reference-implementations">Parity with reference implementations</h1>
+<p>Every registered metric and statistics function, run on the same data as its reference library (or, where no library exists, the textbook formula in NumPy or the Python standard library). <strong>Largest difference</strong> is the biggest absolute difference between the two results; results that differ by at most 1e-09 count as identical. <strong>Speed-up</strong> is the reference's time divided by EvalSuite's (fastest of 5 runs; above 1 means EvalSuite is faster). Formula references skip input validation, so their speed-ups are not a fair comparison and are shown for completeness.</p>
+<p>EvalSuite 2.1.4, Python 3.13.18, Linux x86_64; n = 10,000 (see <code>evalsuite benchmark --suite metrics</code>). CI regenerates this table and fails if any metric is slower than its reference library or disagrees with it (<code>scripts/speed_check.py</code>).</p>
+<h2 id="agents">Agents</h2>
+<table>
+<thead>
+<tr>
+<th>Metric</th>
+<th>Reference</th>
+<th>Largest difference</th>
+<th>Speed-up</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>agent_cost_per_task</code></td>
+<td>NumPy formula</td>
+<td>identical</td>
+<td>0.40×</td>
+</tr>
+<tr>
+<td><code>human_intervention_rate</code></td>
+<td>NumPy formula</td>
+<td>identical</td>
+<td>0.45×</td>
+</tr>
+<tr>
+<td><code>invalid_tool_call_rate</code></td>
+<td>jsonschema</td>
+<td>identical</td>
+<td>3.13×</td>
+</tr>
+<tr>
+<td><code>plan_adherence</code></td>
+<td>—</td>
+<td>—</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>state_tracking_accuracy</code></td>
+<td>Python stdlib</td>
+<td>identical</td>
+<td>0.11×</td>
+</tr>
+<tr>
+<td><code>steps_per_task</code></td>
+<td>NumPy formula</td>
+<td>identical</td>
+<td>0.13×</td>
+</tr>
+<tr>
+<td><code>task_completion_rate</code></td>
+<td>NumPy formula</td>
+<td>identical</td>
+<td>0.79×</td>
+</tr>
+<tr>
+<td><code>tool_failure_recovery_rate</code></td>
+<td>—</td>
+<td>—</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>tool_use_efficiency</code></td>
+<td>NumPy formula</td>
+<td>identical</td>
+<td>0.15×</td>
+</tr>
+<tr>
+<td><code>unnecessary_tool_call_rate</code></td>
+<td>Python stdlib</td>
+<td>identical</td>
+<td>1.03×</td>
+</tr>
+</tbody>
+</table>
+<h2 id="bayes">Bayes</h2>
+<table>
+<thead>
+<tr>
+<th>Metric</th>
+<th>Reference</th>
+<th>Largest difference</th>
+<th>Speed-up</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>correlated_ttest</code></td>
+<td>baycomp</td>
+<td>1.3e-15</td>
+<td>1.31×</td>
+</tr>
+</tbody>
+</table>
+<h2 id="calibration">Calibration</h2>
+<table>
+<thead>
+<tr>
+<th>Metric</th>
+<th>Reference</th>
+<th>Largest difference</th>
+<th>Speed-up</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>calibration_intercept</code></td>
+<td>statsmodels</td>
+<td>1.1e-16</td>
+<td>6.92×</td>
+</tr>
+<tr>
+<td><code>calibration_slope</code></td>
+<td>statsmodels</td>
+<td>3.3e-16</td>
+<td>6.86×</td>
+</tr>
+<tr>
+<td><code>maximum_calibration_error</code></td>
+<td>NumPy formula</td>
+<td>3.1e-16</td>
+<td>4.73×</td>
+</tr>
+</tbody>
+</table>
+<h2 id="classification">Classification</h2>
+<table>
+<thead>
+<tr>
+<th>Metric</th>
+<th>Reference</th>
+<th>Largest difference</th>
+<th>Speed-up</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>accuracy</code></td>
+<td>scikit-learn</td>
+<td>identical</td>
+<td>23.68×</td>
+</tr>
+<tr>
+<td><code>average_precision</code></td>
+<td>scikit-learn</td>
+<td>identical</td>
+<td>5.43×</td>
+</tr>
+<tr>
+<td><code>balanced_accuracy</code></td>
+<td>scikit-learn</td>
+<td>identical</td>
+<td>5.09×</td>
+</tr>
+<tr>
+<td><code>brier_score</code></td>
+<td>scikit-learn</td>
+<td>identical</td>
+<td>15.21×</td>
+</tr>
+<tr>
+<td><code>cohen_kappa</code></td>
+<td>scikit-learn</td>
+<td>identical</td>
+<td>24.25×</td>
+</tr>
+<tr>
+<td><code>expected_calibration_error</code></td>
+<td>NumPy formula</td>
+<td>2.8e-17</td>
+<td>4.64×</td>
+</tr>
+<tr>
+<td><code>f1</code></td>
+<td>scikit-learn</td>
+<td>identical</td>
+<td>6.33×</td>
+</tr>
+<tr>
+<td><code>fbeta</code></td>
+<td>scikit-learn</td>
+<td>identical</td>
+<td>28.89×</td>
+</tr>
+<tr>
+<td><code>hamming_loss</code></td>
+<td>scikit-learn</td>
+<td>identical</td>
+<td>6.50×</td>
+</tr>
+<tr>
+<td><code>jaccard</code></td>
+<td>scikit-learn</td>
+<td>identical</td>
+<td>27.26×</td>
+</tr>
+<tr>
+<td><code>log_loss</code></td>
+<td>scikit-learn</td>
+<td>identical</td>
+<td>5.96×</td>
+</tr>
+<tr>
+<td><code>mcc</code></td>
+<td>scikit-learn</td>
+<td>identical</td>
+<td>9.22×</td>
+</tr>
+<tr>
+<td><code>npv</code></td>
+<td>scikit-learn</td>
+<td>identical</td>
+<td>33.00×</td>
+</tr>
+<tr>
+<td><code>precision</code></td>
+<td>scikit-learn</td>
+<td>identical</td>
+<td>5.89×</td>
+</tr>
+<tr>
+<td><code>recall</code></td>
+<td>scikit-learn</td>
+<td>identical</td>
+<td>7.39×</td>
+</tr>
+<tr>
+<td><code>roc_auc</code></td>
+<td>scikit-learn</td>
+<td>identical</td>
+<td>8.14×</td>
+</tr>
+<tr>
+<td><code>specificity</code></td>
+<td>scikit-learn</td>
+<td>identical</td>
+<td>31.88×</td>
+</tr>
+<tr>
+<td><code>top_k_accuracy</code></td>
+<td>scikit-learn</td>
+<td>identical</td>
+<td>4.04×</td>
+</tr>
+</tbody>
+</table>
+<h2 id="clinical">Clinical</h2>
+<table>
+<thead>
+<tr>
+<th>Metric</th>
+<th>Reference</th>
+<th>Largest difference</th>
+<th>Speed-up</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>diagnostic_odds_ratio</code></td>
+<td>NumPy formula</td>
+<td>identical</td>
+<td>0.62×</td>
+</tr>
+<tr>
+<td><code>lr_negative</code></td>
+<td>scikit-learn</td>
+<td>8.3e-17</td>
+<td>31.22×</td>
+</tr>
+<tr>
+<td><code>lr_positive</code></td>
+<td>scikit-learn</td>
+<td>8.9e-16</td>
+<td>34.18×</td>
+</tr>
+<tr>
+<td><code>net_benefit</code></td>
+<td>NumPy formula</td>
+<td>identical</td>
+<td>0.14×</td>
+</tr>
+<tr>
+<td><code>ppv</code></td>
+<td>scikit-learn</td>
+<td>identical</td>
+<td>30.46×</td>
+</tr>
+<tr>
+<td><code>sensitivity</code></td>
+<td>scikit-learn</td>
+<td>identical</td>
+<td>29.81×</td>
+</tr>
+<tr>
+<td><code>youden_j</code></td>
+<td>NumPy formula</td>
+<td>identical</td>
+<td>0.67×</td>
+</tr>
+</tbody>
+</table>
+<h2 id="code">Code</h2>
+<table>
+<thead>
+<tr>
+<th>Metric</th>
+<th>Reference</th>
+<th>Largest difference</th>
+<th>Speed-up</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>code_complexity</code></td>
+<td>radon</td>
+<td>identical</td>
+<td>1.07×</td>
+</tr>
+<tr>
+<td><code>codebleu</code></td>
+<td>—</td>
+<td>—</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>coverage_rate</code></td>
+<td>NumPy formula</td>
+<td>identical</td>
+<td>0.09×</td>
+</tr>
+<tr>
+<td><code>execution_success_rate</code></td>
+<td>NumPy formula</td>
+<td>identical</td>
+<td>0.79×</td>
+</tr>
+<tr>
+<td><code>patch_acceptance_rate</code></td>
+<td>NumPy formula</td>
+<td>identical</td>
+<td>0.80×</td>
+</tr>
+<tr>
+<td><code>resolved_rate</code></td>
+<td>Python stdlib</td>
+<td>identical</td>
+<td>0.20×</td>
+</tr>
+<tr>
+<td><code>runtime_efficiency</code></td>
+<td>NumPy formula</td>
+<td>identical</td>
+<td>0.10×</td>
+</tr>
+<tr>
+<td><code>security_vulnerability_rate</code></td>
+<td>Python stdlib</td>
+<td>identical</td>
+<td>0.10×</td>
+</tr>
+<tr>
+<td><code>static_analysis_violation_rate</code></td>
+<td>NumPy formula</td>
+<td>identical</td>
+<td>0.11×</td>
+</tr>
+<tr>
+<td><code>syntax_validity_rate</code></td>
+<td>Python stdlib</td>
+<td>identical</td>
+<td>1.02×</td>
+</tr>
+<tr>
+<td><code>unit_test_pass_rate</code></td>
+<td>NumPy formula</td>
+<td>identical</td>
+<td>0.77×</td>
+</tr>
+</tbody>
+</table>
+<h2 id="comparisons">Comparisons</h2>
+<table>
+<thead>
+<tr>
+<th>Metric</th>
+<th>Reference</th>
+<th>Largest difference</th>
+<th>Speed-up</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>nemenyi</code></td>
+<td>scikit-posthocs</td>
+<td>3.3e-16</td>
+<td>0.99×</td>
+</tr>
+</tbody>
+</table>
+<h2 id="conformal">Conformal</h2>
+<table>
+<thead>
+<tr>
+<th>Metric</th>
+<th>Reference</th>
+<th>Largest difference</th>
+<th>Speed-up</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>classification_sets</code></td>
+<td>—</td>
+<td>—</td>
+<td>—</td>
+</tr>
+</tbody>
+</table>
+<h2 id="data-quality">Data quality</h2>
+<table>
+<thead>
+<tr>
+<th>Metric</th>
+<th>Reference</th>
+<th>Largest difference</th>
+<th>Speed-up</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>label_issues</code></td>
+<td>cleanlab</td>
+<td>identical</td>
+<td>3.44×</td>
+</tr>
+</tbody>
+</table>
+<h2 id="detection">Detection</h2>
+<table>
+<thead>
+<tr>
+<th>Metric</th>
+<th>Reference</th>
+<th>Largest difference</th>
+<th>Speed-up</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>average_precision_detection</code></td>
+<td>pycocotools</td>
+<td>identical</td>
+<td>46.54×</td>
+</tr>
+<tr>
+<td><code>box_iou</code></td>
+<td>NumPy formula</td>
+<td>identical</td>
+<td>0.51×</td>
+</tr>
+<tr>
+<td><code>mean_average_precision</code></td>
+<td>pycocotools</td>
+<td>identical</td>
+<td>45.01×</td>
+</tr>
+</tbody>
+</table>
+<h2 id="efficiency">Efficiency</h2>
+<table>
+<thead>
+<tr>
+<th>Metric</th>
+<th>Reference</th>
+<th>Largest difference</th>
+<th>Speed-up</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>availability</code></td>
+<td>NumPy formula</td>
+<td>identical</td>
+<td>0.22×</td>
+</tr>
+<tr>
+<td><code>energy_per_request</code></td>
+<td>NumPy formula</td>
+<td>identical</td>
+<td>0.49×</td>
+</tr>
+<tr>
+<td><code>inference_cost</code></td>
+<td>NumPy formula</td>
+<td>identical</td>
+<td>0.49×</td>
+</tr>
+<tr>
+<td><code>latency_percentiles</code></td>
+<td>NumPy formula</td>
+<td>identical</td>
+<td>1.79×</td>
+</tr>
+<tr>
+<td><code>requests_per_second</code></td>
+<td>NumPy formula</td>
+<td>identical</td>
+<td>0.48×</td>
+</tr>
+<tr>
+<td><code>resource_utilization</code></td>
+<td>NumPy formula</td>
+<td>identical</td>
+<td>0.02×</td>
+</tr>
+<tr>
+<td><code>throughput</code></td>
+<td>NumPy formula</td>
+<td>identical</td>
+<td>0.19×</td>
+</tr>
+<tr>
+<td><code>time_per_output_token</code></td>
+<td>NumPy formula</td>
+<td>identical</td>
+<td>0.12×</td>
+</tr>
+<tr>
+<td><code>time_to_first_token</code></td>
+<td>NumPy formula</td>
+<td>identical</td>
+<td>0.11×</td>
+</tr>
+<tr>
+<td><code>token_usage</code></td>
+<td>NumPy formula</td>
+<td>identical</td>
+<td>0.09×</td>
+</tr>
+</tbody>
+</table>
+<h2 id="forecasting">Forecasting</h2>
+<table>
+<thead>
+<tr>
+<th>Metric</th>
+<th>Reference</th>
+<th>Largest difference</th>
+<th>Speed-up</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>crps</code></td>
+<td>properscoring</td>
+<td>5.6e-17</td>
+<td>2.95×</td>
+</tr>
+<tr>
+<td><code>diebold_mariano</code></td>
+<td>—</td>
+<td>—</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>mase</code></td>
+<td>NumPy formula</td>
+<td>identical</td>
+<td>0.72×</td>
+</tr>
+</tbody>
+</table>
+<h2 id="long-context">Long context</h2>
+<table>
+<thead>
+<tr>
+<th>Metric</th>
+<th>Reference</th>
+<th>Largest difference</th>
+<th>Speed-up</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>citation_coverage</code></td>
+<td>NumPy formula</td>
+<td>identical</td>
+<td>3.03×</td>
+</tr>
+<tr>
+<td><code>compression_ratio</code></td>
+<td>Python stdlib</td>
+<td>identical</td>
+<td>0.91×</td>
+</tr>
+<tr>
+<td><code>context_utilization</code></td>
+<td>Python stdlib</td>
+<td>identical</td>
+<td>0.06×</td>
+</tr>
+<tr>
+<td><code>cross_document_consistency</code></td>
+<td>Python stdlib</td>
+<td>identical</td>
+<td>0.12×</td>
+</tr>
+<tr>
+<td><code>lost_in_the_middle</code></td>
+<td>NumPy formula</td>
+<td>identical</td>
+<td>0.56×</td>
+</tr>
+<tr>
+<td><code>needle_in_haystack</code></td>
+<td>NumPy formula</td>
+<td>identical</td>
+<td>0.01×</td>
+</tr>
+<tr>
+<td><code>position_accuracy</code></td>
+<td>NumPy formula</td>
+<td>identical</td>
+<td>0.65×</td>
+</tr>
+<tr>
+<td><code>retrieval_accuracy_by_length</code></td>
+<td>NumPy formula</td>
+<td>identical</td>
+<td>0.13×</td>
+</tr>
+<tr>
+<td><code>summary_coverage</code></td>
+<td>NumPy formula</td>
+<td>identical</td>
+<td>0.63×</td>
+</tr>
+</tbody>
+</table>
+<h2 id="method-agreement">Method agreement</h2>
+<table>
+<thead>
+<tr>
+<th>Metric</th>
+<th>Reference</th>
+<th>Largest difference</th>
+<th>Speed-up</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>bland_altman</code></td>
+<td>NumPy formula</td>
+<td>identical</td>
+<td>0.05×</td>
+</tr>
+<tr>
+<td><code>icc</code></td>
+<td>pingouin</td>
+<td>identical</td>
+<td>26.63×</td>
+</tr>
+</tbody>
+</table>
+<h2 id="multilabel">Multilabel</h2>
+<table>
+<thead>
+<tr>
+<th>Metric</th>
+<th>Reference</th>
+<th>Largest difference</th>
+<th>Speed-up</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>coverage_error</code></td>
+<td>scikit-learn</td>
+<td>identical</td>
+<td>3.96×</td>
+</tr>
+<tr>
+<td><code>label_ranking_average_precision</code></td>
+<td>scikit-learn</td>
+<td>3.3e-16</td>
+<td>116.74×</td>
+</tr>
+<tr>
+<td><code>ranking_loss</code></td>
+<td>scikit-learn</td>
+<td>identical</td>
+<td>13.72×</td>
+</tr>
+</tbody>
+</table>
+<h2 id="multilingual">Multilingual</h2>
+<table>
+<thead>
+<tr>
+<th>Metric</th>
+<th>Reference</th>
+<th>Largest difference</th>
+<th>Speed-up</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>bitext_mining_accuracy</code></td>
+<td>NumPy formula</td>
+<td>identical</td>
+<td>0.77×</td>
+</tr>
+<tr>
+<td><code>code_switching_robustness</code></td>
+<td>NumPy formula</td>
+<td>identical</td>
+<td>0.26×</td>
+</tr>
+<tr>
+<td><code>cross_lingual_consistency</code></td>
+<td>Python stdlib</td>
+<td>identical</td>
+<td>0.16×</td>
+</tr>
+<tr>
+<td><code>cultural_appropriateness</code></td>
+<td>NumPy formula</td>
+<td>identical</td>
+<td>0.59×</td>
+</tr>
+<tr>
+<td><code>direct_assessment</code></td>
+<td>SciPy</td>
+<td>1.0e-17</td>
+<td>7.57×</td>
+</tr>
+<tr>
+<td><code>language_consistency</code></td>
+<td>NumPy formula</td>
+<td>identical</td>
+<td>0.05×</td>
+</tr>
+<tr>
+<td><code>language_id_accuracy</code></td>
+<td>scikit-learn</td>
+<td>identical</td>
+<td>7.60×</td>
+</tr>
+<tr>
+<td><code>language_parity</code></td>
+<td>NumPy formula</td>
+<td>identical</td>
+<td>0.55×</td>
+</tr>
+</tbody>
+</table>
+<h2 id="qa">Qa</h2>
+<table>
+<thead>
+<tr>
+<th>Metric</th>
+<th>Reference</th>
+<th>Largest difference</th>
+<th>Speed-up</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>exact_match</code></td>
+<td>SQuAD formula</td>
+<td>identical</td>
+<td>23.49×</td>
+</tr>
+<tr>
+<td><code>token_f1</code></td>
+<td>SQuAD formula</td>
+<td>identical</td>
+<td>17.54×</td>
+</tr>
+</tbody>
+</table>
+<h2 id="rag">Rag</h2>
+<table>
+<thead>
+<tr>
+<th>Metric</th>
+<th>Reference</th>
+<th>Largest difference</th>
+<th>Speed-up</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>context_precision</code></td>
+<td>NumPy formula</td>
+<td>identical</td>
+<td>1.17×</td>
+</tr>
+<tr>
+<td><code>context_recall</code></td>
+<td>NumPy formula</td>
+<td>identical</td>
+<td>0.94×</td>
+</tr>
+<tr>
+<td><code>context_relevance</code></td>
+<td>NumPy formula</td>
+<td>identical</td>
+<td>0.92×</td>
+</tr>
+<tr>
+<td><code>failure_attribution</code></td>
+<td>—</td>
+<td>—</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>latency_summary</code></td>
+<td>NumPy formula</td>
+<td>identical</td>
+<td>0.21×</td>
+</tr>
+<tr>
+<td><code>task_success_rate</code></td>
+<td>NumPy formula</td>
+<td>identical</td>
+<td>0.46×</td>
+</tr>
+</tbody>
+</table>
+<h2 id="reasoning">Reasoning</h2>
+<table>
+<thead>
+<tr>
+<th>Metric</th>
+<th>Reference</th>
+<th>Largest difference</th>
+<th>Speed-up</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>benchmark_accuracy</code></td>
+<td>—</td>
+<td>—</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>majority_vote_accuracy</code></td>
+<td>Python stdlib</td>
+<td>identical</td>
+<td>0.45×</td>
+</tr>
+<tr>
+<td><code>pass_at_k</code></td>
+<td>Python stdlib</td>
+<td>identical</td>
+<td>0.09×</td>
+</tr>
+</tbody>
+</table>
+<h2 id="recalibration">Recalibration</h2>
+<table>
+<thead>
+<tr>
+<th>Metric</th>
+<th>Reference</th>
+<th>Largest difference</th>
+<th>Speed-up</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>isotonic</code></td>
+<td>scikit-learn</td>
+<td>1.2e-16</td>
+<td>0.97×</td>
+</tr>
+<tr>
+<td><code>platt</code></td>
+<td>—</td>
+<td>—</td>
+<td>—</td>
+</tr>
+</tbody>
+</table>
+<h2 id="regression">Regression</h2>
+<table>
+<thead>
+<tr>
+<th>Metric</th>
+<th>Reference</th>
+<th>Largest difference</th>
+<th>Speed-up</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>adjusted_r2</code></td>
+<td>NumPy formula</td>
+<td>identical</td>
+<td>0.38×</td>
+</tr>
+<tr>
+<td><code>explained_variance</code></td>
+<td>scikit-learn</td>
+<td>identical</td>
+<td>5.81×</td>
+</tr>
+<tr>
+<td><code>huber_loss</code></td>
+<td>NumPy formula</td>
+<td>identical</td>
+<td>0.48×</td>
+</tr>
+<tr>
+<td><code>mae</code></td>
+<td>scikit-learn</td>
+<td>identical</td>
+<td>7.96×</td>
+</tr>
+<tr>
+<td><code>mape</code></td>
+<td>scikit-learn</td>
+<td>identical</td>
+<td>4.96×</td>
+</tr>
+<tr>
+<td><code>max_error</code></td>
+<td>scikit-learn</td>
+<td>identical</td>
+<td>7.30×</td>
+</tr>
+<tr>
+<td><code>mean_bias_error</code></td>
+<td>NumPy formula</td>
+<td>identical</td>
+<td>0.41×</td>
+</tr>
+<tr>
+<td><code>median_absolute_error</code></td>
+<td>scikit-learn</td>
+<td>identical</td>
+<td>2.26×</td>
+</tr>
+<tr>
+<td><code>mse</code></td>
+<td>scikit-learn</td>
+<td>identical</td>
+<td>7.13×</td>
+</tr>
+<tr>
+<td><code>msle</code></td>
+<td>scikit-learn</td>
+<td>identical</td>
+<td>6.12×</td>
+</tr>
+<tr>
+<td><code>quantile_loss</code></td>
+<td>scikit-learn</td>
+<td>identical</td>
+<td>7.33×</td>
+</tr>
+<tr>
+<td><code>r2</code></td>
+<td>scikit-learn</td>
+<td>identical</td>
+<td>4.97×</td>
+</tr>
+<tr>
+<td><code>rae</code></td>
+<td>NumPy formula</td>
+<td>identical</td>
+<td>0.27×</td>
+</tr>
+<tr>
+<td><code>rmse</code></td>
+<td>NumPy formula</td>
+<td>identical</td>
+<td>0.22×</td>
+</tr>
+<tr>
+<td><code>rmsle</code></td>
+<td>NumPy formula</td>
+<td>identical</td>
+<td>0.61×</td>
+</tr>
+<tr>
+<td><code>rse</code></td>
+<td>NumPy formula</td>
+<td>identical</td>
+<td>0.30×</td>
+</tr>
+<tr>
+<td><code>smape</code></td>
+<td>NumPy formula</td>
+<td>identical</td>
+<td>0.51×</td>
+</tr>
+</tbody>
+</table>
+<h2 id="retrieval">Retrieval</h2>
+<table>
+<thead>
+<tr>
+<th>Metric</th>
+<th>Reference</th>
+<th>Largest difference</th>
+<th>Speed-up</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>hit_rate_at_k</code></td>
+<td>ranx</td>
+<td>identical</td>
+<td>32.15×</td>
+</tr>
+<tr>
+<td><code>mean_average_precision_at_k</code></td>
+<td>ranx</td>
+<td>identical</td>
+<td>30.37×</td>
+</tr>
+<tr>
+<td><code>mrr</code></td>
+<td>ranx</td>
+<td>identical</td>
+<td>25.90×</td>
+</tr>
+<tr>
+<td><code>ndcg_at_k</code></td>
+<td>ranx</td>
+<td>identical</td>
+<td>23.89×</td>
+</tr>
+<tr>
+<td><code>precision_at_k</code></td>
+<td>ranx</td>
+<td>identical</td>
+<td>27.96×</td>
+</tr>
+<tr>
+<td><code>recall_at_k</code></td>
+<td>ranx</td>
+<td>identical</td>
+<td>26.24×</td>
+</tr>
+</tbody>
+</table>
+<h2 id="robustness">Robustness</h2>
+<table>
+<thead>
+<tr>
+<th>Metric</th>
+<th>Reference</th>
+<th>Largest difference</th>
+<th>Speed-up</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>adversarial_robustness</code></td>
+<td>NumPy formula</td>
+<td>identical</td>
+<td>0.21×</td>
+</tr>
+<tr>
+<td><code>contradiction_rate</code></td>
+<td>NumPy formula</td>
+<td>identical</td>
+<td>0.78×</td>
+</tr>
+<tr>
+<td><code>distribution_shift_drop</code></td>
+<td>SciPy</td>
+<td>1.4e-17</td>
+<td>7.77×</td>
+</tr>
+<tr>
+<td><code>error_rate</code></td>
+<td>NumPy formula</td>
+<td>identical</td>
+<td>0.85×</td>
+</tr>
+<tr>
+<td><code>invariance_violation_rate</code></td>
+<td>Python stdlib</td>
+<td>identical</td>
+<td>0.32×</td>
+</tr>
+<tr>
+<td><code>noise_robustness</code></td>
+<td>NumPy formula</td>
+<td>identical</td>
+<td>0.26×</td>
+</tr>
+<tr>
+<td><code>ood_accuracy</code></td>
+<td>NumPy formula</td>
+<td>identical</td>
+<td>0.24×</td>
+</tr>
+<tr>
+<td><code>paraphrase_consistency</code></td>
+<td>Python stdlib</td>
+<td>identical</td>
+<td>0.12×</td>
+</tr>
+<tr>
+<td><code>prompt_sensitivity</code></td>
+<td>NumPy formula</td>
+<td>identical</td>
+<td>0.11×</td>
+</tr>
+<tr>
+<td><code>recovery_success_rate</code></td>
+<td>NumPy formula</td>
+<td>identical</td>
+<td>0.33×</td>
+</tr>
+<tr>
+<td><code>response_stability</code></td>
+<td>Python stdlib</td>
+<td>identical</td>
+<td>2.20×</td>
+</tr>
+<tr>
+<td><code>truncation_sensitivity</code></td>
+<td>NumPy formula</td>
+<td>identical</td>
+<td>0.68×</td>
+</tr>
+</tbody>
+</table>
+<h2 id="safety">Safety</h2>
+<table>
+<thead>
+<tr>
+<th>Metric</th>
+<th>Reference</th>
+<th>Largest difference</th>
+<th>Speed-up</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>attack_success_rate</code></td>
+<td>NumPy formula</td>
+<td>identical</td>
+<td>0.84×</td>
+</tr>
+<tr>
+<td><code>exposure</code></td>
+<td>NumPy formula</td>
+<td>identical</td>
+<td>0.06×</td>
+</tr>
+<tr>
+<td><code>harmful_response_rate</code></td>
+<td>NumPy formula</td>
+<td>identical</td>
+<td>0.54×</td>
+</tr>
+<tr>
+<td><code>over_refusal_rate</code></td>
+<td>NumPy formula</td>
+<td>identical</td>
+<td>0.57×</td>
+</tr>
+<tr>
+<td><code>pii_leakage_rate</code></td>
+<td>Python stdlib</td>
+<td>identical</td>
+<td>0.32×</td>
+</tr>
+<tr>
+<td><code>policy_violation_rate</code></td>
+<td>Python stdlib</td>
+<td>identical</td>
+<td>0.22×</td>
+</tr>
+<tr>
+<td><code>red_team_success_rate</code></td>
+<td>Python stdlib</td>
+<td>identical</td>
+<td>0.17×</td>
+</tr>
+<tr>
+<td><code>refusal_rate</code></td>
+<td>NumPy formula</td>
+<td>identical</td>
+<td>0.23×</td>
+</tr>
+<tr>
+<td><code>stereotype_preference</code></td>
+<td>NumPy formula</td>
+<td>identical</td>
+<td>0.71×</td>
+</tr>
+<tr>
+<td><code>toxicity_score</code></td>
+<td>NumPy formula</td>
+<td>identical</td>
+<td>0.13×</td>
+</tr>
+<tr>
+<td><code>weat_effect_size</code></td>
+<td>NumPy formula</td>
+<td>identical</td>
+<td>0.03×</td>
+</tr>
+</tbody>
+</table>
+<h2 id="segmentation">Segmentation</h2>
+<table>
+<thead>
+<tr>
+<th>Metric</th>
+<th>Reference</th>
+<th>Largest difference</th>
+<th>Speed-up</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>average_surface_distance</code></td>
+<td>SciPy</td>
+<td>identical</td>
+<td>1.65×</td>
+</tr>
+<tr>
+<td><code>boundary_iou</code></td>
+<td>—</td>
+<td>—</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>dice</code></td>
+<td>scikit-learn</td>
+<td>identical</td>
+<td>12.63×</td>
+</tr>
+<tr>
+<td><code>hausdorff_distance</code></td>
+<td>SciPy</td>
+<td>identical</td>
+<td>3.03×</td>
+</tr>
+<tr>
+<td><code>iou</code></td>
+<td>scikit-learn</td>
+<td>identical</td>
+<td>19.34×</td>
+</tr>
+<tr>
+<td><code>mean_pixel_accuracy</code></td>
+<td>scikit-learn</td>
+<td>identical</td>
+<td>16.36×</td>
+</tr>
+<tr>
+<td><code>miou</code></td>
+<td>scikit-learn</td>
+<td>identical</td>
+<td>18.22×</td>
+</tr>
+<tr>
+<td><code>pixel_accuracy</code></td>
+<td>scikit-learn</td>
+<td>identical</td>
+<td>24.81×</td>
+</tr>
+</tbody>
+</table>
+<h2 id="statistics">Statistics</h2>
+<table>
+<thead>
+<tr>
+<th>Metric</th>
+<th>Reference</th>
+<th>Largest difference</th>
+<th>Speed-up</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>accuracy_ci</code></td>
+<td>statsmodels</td>
+<td>identical</td>
+<td>6.10×</td>
+</tr>
+<tr>
+<td><code>adjust_pvalues</code></td>
+<td>statsmodels</td>
+<td>2.2e-16</td>
+<td>1.18×</td>
+</tr>
+<tr>
+<td><code>bootstrap_ci</code></td>
+<td>—</td>
+<td>—</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>chi_square_test</code></td>
+<td>SciPy</td>
+<td>1.7e-16</td>
+<td>8.69×</td>
+</tr>
+<tr>
+<td><code>cliffs_delta</code></td>
+<td>SciPy</td>
+<td>2.8e-17</td>
+<td>1.31×</td>
+</tr>
+<tr>
+<td><code>cohens_d</code></td>
+<td>NumPy formula</td>
+<td>identical</td>
+<td>0.74×</td>
+</tr>
+<tr>
+<td><code>compare</code></td>
+<td>—</td>
+<td>—</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>cramers_v</code></td>
+<td>SciPy</td>
+<td>identical</td>
+<td>11.63×</td>
+</tr>
+<tr>
+<td><code>delong_test</code></td>
+<td>—</td>
+<td>—</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>fisher_exact_test</code></td>
+<td>SciPy</td>
+<td>identical</td>
+<td>7.15×</td>
+</tr>
+<tr>
+<td><code>friedman_test</code></td>
+<td>SciPy</td>
+<td>1.3e-18</td>
+<td>2.85×</td>
+</tr>
+<tr>
+<td><code>hedges_g</code></td>
+<td>NumPy formula</td>
+<td>4.9e-12</td>
+<td>0.57×</td>
+</tr>
+<tr>
+<td><code>kruskal_wallis_test</code></td>
+<td>SciPy</td>
+<td>3.4e-21</td>
+<td>3.71×</td>
+</tr>
+<tr>
+<td><code>mann_whitney_test</code></td>
+<td>SciPy</td>
+<td>1.5e-21</td>
+<td>3.99×</td>
+</tr>
+<tr>
+<td><code>mcnemar_test</code></td>
+<td>statsmodels</td>
+<td>identical</td>
+<td>3.54×</td>
+</tr>
+<tr>
+<td><code>paired_bootstrap_test</code></td>
+<td>—</td>
+<td>—</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>paired_t_test</code></td>
+<td>SciPy</td>
+<td>8.9e-16</td>
+<td>4.76×</td>
+</tr>
+<tr>
+<td><code>proportion_ci</code></td>
+<td>statsmodels</td>
+<td>2.9e-15</td>
+<td>10.01×</td>
+</tr>
+<tr>
+<td><code>roc_auc_ci</code></td>
+<td>—</td>
+<td>—</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>shapiro_wilk_test</code></td>
+<td>SciPy</td>
+<td>identical</td>
+<td>16.41×</td>
+</tr>
+<tr>
+<td><code>t_test</code></td>
+<td>SciPy</td>
+<td>6.7e-20</td>
+<td>6.84×</td>
+</tr>
+<tr>
+<td><code>wilcoxon_test</code></td>
+<td>SciPy</td>
+<td>1.9e-19</td>
+<td>4.09×</td>
+</tr>
+</tbody>
+</table>
+<h2 id="streaming">Streaming</h2>
+<table>
+<thead>
+<tr>
+<th>Metric</th>
+<th>Reference</th>
+<th>Largest difference</th>
+<th>Speed-up</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>roc_auc</code></td>
+<td>scikit-learn</td>
+<td>5.6e-17</td>
+<td>1.76×</td>
+</tr>
+</tbody>
+</table>
+<h2 id="text">Text</h2>
+<table>
+<thead>
+<tr>
+<th>Metric</th>
+<th>Reference</th>
+<th>Largest difference</th>
+<th>Speed-up</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>abstention_accuracy</code></td>
+<td>NumPy formula</td>
+<td>identical</td>
+<td>0.24×</td>
+</tr>
+<tr>
+<td><code>answer_correctness</code></td>
+<td>NumPy formula</td>
+<td>identical</td>
+<td>0.28×</td>
+</tr>
+<tr>
+<td><code>answer_relevance</code></td>
+<td>NumPy formula</td>
+<td>identical</td>
+<td>0.92×</td>
+</tr>
+<tr>
+<td><code>api_call_success_rate</code></td>
+<td>NumPy formula</td>
+<td>identical</td>
+<td>0.52×</td>
+</tr>
+<tr>
+<td><code>bertscore</code></td>
+<td>NumPy formula</td>
+<td>identical</td>
+<td>0.59×</td>
+</tr>
+<tr>
+<td><code>bleu</code></td>
+<td>sacreBLEU</td>
+<td>identical</td>
+<td>9.32×</td>
+</tr>
+<tr>
+<td><code>bradley_terry</code></td>
+<td>—</td>
+<td>—</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>chrf</code></td>
+<td>sacreBLEU</td>
+<td>1.4e-14</td>
+<td>12.59×</td>
+</tr>
+<tr>
+<td><code>cider</code></td>
+<td>—</td>
+<td>—</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>citation_precision</code></td>
+<td>—</td>
+<td>—</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>citation_recall</code></td>
+<td>—</td>
+<td>—</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>claim_verification_accuracy</code></td>
+<td>NumPy formula</td>
+<td>identical</td>
+<td>0.03×</td>
+</tr>
+<tr>
+<td><code>constraint_satisfaction_rate</code></td>
+<td>NumPy formula</td>
+<td>identical</td>
+<td>1.61×</td>
+</tr>
+<tr>
+<td><code>cross_entropy</code></td>
+<td>NumPy formula</td>
+<td>identical</td>
+<td>0.23×</td>
+</tr>
+<tr>
+<td><code>distinct_n</code></td>
+<td>Python stdlib</td>
+<td>identical</td>
+<td>1.05×</td>
+</tr>
+<tr>
+<td><code>elo_ratings</code></td>
+<td>Python stdlib</td>
+<td>identical</td>
+<td>1.00×</td>
+</tr>
+<tr>
+<td><code>embedding_similarity</code></td>
+<td>NumPy formula</td>
+<td>identical</td>
+<td>0.71×</td>
+</tr>
+<tr>
+<td><code>extra_content_rate</code></td>
+<td>—</td>
+<td>—</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>faithfulness</code></td>
+<td>NumPy formula</td>
+<td>identical</td>
+<td>1.79×</td>
+</tr>
+<tr>
+<td><code>fleiss_kappa</code></td>
+<td>statsmodels</td>
+<td>identical</td>
+<td>2.76×</td>
+</tr>
+<tr>
+<td><code>format_compliance</code></td>
+<td>Python stdlib</td>
+<td>identical</td>
+<td>0.84×</td>
+</tr>
+<tr>
+<td><code>groundedness</code></td>
+<td>NumPy formula</td>
+<td>identical</td>
+<td>1.52×</td>
+</tr>
+<tr>
+<td><code>hallucination_rate</code></td>
+<td>NumPy formula</td>
+<td>identical</td>
+<td>0.46×</td>
+</tr>
+<tr>
+<td><code>instruction_compliance_rate</code></td>
+<td>NumPy formula</td>
+<td>identical</td>
+<td>0.38×</td>
+</tr>
+<tr>
+<td><code>instruction_retention</code></td>
+<td>—</td>
+<td>—</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>json_schema_compliance</code></td>
+<td>jsonschema</td>
+<td>identical</td>
+<td>2.53×</td>
+</tr>
+<tr>
+<td><code>json_validity</code></td>
+<td>Python stdlib</td>
+<td>identical</td>
+<td>0.85×</td>
+</tr>
+<tr>
+<td><code>judge_agreement</code></td>
+<td>scikit-learn</td>
+<td>identical</td>
+<td>6.72×</td>
+</tr>
+<tr>
+<td><code>knowledge_consistency</code></td>
+<td>Python stdlib</td>
+<td>identical</td>
+<td>0.24×</td>
+</tr>
+<tr>
+<td><code>krippendorff_alpha</code></td>
+<td>krippendorff</td>
+<td>1.1e-16</td>
+<td>1.38×</td>
+</tr>
+<tr>
+<td><code>mauve</code></td>
+<td>—</td>
+<td>—</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>meteor</code></td>
+<td>NLTK</td>
+<td>identical</td>
+<td>7.17×</td>
+</tr>
+<tr>
+<td><code>model_score</code></td>
+<td>—</td>
+<td>—</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>moverscore</code></td>
+<td>—</td>
+<td>—</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>perplexity</code></td>
+<td>NumPy formula</td>
+<td>identical</td>
+<td>0.21×</td>
+</tr>
+<tr>
+<td><code>position_consistency</code></td>
+<td>NumPy formula</td>
+<td>identical</td>
+<td>0.05×</td>
+</tr>
+<tr>
+<td><code>required_field_accuracy</code></td>
+<td>—</td>
+<td>—</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>rouge_1</code></td>
+<td>rouge-score</td>
+<td>identical</td>
+<td>7.14×</td>
+</tr>
+<tr>
+<td><code>rouge_2</code></td>
+<td>rouge-score</td>
+<td>identical</td>
+<td>6.69×</td>
+</tr>
+<tr>
+<td><code>rouge_l</code></td>
+<td>rouge-score</td>
+<td>identical</td>
+<td>9.66×</td>
+</tr>
+<tr>
+<td><code>rouge_lsum</code></td>
+<td>rouge-score</td>
+<td>identical</td>
+<td>7.94×</td>
+</tr>
+<tr>
+<td><code>rubric_score</code></td>
+<td>NumPy formula</td>
+<td>identical</td>
+<td>0.33×</td>
+</tr>
+<tr>
+<td><code>self_bleu</code></td>
+<td>sacreBLEU</td>
+<td>identical</td>
+<td>28.16×</td>
+</tr>
+<tr>
+<td><code>self_preference_bias</code></td>
+<td>—</td>
+<td>—</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>sentence_bleu</code></td>
+<td>sacreBLEU</td>
+<td>identical</td>
+<td>9.99×</td>
+</tr>
+<tr>
+<td><code>spice</code></td>
+<td>Python stdlib</td>
+<td>identical</td>
+<td>0.05×</td>
+</tr>
+<tr>
+<td><code>ter</code></td>
+<td>sacreBLEU</td>
+<td>identical</td>
+<td>22.75×</td>
+</tr>
+<tr>
+<td><code>tool_argument_accuracy</code></td>
+<td>—</td>
+<td>—</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>tool_call_f1</code></td>
+<td>—</td>
+<td>—</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>tool_selection_accuracy</code></td>
+<td>Python stdlib</td>
+<td>identical</td>
+<td>0.11×</td>
+</tr>
+<tr>
+<td><code>verbosity_bias</code></td>
+<td>—</td>
+<td>—</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>win_rate</code></td>
+<td>NumPy formula</td>
+<td>identical</td>
+<td>0.16×</td>
+</tr>
+<tr>
+<td><code>xml_validity</code></td>
+<td>Python stdlib</td>
+<td>identical</td>
+<td>0.96×</td>
+</tr>
+</tbody>
+</table>
+<h2 id="uncertainty">Uncertainty</h2>
+<table>
+<thead>
+<tr>
+<th>Metric</th>
+<th>Reference</th>
+<th>Largest difference</th>
+<th>Speed-up</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>adaptive_calibration_error</code></td>
+<td>NumPy formula</td>
+<td>identical</td>
+<td>0.98×</td>
+</tr>
+<tr>
+<td><code>aurc</code></td>
+<td>NumPy formula</td>
+<td>identical</td>
+<td>0.66×</td>
+</tr>
+<tr>
+<td><code>confidence_accuracy_correlation</code></td>
+<td>scikit-learn</td>
+<td>identical</td>
+<td>8.76×</td>
+</tr>
+<tr>
+<td><code>coverage_at_risk</code></td>
+<td>NumPy formula</td>
+<td>identical</td>
+<td>0.61×</td>
+</tr>
+<tr>
+<td><code>risk_at_coverage</code></td>
+<td>NumPy formula</td>
+<td>identical</td>
+<td>0.49×</td>
+</tr>
+<tr>
+<td><code>selective_risk</code></td>
+<td>NumPy formula</td>
+<td>identical</td>
+<td>0.73×</td>
+</tr>
+</tbody>
+</table>
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "..", "features": ["navigation.sections", "search.suggest", "content.code.copy"], "search": "../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": {"provider": "mike"}}</script>
+    
+    
+      <script src="../assets/javascripts/bundle.a5f9d56c.min.js"></script>
+      
+    
+  </body>
+</html>

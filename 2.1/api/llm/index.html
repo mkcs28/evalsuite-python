@@ -492,6 +492,33 @@
   
   
     <li class="md-nav__item">
+      <a href="../../parity/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Parity with reference libraries
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../deprecation/" class="md-nav__link">
         
   
@@ -534,10 +561,10 @@
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4" checked>
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5" checked>
         
           
-          <label class="md-nav__link" for="__nav_4" id="__nav_4_label" tabindex="">
+          <label class="md-nav__link" for="__nav_5" id="__nav_5_label" tabindex="">
             
   
   
@@ -555,8 +582,8 @@
             <span class="md-nav__icon md-icon"></span>
           </label>
         
-        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_4_label" aria-expanded="true">
-          <label class="md-nav__title" for="__nav_4">
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_5">
             <span class="md-nav__icon md-icon"></span>
             
   
@@ -1981,11 +2008,13 @@ rates and cluster-bootstrap percentile intervals (by dialogue / episode) for mea
 
         <p>Run <code>model</code> on every prompt and return one record per prompt: <code>id</code>, <code>prompt</code>, <code>prediction</code> (the
 output text), <code>latency_s</code>, <code>input_tokens</code>, <code>output_tokens</code> and <code>cached</code>. <code>model</code> is
-<code>"openai:&lt;model&gt;"</code>, <code>"anthropic:&lt;model&gt;"</code>, <code>"gemini:&lt;model&gt;"</code>, <code>"mistral:&lt;model&gt;"</code>, a local
+<code>"openai:&lt;model&gt;"</code>, <code>"anthropic:&lt;model&gt;"</code>, <code>"gemini:&lt;model&gt;"</code>, <code>"azure:&lt;deployment&gt;"</code>,
+<code>"cohere:&lt;model&gt;"</code>, the OpenAI-compatible hosts <code>mistral</code>, <code>groq</code>, <code>together</code>, <code>deepseek</code>,
+<code>openrouter</code>, <code>fireworks</code>, <code>xai</code> and <code>perplexity</code> (<code>"groq:&lt;model&gt;"</code> and so on), a local
 OpenAI-compatible server (<code>"ollama:&lt;model&gt;"</code>, <code>"vllm:&lt;model&gt;"</code>, or <code>"compatible:&lt;model&gt;"</code> with
 <code>base_url=</code>), or a callable taking a prompt and returning text (or a dict with <code>output</code> and optional token
 counts). API keys are read only from the provider's environment variable (<code>OPENAI_API_KEY</code>,
-<code>ANTHROPIC_API_KEY</code>, <code>GEMINI_API_KEY</code>, <code>MISTRAL_API_KEY</code>) and are never stored. Failed calls are retried
+<code>ANTHROPIC_API_KEY</code>, <code>GEMINI_API_KEY</code>, <code>GROQ_API_KEY</code>, …) and are never stored. Failed calls are retried
 with exponential back-off and jitter (honouring <code>Retry-After</code> on rate limits); errors that cannot succeed on
 retry (bad request, bad key, unknown model) fail at once. <code>prompts</code> may be strings or records with <code>prompt</code> (and <code>id</code>)
 such as :func:<code>load_benchmark</code> returns. <code>params</code> (<code>temperature</code>, <code>max_tokens</code>, …) go to the provider and
@@ -2777,14 +2806,14 @@ best.get("model"), best.get("rank")
         <p>Score several models' outputs and rank them with intervals and paired tests (see the module docs).</p>
 <p><code>runs</code> maps model names to records (a JSONL / JSON path, a list of dicts or a DataFrame). <code>references</code>
 optionally supplies the gold answers separately (records with <code>id</code> and <code>reference</code>). <code>scorer</code> is one
-of "exact_match" (SQuAD-normalised), "contains", "gsm8k", "boxed", "choice", "last_line", "numeric", or a
+of "exact_match" (SQuAD-normalised), "contains", "gsm8k", "boxed", "math" (MATH's answer equivalence),
+"choice", "yes_no", "last_line", "numeric", or a
 callable (prediction, reference) -&gt; score in [0, 1]; records with a <code>correct</code> or <code>score</code> field are used
 as given. <code>train_corpus</code> (iterable of texts) enables the contamination check.
-<code>benchmark</code> (<code>"gsm8k"</code>, <code>"mmlu"</code>, <code>"arc"</code>, <code>"arc-easy"</code>, <code>"truthfulqa"</code>, <code>"humaneval"</code>) picks
-that
-benchmark's scorer (unless <code>scorer</code> is given); pass <code>references=es.load_benchmark(name)</code> for its gold
-answers and categories. For HumanEval, records carry <code>passed</code> (or <code>n_samples</code> / <code>n_correct</code>) from your
-own sandboxed execution; the score is pass@1.</p>
+<code>benchmark</code> (any name in <code>evalsuite.BENCHMARKS</code>, such as <code>"gsm8k"</code>, <code>"mmlu"</code> or <code>"hellaswag"</code>)
+picks that benchmark's scorer (unless <code>scorer</code> is given); pass <code>references=es.load_benchmark(name)</code> for its
+gold answers and categories. For HumanEval and MBPP, records carry <code>passed</code> (or <code>n_samples</code> /
+<code>n_correct</code>) from your own sandboxed execution; the score is pass@1.</p>
 
 
     </div>
