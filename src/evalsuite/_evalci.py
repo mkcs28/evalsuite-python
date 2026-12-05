@@ -18,6 +18,7 @@ from typing import Any, Optional
 import numpy as np
 
 from .core.exceptions import InputValidationError
+from .core.options import make_rng
 from .core.result import EvaluationResult, MetricResult
 
 _PROPORTIONS = {"precision", "recall", "specificity", "npv", "sensitivity", "ppv"}
@@ -316,7 +317,7 @@ def _attach_clustered(
     if g < 2:
         raise InputValidationError("Clustered intervals need at least two clusters.")
     kwargs = _metric_kwargs(names, result)
-    rng = np.random.default_rng(random_state)
+    rng = make_rng(random_state)
     draws = [rng.integers(0, g, g) for _ in range(n_resamples)]
     w = None if sample_weight is None else np.asarray(sample_weight, dtype=float)
 

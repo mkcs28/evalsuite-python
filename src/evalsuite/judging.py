@@ -33,6 +33,7 @@ import numpy as np
 
 from . import _stats as stats
 from .core.exceptions import InputValidationError
+from .core.options import MAX_DRAWS, as_float, as_int, make_rng
 
 __all__ = ["JudgeReport", "RubricReport", "judge_report", "rubric_report"]
 
@@ -174,6 +175,9 @@ def judge_report(
     responses were shown in the other order, again by identity), ``length_a`` / ``length_b`` (or
     ``response_a`` / ``response_b`` to measure them), ``judge`` (the judge model's name) and ``human`` (a human
     verdict on the same comparison)."""
+    level = as_float(level, "level", finite=False)
+    alpha = as_float(alpha, "alpha", finite=False)
+    n_resamples = as_int(n_resamples, "n_resamples", minimum=1, maximum=MAX_DRAWS)
     rows = _records(records)
     if not 0 < level < 1 or not 0 < alpha < 1:
         raise InputValidationError("level and alpha must be between 0 and 1.")
@@ -216,7 +220,7 @@ def judge_report(
         return dict(zip(r.labels or (), np.atleast_1d(r.value).tolist()))
 
     point = bt(comps)
-    rng = np.random.default_rng(random_state)
+    rng = make_rng(random_state)
     boots: dict[str, list[float]] = defaultdict(list)
     if point is not None:
         from .text.judge import _bt_fit
@@ -472,6 +476,7 @@ def rubric_report(
     """Rubric scores: records with ``id`` (item), ``model``, ``criterion``, ``score`` and optionally ``rater``
     (several raters per item and criterion give inter-rater reliability; ``scale`` is Krippendorff's level) and
     ``human`` (a human score for the same item, model and criterion)."""
+    level = as_float(level, "level", finite=False)
     rows = _records(records)
     groups: dict[tuple[str, str], list[float]] = defaultdict(list)
     per_item: dict[tuple[Any, str, str], list[float]] = defaultdict(list)

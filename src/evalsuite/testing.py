@@ -19,6 +19,8 @@ import math
 import operator
 from typing import Any, Callable, Optional
 
+from .core.options import as_float
+
 __all__ = ["assert_metric", "assert_no_regression", "MetricAssertionError"]
 
 _OPS: dict[str, Callable[[float, float], bool]] = {
@@ -49,6 +51,8 @@ def assert_metric(
 ) -> float:
     """Fail unless ``<metric> <op> bar`` holds for the estimate (``using="value"``) or an interval bound
     (``"ci_low"`` / ``"ci_high"``). ``tolerance`` is allowed slack. Returns the number that was compared."""
+    bar = as_float(bar, "bar", finite=False)
+    tolerance = as_float(tolerance, "tolerance", finite=False)
     if op not in _OPS:
         raise ValueError(f"op must be one of {', '.join(_OPS)}; got {op!r}.")
     if using not in ("value", "ci_low", "ci_high"):
@@ -82,6 +86,7 @@ def assert_no_regression(
 ) -> None:
     """Fail when :func:`evalsuite.check_regression` finds a metric that got clearly worse than the latest
     recorded evaluation (passes when there is no history yet)."""
+    tolerance = as_float(tolerance, "tolerance", finite=False)
     from .workflow import check_regression
 
     out = check_regression(result, model=model, dataset=dataset, path=path, tolerance=tolerance)

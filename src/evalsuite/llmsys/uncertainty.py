@@ -15,6 +15,7 @@ from typing import Any
 import numpy as np
 
 from ..core.exceptions import InputValidationError
+from ..core.options import as_float, as_int
 from ..core.registry import register
 from ..core.result import MetricResult
 from ._common import bools, floats, same_length
@@ -78,6 +79,7 @@ def risk_coverage_curve(correct: Any, confidence: Any) -> tuple[np.ndarray, np.n
     higher_is_better=False,
 )
 def adaptive_calibration_error(correct: Any, confidence: Any, *, n_bins: int = 15) -> MetricResult:
+    n_bins = as_int(n_bins, "n_bins", minimum=1, maximum=1_000_000)
     c, p = _inputs(correct, confidence)
     if isinstance(n_bins, bool) or not isinstance(n_bins, int) or n_bins < 1:
         raise InputValidationError("n_bins must be a positive integer.")
@@ -102,6 +104,7 @@ def adaptive_calibration_error(correct: Any, confidence: Any, *, n_bins: int = 1
     higher_is_better=False,
 )
 def selective_risk(correct: Any, confidence: Any, *, coverage: float = 0.8) -> MetricResult:
+    coverage = as_float(coverage, "coverage", finite=False)
     if not 0 < coverage <= 1:
         raise InputValidationError("coverage must be in (0, 1].")
     c, p = _inputs(correct, confidence)
@@ -153,6 +156,7 @@ def aurc(correct: Any, confidence: Any) -> MetricResult:
     higher_is_better=False,
 )
 def risk_at_coverage(correct: Any, confidence: Any, *, coverage: float = 0.8) -> MetricResult:
+    coverage = as_float(coverage, "coverage", finite=False)
     if not 0 < coverage <= 1:
         raise InputValidationError("coverage must be in (0, 1].")
     cov, risk, thr = risk_coverage_curve(correct, confidence)
@@ -177,6 +181,7 @@ def risk_at_coverage(correct: Any, confidence: Any, *, coverage: float = 0.8) ->
     references=(_REF_ELYANIV, _REF_GEIFMAN),
 )
 def coverage_at_risk(correct: Any, confidence: Any, *, risk: float = 0.05) -> MetricResult:
+    risk = as_float(risk, "risk", finite=False)
     if not 0 <= risk < 1:
         raise InputValidationError("risk must be in [0, 1).")
     cov, r, thr = risk_coverage_curve(correct, confidence)

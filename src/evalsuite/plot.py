@@ -14,6 +14,7 @@ from typing import TYPE_CHECKING, Any, Optional, Union, cast
 import numpy as np
 
 from .core.exceptions import InputValidationError, OptionalDependencyError
+from .core.options import make_rng
 from .core.types import ArrayLike
 
 if TYPE_CHECKING:
@@ -533,7 +534,7 @@ def ratings(
     point = _rating_fit(method, rows)
     names = list(point.labels or ())
     est = np.asarray(point.value, dtype=float)
-    rng = np.random.default_rng(random_state)
+    rng = make_rng(random_state)
     boot, failed = [], 0
     for _ in range(int(n_resamples)):
         sample = [rows[i] for i in rng.integers(0, len(rows), len(rows))]

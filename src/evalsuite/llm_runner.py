@@ -21,6 +21,7 @@ from collections.abc import Mapping, Sequence
 from typing import Any, Callable, Optional, Union
 
 from .core.exceptions import InputValidationError
+from .core.options import as_float
 
 __all__ = ["parse_score", "parse_verdict", "run_benchmark", "run_judge", "run_rubric"]
 
@@ -66,6 +67,7 @@ def run_benchmark(
 
     Code benchmarks (HumanEval, MBPP) are not run here: EvalSuite never executes model-generated code. Run
     the completions in your own sandbox and pass ``passed`` per item to :func:`leaderboard`."""
+    level = as_float(level, "level", finite=False)
     from .harness import leaderboard
     from .llm_benchmarks import load_benchmark, spec
     from .llm_eval import run_model
@@ -178,6 +180,7 @@ def run_judge(
     intervals, position / length bias tests); ``return_records=True`` returns ``(report, records)``.
     Unparseable verdicts are left out with a warning (an error is raised if none could be read).
     ``template`` overrides the prompt (fields ``{prompt}``, ``{a}``, ``{b}``)."""
+    level = as_float(level, "level", finite=False)
     from .judging import judge_report
     from .llm_eval import run_model
 
@@ -250,6 +253,7 @@ def run_rubric(
     criterion with t intervals); ``return_records=True`` returns ``(report, records)``. Replies without a
     readable score in range are left out. ``template`` overrides the prompt (fields ``{prompt}``,
     ``{response}``, ``{name}``, ``{criterion}``, ``{lo}``, ``{hi}``)."""
+    level = as_float(level, "level", finite=False)
     from .judging import rubric_report
     from .llm_eval import run_model
 

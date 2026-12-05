@@ -9,6 +9,7 @@ from typing import Any, Callable, TypeVar, Union
 import numpy as np
 
 from ..core.exceptions import InputValidationError
+from ..core.options import as_list
 
 F = TypeVar("F", bound=Callable[..., Any])
 
@@ -30,9 +31,7 @@ def _seq(x: Any, name: str) -> list[Any]:
         raise InputValidationError(f"{name} is required but was None.")
     if isinstance(x, (str, bytes)):
         raise InputValidationError(f"{name} must be a list (one entry per example), not a single string.")
-    if isinstance(x, np.ndarray):
-        x = x.tolist()
-    items = list(x)
+    items = as_list(x, name)
     if not items:
         raise InputValidationError(f"{name} is empty. Provide at least one example.")
     return items

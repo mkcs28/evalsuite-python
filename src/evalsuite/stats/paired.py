@@ -8,6 +8,7 @@ import numpy as np
 
 from .. import _special as special
 from ..core.exceptions import InputValidationError
+from ..core.options import MAX_DRAWS, as_float, as_int, make_rng
 from ..core.types import ArrayLike
 from ..core.validation import to_numpy
 from ._resolve import MetricCall, resolve_metric
@@ -89,6 +90,7 @@ def delong_test(
 
     Reference: DeLong ER, DeLong DM, Clarke-Pearson DL. Biometrics. 1988;44(3):837-845.
     """
+    level = as_float(level, "level", finite=False)
     level = _check_level(level)
     y, sa = binary_scores(y_true, y_prob_a, pos_label)
     _, sb = binary_scores(y_true, y_prob_b, pos_label)
@@ -149,7 +151,7 @@ def _paired_differences(
         shared = np.union1d(call_a.kwargs["labels"], call_b.kwargs["labels"])
         call_a.kwargs["labels"] = call_b.kwargs["labels"] = shared
     observed = call_a() - call_b()
-    rng = np.random.default_rng(random_state)
+    rng = make_rng(random_state)
     use_strata = call_a.categorical if stratify is None else bool(stratify)
     (da, fa), (db, fb) = resampled_distributions(
         [call_a, call_b], call_a.n, n_resamples, rng, call_a.y_true if use_strata else None, resampling
@@ -184,6 +186,8 @@ def paired_bootstrap_test(
 
     Reference: Efron B, Tibshirani RJ. An Introduction to the Bootstrap. Chapman & Hall; 1993, ch. 16.
     """
+    level = as_float(level, "level", finite=False)
+    n_resamples = as_int(n_resamples, "n_resamples", minimum=1, maximum=MAX_DRAWS)
     level = _check_level(level)
     n_resamples = _check_resamples(n_resamples)
     resampling = check_resampling(resampling)

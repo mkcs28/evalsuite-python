@@ -16,6 +16,7 @@ import numpy as np
 from .. import _stats as stats
 from .._native import core
 from ..core.exceptions import InputValidationError
+from ..core.options import MAX_DRAWS, as_float, as_int, as_list, make_rng
 from ..core.registry import register
 from ..core.result import MetricResult
 from ..core.validation import numeric
@@ -117,7 +118,7 @@ def win_rate(outcomes: Any, *, ties: str = "half") -> MetricResult:
 
 
 def _comparisons(comparisons: Any) -> tuple[list[Any], list[tuple[int, int, float]]]:
-    rows = list(comparisons)
+    rows = as_list(comparisons, "comparisons")
     if not rows:
         raise InputValidationError("comparisons is empty.")
     names: dict[Any, int] = {}
@@ -199,6 +200,10 @@ def bradley_terry(
     same order as ``labels``) and each model's rank interval (``params["rank_low"]`` / ``["rank_high"]``, 1 =
     best), from refitting on resampled comparisons as Chatbot Arena does; resamples where the MLE does not
     exist are skipped (``params["n_failed"]``)."""
+    tol = as_float(tol, "tol", finite=False)
+    level = as_float(level, "level", finite=False)
+    max_iter = as_int(max_iter, "max_iter", minimum=1, maximum=MAX_DRAWS)
+    n_resamples = as_int(n_resamples, "n_resamples", minimum=0, maximum=MAX_DRAWS)
     names, rows = _comparisons(comparisons)
     m = len(names)
     c = core
@@ -225,7 +230,7 @@ def bradley_terry(
         ia = np.array([r[0] for r in rows])
         ib = np.array([r[1] for r in rows])
         oc = np.array([r[2] for r in rows], dtype=float)
-        rng = np.random.default_rng(random_state)
+        rng = make_rng(random_state)
         draws = []
         failed = 0
         for _ in range(int(n_resamples)):
@@ -280,6 +285,10 @@ def elo_ratings(
 ) -> MetricResult:
     """Online Elo with Chatbot Arena's defaults (K = 4, initial 1000). Shuffle and average over several
     orders, or prefer ``bradley_terry``, when the order of comparisons is arbitrary."""
+    k = as_float(k, "k", finite=False)
+    initial = as_float(initial, "initial", finite=False)
+    scale = as_float(scale, "scale", finite=False)
+    base = as_float(base, "base", finite=False)
     names, rows = _comparisons(comparisons)
     if k <= 0 or scale <= 0 or base <= 1:
         raise InputValidationError("k and scale must be positive and base > 1.")
@@ -438,7 +447,7 @@ def fleiss_kappa(ratings: Any) -> MetricResult:
 def judge_agreement(judge: Any, human: Any, *, kind: str = "categorical") -> MetricResult:
     """Agreement between judge and human labels or scores. ``kind`` is ``"categorical"``, ``"ordinal"`` or
     ``"continuous"``."""
-    j, h = list(judge), list(human)
+    j, h = as_list(judge, "judge"), as_list(human, "human")
     if not j or len(j) != len(h):
         raise InputValidationError("judge and human must be non-empty and the same length.")
     from ..classification.metrics import cohen_kappa

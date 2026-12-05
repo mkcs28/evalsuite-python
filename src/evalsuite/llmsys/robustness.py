@@ -17,6 +17,7 @@ from typing import Any, Callable, Optional
 import numpy as np
 
 from ..core.exceptions import InputValidationError
+from ..core.options import as_float, make_rng
 from ..core.registry import register
 from ..core.result import MetricResult
 from ..core.validation import numeric
@@ -142,10 +143,11 @@ def add_typos(texts: Any, *, rate: float = 0.05, random_state: Optional[int] = N
     """Introduce character-level typos into each text: each letter is perturbed with probability ``rate`` by a
     swap with its neighbour, deletion, insertion or substitution (equally likely). Reproducible with
     ``random_state``."""
+    rate = as_float(rate, "rate", finite=False)
     items = seq(texts, "texts")
     if not 0 <= rate <= 1:
         raise InputValidationError("rate must be in [0, 1].")
-    rng = np.random.default_rng(random_state)
+    rng = make_rng(random_state)
     letters = string.ascii_lowercase
     out = []
     for i, t in enumerate(items):

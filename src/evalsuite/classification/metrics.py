@@ -12,6 +12,7 @@ Conventions (stated once, applied everywhere):
 
 from __future__ import annotations
 
+import math
 from typing import Any, Literal, Optional
 
 import numpy as np
@@ -19,6 +20,7 @@ import numpy as np
 from .._native import array_view, core
 from ..core.context import ClassificationContext
 from ..core.exceptions import InputValidationError, MetricInputError, UnsupportedTaskError
+from ..core.options import as_float, as_int
 from ..core.registry import register
 from ..core.result import MetricResult
 from ..core.types import ArrayLike, FloatArray, ZeroDivision
@@ -301,7 +303,8 @@ def fbeta(
     zero_division: ZeroDivision = "warn",
 ) -> MetricResult:
     """F-beta score."""
-    if not (isinstance(beta, (int, float)) and beta > 0 and np.isfinite(beta)):
+    beta = as_float(beta, "beta", finite=False)
+    if isinstance(beta, bool) or not (isinstance(beta, (int, float)) and math.isfinite(beta) and beta > 0):
         raise InputValidationError("beta must be a positive finite number.")
     ctx = _ctx(y_true, y_pred, labels=labels, sample_weight=sample_weight)
     return averaged(
@@ -936,6 +939,7 @@ def top_k_accuracy(
 ) -> MetricResult:
     """Top-k accuracy for multiclass probabilities. Ties at the k-th place count as a hit only if the true
     class's probability is strictly greater than the (k+1)-th largest (no credit for unbroken ties)."""
+    k = as_int(k, "k", minimum=1, maximum=1_000_000_000)
     ctx = _ctx(y_true, None, y_prob=y_prob, labels=labels, sample_weight=sample_weight)
     if ctx.target_type != "multiclass":
         raise UnsupportedTaskError(
@@ -969,6 +973,7 @@ def calibration_curve(
     ``strategy="uniform"`` uses equal-width bins on [0, 1]; ``"quantile"`` uses equal-count bins. Matches
     scikit-learn's ``calibration_curve`` (unweighted), and also accepts sample weights.
     """
+    n_bins = as_int(n_bins, "n_bins", minimum=1, maximum=1_000_000)
     ctx = _ctx(y_true, None, y_prob=y_prob, sample_weight=sample_weight)
     if ctx.target_type != "binary":
         raise UnsupportedTaskError("calibration_curve is for binary targets; use one-vs-rest per class.")
@@ -1022,6 +1027,7 @@ def expected_calibration_error(
     sample_weight: Optional[ArrayLike] = None,
 ) -> MetricResult:
     """Expected calibration error for binary probabilities (bins as in :func:`calibration_curve`)."""
+    n_bins = as_int(n_bins, "n_bins", minimum=1, maximum=1_000_000)
     prob_true, prob_pred, w = calibration_curve(
         y_true, y_prob, n_bins=n_bins, strategy=strategy, pos_label=pos_label, sample_weight=sample_weight
     )

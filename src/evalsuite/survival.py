@@ -27,6 +27,7 @@ from typing import Any, Optional
 import numpy as np
 
 from .core.exceptions import InputValidationError
+from .core.options import MAX_DRAWS, as_float, as_int, make_rng
 from .core.result import MetricResult
 from .core.validation import numeric
 
@@ -240,6 +241,11 @@ def concordance_index(
     (ties in risk count 1/2). ``ipcw=False``: Harrell's C. ``ipcw=True``: Uno's C, pairs weighted by 1 / G(t_i)²
     (censoring KM from ``train_*``), optionally truncated at ``tau``. ``ci="bootstrap"`` adds a percentile
     interval over resampled subjects."""
+    if tau is not None:
+        tau = as_float(tau, "tau", finite=False)
+    tied_tol = as_float(tied_tol, "tied_tol", finite=False)
+    level = as_float(level, "level", finite=False)
+    n_resamples = as_int(n_resamples, "n_resamples", minimum=1, maximum=MAX_DRAWS)
     t, e = _survival_inputs(time, event)
     r = np.asarray(risk, dtype=float).ravel()
     if r.shape != t.shape or not np.all(np.isfinite(r)):
@@ -265,7 +271,7 @@ def concordance_index(
     if tau is not None:
         params["tau"] = float(tau)
     if ci == "bootstrap":
-        rng = np.random.default_rng(random_state)
+        rng = make_rng(random_state)
         vals = _bootstrap_concordance(t, e, r, tied_tol, rng, n_resamples) if not ipcw else None
         if vals is None:
             vals = []
@@ -314,6 +320,9 @@ def time_dependent_auc(
     or one column per time point. ``value`` is the mean AUC weighted by the Kaplan–Meier drop over the times;
     ``params["auc"]`` the per-time values. ``n_resamples`` > 0 adds subject-level bootstrap intervals
     (``params["ci_low"]`` / ``["ci_high"]`` for the mean, ``["auc_ci_low"]`` / ``["auc_ci_high"]`` per time)."""
+    tied_tol = as_float(tied_tol, "tied_tol", finite=False)
+    level = as_float(level, "level", finite=False)
+    n_resamples = as_int(n_resamples, "n_resamples", minimum=0, maximum=MAX_DRAWS)
     if n_resamples:
         return _with_bootstrap(
             time_dependent_auc,
@@ -413,6 +422,8 @@ def brier_score_survival(
 ) -> MetricResult:
     """IPCW Brier score (Graf et al. 1999) of predicted survival probabilities ``estimate[:, k]`` = P(T > times[k])
     at each time point; ``value`` is the mean over times, ``params["brier"]`` the per-time values."""
+    level = as_float(level, "level", finite=False)
+    n_resamples = as_int(n_resamples, "n_resamples", minimum=0, maximum=MAX_DRAWS)
     if n_resamples:
         return _with_bootstrap(
             brier_score_survival,
@@ -453,6 +464,8 @@ def integrated_brier_score(
 ) -> MetricResult:
     """Integrated Brier score: the IPCW Brier score integrated over ``times`` (trapezoidal rule) and divided by
     the time range. Needs at least two time points. Lower is better; 0.25 is the score of predicting 0.5."""
+    level = as_float(level, "level", finite=False)
+    n_resamples = as_int(n_resamples, "n_resamples", minimum=0, maximum=MAX_DRAWS)
     if n_resamples:
         return _with_bootstrap(
             integrated_brier_score,
@@ -508,7 +521,7 @@ def _with_bootstrap(
     t, e = _survival_inputs(time, event)
     pr = np.asarray(pred, dtype=float)
     ts = np.asarray(base.params["times"], dtype=float)
-    rng = np.random.default_rng(random_state)
+    rng = make_rng(random_state)
     vals, per = [], []
     failed = 0
     for _ in range(int(n_resamples)):
@@ -638,6 +651,8 @@ def survival_calibration(
     with its Kaplan–Meier survival at ``at`` (Greenwood interval, log–log scale). The observed / expected event
     ratio uses the overall Kaplan–Meier event probability against the mean predicted event probability, with a
     Poisson-type interval (Riley et al. 2024)."""
+    at = as_float(at, "at", finite=False)
+    level = as_float(level, "level", finite=False)
     t, e = _survival_inputs(time, event)
     sv = numeric(survival, "survival").ravel()
     if sv.size != t.size:

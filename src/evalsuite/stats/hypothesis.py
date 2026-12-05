@@ -20,6 +20,7 @@ from numpy.typing import NDArray
 from .. import _special as special
 from .. import _stats as stats
 from ..core.exceptions import InputValidationError, StatisticalTestError
+from ..core.options import as_float
 from ..core.types import ArrayLike
 from ..core.validation import check_finite, numeric, to_numpy
 from .intervals import _check_level
@@ -127,6 +128,7 @@ def t_test(
 
     References: Welch BL. Biometrika. 1947;34(1-2):28-35. Student. Biometrika. 1908;6(1):1-25.
     """
+    level = as_float(level, "level", finite=False)
     level = _check_level(level)
     _alt(alternative)
     x, y = _vec(a, "a"), _vec(b, "b")
@@ -172,6 +174,7 @@ def paired_t_test(
     """Paired t-test for the mean of a − b (for example per-fold scores of two models on the same folds).
     ``estimate`` is the mean difference with a confidence interval; ``params["cohens_dz"]`` is d_z.
     """
+    level = as_float(level, "level", finite=False)
     level = _check_level(level)
     x, y = _vec(a, "a"), _vec(b, "b")
     if x.shape != y.shape:
@@ -550,6 +553,8 @@ def fisher_exact_test(table: ArrayLike, *, alternative: Alternative = "two-sided
         raise InputValidationError("Fisher's exact test here is for 2 × 2 tables.")
     if not np.all(t == np.round(t)):
         raise InputValidationError("Fisher's exact test needs integer counts.")
+    if np.any(t > 2**53):
+        raise InputValidationError("Fisher's exact test needs counts below 2**53 (larger counts are not exact).")
     _alt(alternative)
     a, b, c, d = (int(v) for v in t.ravel())
     if 0 in (a + b, c + d, a + c, b + d):

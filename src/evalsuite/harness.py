@@ -42,6 +42,7 @@ from typing import Any, Callable, Optional, Union
 import numpy as np
 
 from .core.exceptions import InputValidationError
+from .core.options import MAX_DRAWS, as_float, as_int, make_rng
 
 Records = Union[str, "os.PathLike[str]", Iterable[Mapping[str, Any]], Any]
 
@@ -324,6 +325,10 @@ def leaderboard(
     gold answers and categories. For HumanEval and MBPP, records carry ``passed`` (or ``n_samples`` /
     ``n_correct``) from your own sandboxed execution; the score is pass@1.
     """
+    level = as_float(level, "level", finite=False)
+    alpha = as_float(alpha, "alpha", finite=False)
+    ngram = as_int(ngram, "ngram", minimum=1, maximum=1_000)
+    n_resamples = as_int(n_resamples, "n_resamples", minimum=1, maximum=MAX_DRAWS)
     from . import adjust_pvalues, mcnemar_test, position_consistency, proportion_ci
 
     if not isinstance(runs, Mapping) or len(runs) < 1:
@@ -406,7 +411,7 @@ def leaderboard(
             judge[model] = (orig, swapped)
     all_ids = set().union(*(s.keys() for s in scores.values()))
     shared = set.intersection(*(set(s) for s in scores.values()))
-    rng = np.random.default_rng(random_state)
+    rng = make_rng(random_state)
 
     def interval(vals: np.ndarray) -> tuple[float, float]:
         if binary:

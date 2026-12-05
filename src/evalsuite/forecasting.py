@@ -25,6 +25,7 @@ from typing import Any, Optional
 import numpy as np
 
 from .core.exceptions import InputValidationError
+from .core.options import as_float, as_int
 from .core.result import MetricResult
 
 __all__ = [
@@ -76,6 +77,7 @@ def _naive_scale(y_train: Any, m: int, power: int) -> float:
 def mase(y_true: Any, y_pred: Any, *, y_train: Any, m: int = 1) -> MetricResult:
     """Mean absolute scaled error: MAE divided by the in-sample MAE of the seasonal naive forecast with period
     ``m`` (1 for the plain random walk). Below 1 beats the naive forecast."""
+    m = as_int(m, "m (seasonal period)", minimum=1, maximum=1_000_000)
     y, p = _pair(y_true, y_pred)
     v = float(np.mean(np.abs(y - p))) / _naive_scale(y_train, m, 1)
     return MetricResult(name="MASE", value=v, metric="mase", params={"m": m, "n": y.size})
@@ -84,6 +86,7 @@ def mase(y_true: Any, y_pred: Any, *, y_train: Any, m: int = 1) -> MetricResult:
 def rmsse(y_true: Any, y_pred: Any, *, y_train: Any, m: int = 1) -> MetricResult:
     """Root mean squared scaled error (M5 competition): sqrt(MSE / in-sample MSE of the seasonal naive
     forecast)."""
+    m = as_int(m, "m (seasonal period)", minimum=1, maximum=1_000_000)
     y, p = _pair(y_true, y_pred)
     v = math.sqrt(float(np.mean((y - p) ** 2)) / _naive_scale(y_train, m, 2))
     return MetricResult(name="RMSSE", value=v, metric="rmsse", params={"m": m, "n": y.size})
@@ -95,7 +98,7 @@ def pinball_loss(y_true: Any, quantile_preds: Any, *, quantiles: Any) -> MetricR
     ``mean_pinball_loss``); the value is their mean."""
     y = _vec(y_true, "y_true")
     qs = np.atleast_1d(np.asarray(quantiles, dtype=np.float64))
-    if np.any((qs <= 0) | (qs >= 1)):
+    if qs.ndim != 1 or not np.all(np.isfinite(qs)) or np.any((qs <= 0) | (qs >= 1)):
         raise InputValidationError("quantiles must lie strictly between 0 and 1.")
     q = np.asarray(quantile_preds, dtype=np.float64)
     if q.ndim == 1:
@@ -124,6 +127,7 @@ def _interval(y_true: Any, lower: Any, upper: Any) -> tuple[np.ndarray, np.ndarr
 def interval_score(y_true: Any, lower: Any, upper: Any, *, level: float = 0.95) -> MetricResult:
     """Mean interval (Winkler) score of central ``level`` prediction intervals (Gneiting & Raftery 2007):
     width + (2/α)·(lower − y) when y < lower + (2/α)·(y − upper) when y > upper, α = 1 − level. Lower is better."""
+    level = as_float(level, "level", finite=False)
     if not 0 < level < 1:
         raise InputValidationError("level must be in (0, 1).")
     y, lo, hi = _interval(y_true, lower, upper)
@@ -144,6 +148,8 @@ def interval_score(y_true: Any, lower: Any, upper: Any, *, level: float = 0.95) 
 def msis(y_true: Any, lower: Any, upper: Any, *, y_train: Any, m: int = 1, level: float = 0.95) -> MetricResult:
     """Mean scaled interval score (M4 competition): the interval score divided by the in-sample MAE of the
     seasonal naive forecast."""
+    level = as_float(level, "level", finite=False)
+    m = as_int(m, "m (seasonal period)", minimum=1, maximum=1_000_000)
     raw = interval_score(y_true, lower, upper, level=level)
     v = raw.value / _naive_scale(y_train, m, 1)
     return MetricResult(name="MSIS", value=v, metric="msis", params={**raw.params, "m": m})
@@ -152,6 +158,8 @@ def msis(y_true: Any, lower: Any, upper: Any, *, y_train: Any, m: int = 1, level
 def interval_coverage(y_true: Any, lower: Any, upper: Any, *, level: Optional[float] = None) -> MetricResult:
     """Share of observations inside their prediction intervals, with a Wilson interval; with the nominal
     ``level`` the binomial test of coverage = level is added (``params["p_value"]``)."""
+    if level is not None:
+        level = as_float(level, "level", finite=False)
     from . import _stats as stats
     from .stats.intervals import proportion_ci
 
@@ -160,6 +168,8 @@ def interval_coverage(y_true: Any, lower: Any, upper: Any, *, level: Optional[fl
     ci = proportion_ci(k, n)
     params: dict[str, Any] = {"ci_low": ci.low, "ci_high": ci.high, "ci_method": "wilson", "n": n}
     if level is not None:
+        if not (isinstance(level, (int, float)) and 0 < level < 1):
+            raise InputValidationError(f"level must be strictly between 0 and 1; got {level!r}.")
         params["nominal"] = level
         params["p_value"] = float(stats.binomtest(k, n, level).pvalue)
     return MetricResult(name="Interval coverage", value=k / n, metric="interval_coverage", params=params)
@@ -212,8 +222,13 @@ def crps(
             v = term1 - 0.5 * term2
         params: dict[str, Any] = {"form": "ensemble", "members": m}
     elif mean is not None and sd is not None:
-        mu = np.broadcast_to(np.asarray(mean, dtype=np.float64), y.shape)
-        sg = np.broadcast_to(np.asarray(sd, dtype=np.float64), y.shape)
+        try:
+            mu = np.broadcast_to(np.asarray(mean, dtype=np.float64), y.shape)
+            sg = np.broadcast_to(np.asarray(sd, dtype=np.float64), y.shape)
+        except (TypeError, ValueError):
+            raise InputValidationError(
+                f"mean and sd must be numbers or numeric arrays with one value per observation ({y.size})."
+            ) from None
         if np.any(sg < 0) or not (np.all(np.isfinite(mu)) and np.all(np.isfinite(sg))):
             raise InputValidationError("mean and sd must be finite, with sd ≥ 0.")
         with np.errstate(divide="ignore", invalid="ignore"):
@@ -240,6 +255,7 @@ def diebold_mariano(
     ``"squared"`` or ``"absolute"``; ``h`` is the forecast horizon (the loss differential's autocorrelation is
     allowed up to lag h − 1). The value is the DM statistic (negative: A's losses are smaller); ``params`` holds
     the p-value and the mean loss difference. ``alternative="less"`` tests that A is more accurate."""
+    h = as_int(h, "h", minimum=1, maximum=1_000_000)
     from . import _stats as stats
 
     y, a = _pair(y_true, pred_a)
@@ -375,6 +391,8 @@ def forecast_report(
 ) -> ForecastReport:
     """MAE, RMSE, sMAPE (and MASE with ``y_train``) for each forecast, and a Holm-adjusted Diebold–Mariano test
     of each against ``baseline`` (the first forecast by default)."""
+    m = as_int(m, "m (seasonal period)", minimum=1, maximum=1_000_000)
+    h = as_int(h, "h", minimum=1, maximum=1_000_000)
     from .stats.effect import adjust_pvalues
 
     if not isinstance(forecasts, Mapping) or not forecasts:
