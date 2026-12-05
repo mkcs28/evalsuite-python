@@ -223,7 +223,7 @@ def _label_index(y: Any, classes: Optional[Any], k: int, what: str) -> tuple[np.
     arr = np.asarray(y)
     if classes is not None:
         order = list(np.asarray(classes).tolist())
-    elif np.issubdtype(arr.dtype, np.integer):
+    elif arr.dtype.kind in "iu":
         order = list(range(k))
     else:
         order = sorted(set(arr.tolist()))

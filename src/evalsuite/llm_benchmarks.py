@@ -104,6 +104,93 @@ def _humaneval(i: int, r: dict[str, Any]) -> dict[str, Any]:
     }
 
 
+def _mc(
+    i: int, question: str, choices: list[Any], gold: int, *, id_: Any = None, category: Any = None
+) -> dict[str, Any]:
+    texts = [str(c) for c in choices]
+    return {
+        "id": i if id_ is None else id_,
+        "prompt": format_multiple_choice(question, texts),
+        "choices": texts,
+        "reference": _letter(gold),
+        "category": category,
+    }
+
+
+def _hellaswag(i: int, r: dict[str, Any]) -> dict[str, Any]:
+    ctx = r.get("ctx") or f"{r.get('ctx_a', '')} {r.get('ctx_b', '')}".strip()
+    q = f"{r.get('activity_label', '')}: {ctx}".strip(": ") + "\nHow does it continue?"
+    return _mc(i, q, list(r["endings"]), int(r["label"]), id_=r.get("ind"), category=r.get("activity_label"))
+
+
+def _winogrande(i: int, r: dict[str, Any]) -> dict[str, Any]:
+    q = f"Which option fills the blank (_)?\n{r['sentence']}"
+    return _mc(i, q, [r["option1"], r["option2"]], int(r["answer"]) - 1)
+
+
+def _piqa(i: int, r: dict[str, Any]) -> dict[str, Any]:
+    return _mc(i, f"Goal: {r['goal']}\nWhich solution is better?", [r["sol1"], r["sol2"]], int(r["label"]))
+
+
+def _boolq(i: int, r: dict[str, Any]) -> dict[str, Any]:
+    q = f"{r['passage']}\n\nQuestion: {r['question']}?"
+    return _mc(i, q, ["yes", "no"], 0 if r["answer"] else 1)
+
+
+def _commonsenseqa(i: int, r: dict[str, Any]) -> dict[str, Any]:
+    labels, texts = list(r["choices"]["label"]), list(r["choices"]["text"])
+    return _mc(i, r["question"], texts, labels.index(str(r["answerKey"])), id_=r.get("id"))
+
+
+def _openbookqa(i: int, r: dict[str, Any]) -> dict[str, Any]:
+    labels, texts = list(r["choices"]["label"]), list(r["choices"]["text"])
+    return _mc(i, r["question_stem"], texts, labels.index(str(r["answerKey"])), id_=r.get("id"))
+
+
+def _sciq(i: int, r: dict[str, Any]) -> dict[str, Any]:
+    opts = [r["distractor1"], r["distractor2"], r["distractor3"], r["correct_answer"]]
+    order = sorted(range(4), key=lambda k: (_order_key(r["question"], k), k))  # fixed shuffle per question
+    return _mc(i, r["question"], [opts[k] for k in order], order.index(3))
+
+
+def _mmlu_pro(i: int, r: dict[str, Any]) -> dict[str, Any]:
+    return _mc(i, r["question"], list(r["options"]), int(r["answer_index"]), id_=r.get("question_id"),
+               category=r.get("category"))  # fmt: skip
+
+
+def _gpqa(i: int, r: dict[str, Any]) -> dict[str, Any]:
+    opts = [r["Correct Answer"], r["Incorrect Answer 1"], r["Incorrect Answer 2"], r["Incorrect Answer 3"]]
+    order = sorted(range(4), key=lambda k: (_order_key(r["Question"], k), k))
+    return _mc(i, r["Question"].strip(), [str(opts[k]).strip() for k in order], order.index(0),
+               id_=r.get("Record ID"), category=r.get("High-level domain"))  # fmt: skip
+
+
+def _math500(i: int, r: dict[str, Any]) -> dict[str, Any]:
+    return {
+        "id": r.get("unique_id", i),
+        "prompt": f"{r['problem']}\n\nPut the final answer in \\boxed{{}}.",
+        "reference": r["answer"],
+        "category": r.get("subject"),
+    }
+
+
+def _mbpp(i: int, r: dict[str, Any]) -> dict[str, Any]:
+    tests = list(r.get("test_list") or [])
+    return {
+        "id": r.get("task_id", i),
+        "prompt": f"{r['text']}\nYour code should pass these tests:\n" + "\n".join(tests),
+        "reference": r.get("code"),
+        "test": "\n".join(tests),
+    }
+
+
+def _order_key(text: str, k: int) -> str:
+    """A fixed, platform-independent order key (so shuffled options are the same everywhere)."""
+    import hashlib
+
+    return hashlib.sha256(f"{k}:{text}".encode()).hexdigest()
+
+
 BENCHMARKS: dict[str, BenchmarkSpec] = {
     "gsm8k": BenchmarkSpec(
         "gsm8k",
@@ -163,6 +250,117 @@ BENCHMARKS: dict[str, BenchmarkSpec] = {
         None,
         "test",
         _humaneval,
+    ),
+    "hellaswag": BenchmarkSpec(
+        "hellaswag",
+        "choice",
+        "HellaSwag commonsense sentence completion, four endings (Zellers et al. 2019).",
+        "Rowan/hellaswag",
+        None,
+        "validation",
+        _hellaswag,
+        multiple_choice=True,
+    ),
+    "winogrande": BenchmarkSpec(
+        "winogrande",
+        "choice",
+        "WinoGrande pronoun / blank resolution, two options (Sakaguchi et al. 2020).",
+        "allenai/winogrande",
+        "winogrande_xl",
+        "validation",
+        _winogrande,
+        multiple_choice=True,
+    ),
+    "piqa": BenchmarkSpec(
+        "piqa",
+        "choice",
+        "PIQA physical commonsense, two solutions (Bisk et al. 2020).",
+        "ybisk/piqa",
+        None,
+        "validation",
+        _piqa,
+        multiple_choice=True,
+    ),
+    "boolq": BenchmarkSpec(
+        "boolq",
+        "choice",
+        "BoolQ yes / no questions about a passage (Clark et al. 2019).",
+        "google/boolq",
+        None,
+        "validation",
+        _boolq,
+        multiple_choice=True,
+    ),
+    "commonsenseqa": BenchmarkSpec(
+        "commonsenseqa",
+        "choice",
+        "CommonsenseQA five-way multiple choice (Talmor et al. 2019).",
+        "tau/commonsense_qa",
+        None,
+        "validation",
+        _commonsenseqa,
+        multiple_choice=True,
+    ),
+    "openbookqa": BenchmarkSpec(
+        "openbookqa",
+        "choice",
+        "OpenBookQA elementary science, four options (Mihaylov et al. 2018).",
+        "allenai/openbookqa",
+        "main",
+        "test",
+        _openbookqa,
+        multiple_choice=True,
+    ),
+    "sciq": BenchmarkSpec(
+        "sciq",
+        "choice",
+        "SciQ science exam questions, four options in a fixed shuffled order (Welbl et al. 2017).",
+        "allenai/sciq",
+        None,
+        "test",
+        _sciq,
+        multiple_choice=True,
+    ),
+    "mmlu-pro": BenchmarkSpec(
+        "mmlu-pro",
+        "choice",
+        "MMLU-Pro: harder ten-option multiple choice in 14 categories (Wang et al. 2024).",
+        "TIGER-Lab/MMLU-Pro",
+        None,
+        "test",
+        _mmlu_pro,
+        multiple_choice=True,
+    ),
+    "gpqa": BenchmarkSpec(
+        "gpqa",
+        "choice",
+        "GPQA Diamond graduate-level science, four options in a fixed shuffled order (Rein et al. "
+        "2023); gated: accept the terms on the Hub and set HF_TOKEN.",
+        "Idavidrein/gpqa",
+        "gpqa_diamond",
+        "train",
+        _gpqa,
+        multiple_choice=True,
+    ),
+    "math500": BenchmarkSpec(
+        "math500",
+        "math",
+        "MATH-500 competition mathematics, \\boxed{} answers compared with MATH's answer "
+        "equivalence (Hendrycks et al. 2021; Lightman et al. 2023).",
+        "HuggingFaceH4/MATH-500",
+        None,
+        "test",
+        _math500,
+    ),
+    "mbpp": BenchmarkSpec(
+        "mbpp",
+        "pass",
+        "MBPP basic Python programming problems scored by unit tests, pass@1 (Austin et al. 2021); "
+        "execute completions in your own sandbox.",
+        "google-research-datasets/mbpp",
+        "full",
+        "test",
+        _mbpp,
     ),
 }
 

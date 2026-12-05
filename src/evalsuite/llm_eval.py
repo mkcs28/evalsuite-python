@@ -63,8 +63,17 @@ def _cache_path(key: str) -> Any:
 # OpenAI-compatible endpoints: provider -> (default base URL, environment variable holding the key or None)
 _COMPATIBLE = {
     "mistral": ("https://api.mistral.ai/v1", "MISTRAL_API_KEY"),
+    "groq": ("https://api.groq.com/openai/v1", "GROQ_API_KEY"),
+    "together": ("https://api.together.xyz/v1", "TOGETHER_API_KEY"),
+    "deepseek": ("https://api.deepseek.com/v1", "DEEPSEEK_API_KEY"),
+    "openrouter": ("https://openrouter.ai/api/v1", "OPENROUTER_API_KEY"),
+    "fireworks": ("https://api.fireworks.ai/inference/v1", "FIREWORKS_API_KEY"),
+    "xai": ("https://api.x.ai/v1", "XAI_API_KEY"),
+    "perplexity": ("https://api.perplexity.ai", "PERPLEXITY_API_KEY"),
     "ollama": ("http://localhost:11434/v1", None),
     "vllm": ("http://localhost:8000/v1", None),
+    "lmstudio": ("http://localhost:1234/v1", None),
+    "llamacpp": ("http://localhost:8080/v1", None),
     "compatible": (None, None),
 }
 
@@ -145,6 +154,53 @@ _GEMINI_CONFIG = {
 }
 
 
+def _call_azure(model: str, prompt: str, system: Optional[str], params: Mapping[str, Any]) -> dict[str, Any]:
+    """Azure OpenAI: ``model`` is the deployment name; the resource URL comes from ``AZURE_OPENAI_ENDPOINT`` and
+    the key from ``AZURE_OPENAI_API_KEY`` (sent as ``api-key``); ``AZURE_OPENAI_API_VERSION`` overrides the
+    API version."""
+    import urllib.parse
+
+    from ._http import post_json
+
+    endpoint = os.environ.get("AZURE_OPENAI_ENDPOINT", "")
+    if not endpoint:
+        raise InputValidationError(
+            "Set the AZURE_OPENAI_ENDPOINT environment variable to use Azure OpenAI models."
+        )
+    key = _key("AZURE_OPENAI_API_KEY", provider="Azure OpenAI")
+    version = os.environ.get("AZURE_OPENAI_API_VERSION", "2024-10-21")
+    url = (
+        f"{endpoint.rstrip('/')}/openai/deployments/{urllib.parse.quote(model, safe='')}/chat/completions"
+        f"?api-version={urllib.parse.quote(version)}"
+    )
+    messages = ([{"role": "system", "content": system}] if system else []) + [{"role": "user", "content": prompt}]
+    resp = post_json(url, {"messages": messages, **params}, {"api-key": key})
+    usage = resp.get("usage") or {}
+    choices = resp.get("choices") or [{}]
+    return {
+        "output": (choices[0].get("message") or {}).get("content") or "",
+        "input_tokens": usage.get("prompt_tokens"),
+        "output_tokens": usage.get("completion_tokens"),
+    }
+
+
+def _call_cohere(model: str, prompt: str, system: Optional[str], params: Mapping[str, Any]) -> dict[str, Any]:
+    """Cohere's v2 Chat API (``COHERE_API_KEY``; ``COHERE_BASE_URL`` for a proxy)."""
+    from ._http import post_json
+
+    key = _key("COHERE_API_KEY", "CO_API_KEY", provider="Cohere")
+    url = os.environ.get("COHERE_BASE_URL", "https://api.cohere.com").rstrip("/") + "/v2/chat"
+    messages = ([{"role": "system", "content": system}] if system else []) + [{"role": "user", "content": prompt}]
+    resp = post_json(url, {"model": model, "messages": messages, **params}, {"Authorization": f"Bearer {key}"})
+    parts = (resp.get("message") or {}).get("content") or []
+    tokens = (resp.get("usage") or {}).get("tokens") or {}
+    return {
+        "output": "".join(p.get("text", "") for p in parts if isinstance(p, dict)),
+        "input_tokens": tokens.get("input_tokens"),
+        "output_tokens": tokens.get("output_tokens"),
+    }
+
+
 def _call_gemini(model: str, prompt: str, system: Optional[str], params: Mapping[str, Any]) -> dict[str, Any]:
     """Google's Gemini API (``generateContent``) over plain HTTPS."""
     from ._http import post_json
@@ -222,11 +278,13 @@ def run_model(
 ) -> list[dict[str, Any]]:
     """Run ``model`` on every prompt and return one record per prompt: ``id``, ``prompt``, ``prediction`` (the
     output text), ``latency_s``, ``input_tokens``, ``output_tokens`` and ``cached``. ``model`` is
-    ``"openai:<model>"``, ``"anthropic:<model>"``, ``"gemini:<model>"``, ``"mistral:<model>"``, a local
+    ``"openai:<model>"``, ``"anthropic:<model>"``, ``"gemini:<model>"``, ``"azure:<deployment>"``,
+    ``"cohere:<model>"``, the OpenAI-compatible hosts ``mistral``, ``groq``, ``together``, ``deepseek``,
+    ``openrouter``, ``fireworks``, ``xai`` and ``perplexity`` (``"groq:<model>"`` and so on), a local
     OpenAI-compatible server (``"ollama:<model>"``, ``"vllm:<model>"``, or ``"compatible:<model>"`` with
     ``base_url=``), or a callable taking a prompt and returning text (or a dict with ``output`` and optional token
     counts). API keys are read only from the provider's environment variable (``OPENAI_API_KEY``,
-    ``ANTHROPIC_API_KEY``, ``GEMINI_API_KEY``, ``MISTRAL_API_KEY``) and are never stored. Failed calls are retried
+    ``ANTHROPIC_API_KEY``, ``GEMINI_API_KEY``, ``GROQ_API_KEY``, …) and are never stored. Failed calls are retried
     with exponential back-off and jitter (honouring ``Retry-After`` on rate limits); errors that cannot succeed on
     retry (bad request, bad key, unknown model) fail at once. ``prompts`` may be strings or records with ``prompt`` (and ``id``)
     such as :func:`load_benchmark` returns. ``params`` (``temperature``, ``max_tokens``, …) go to the provider and
@@ -241,7 +299,7 @@ def run_model(
             items.append((i if ids is None else ids[i], str(p)))
     if isinstance(model, str):
         provider, _, name = model.partition(":")
-        known = ("openai", "anthropic", "gemini", *_COMPATIBLE)
+        known = ("openai", "anthropic", "gemini", "azure", "cohere", *_COMPATIBLE)
         if provider not in known or not name:
             raise InputValidationError(
                 "model must be '<provider>:<name>' with provider one of " + ", ".join(known) + ", or a callable."
@@ -253,6 +311,10 @@ def run_model(
             caller = lambda pr: _call_anthropic(name, pr, system, params)  # noqa: E731
         elif provider == "gemini":
             caller = lambda pr: _call_gemini(name, pr, system, params)  # noqa: E731
+        elif provider == "azure":
+            caller = lambda pr: _call_azure(name, pr, system, params)  # noqa: E731
+        elif provider == "cohere":
+            caller = lambda pr: _call_cohere(name, pr, system, params)  # noqa: E731
         else:
             default_url, key_env = _COMPATIBLE[provider]
             url = base_url or default_url

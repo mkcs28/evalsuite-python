@@ -372,7 +372,9 @@ def weat_effect_size(
         stats_ = np.array([2 * s[list(c_)].sum() - total for c_ in combinations(range(n), nx)])
         p = float((stats_ >= threshold).mean())
     else:
-        stats_ = np.array([2 * s[rng.permutation(n)[:nx]].sum() - total for _ in range(n_permutations)])
+        # the same permutations as one at a time, summed per row in one call (same sums, same order)
+        picks = np.array([rng.permutation(n)[:nx] for _ in range(n_permutations)]).reshape(n_permutations, nx)
+        stats_ = 2 * s[picks].sum(axis=1) - total
         p = float((stats_ >= threshold).mean())
     return MetricResult(
         "weat_effect_size", "WEAT effect size", float(d), {"p_value": p, "test_statistic": float(stat)}

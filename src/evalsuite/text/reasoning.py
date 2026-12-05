@@ -52,7 +52,7 @@ def pass_at_k(n_samples: Any, n_correct: Any, *, k: int = 1, average: Optional[s
     n = np.full(c.shape, n_samples) if np.ndim(n_samples) == 0 else np.asarray(_seq(n_samples, "n_samples"))
     if n.shape != c.shape:
         raise InputValidationError(f"n_samples and n_correct differ in length: {n.size} and {c.size}.")
-    if not (np.issubdtype(n.dtype, np.integer) and np.issubdtype(c.dtype, np.integer)):
+    if not (n.dtype.kind in "iu" and c.dtype.kind in "iu"):
         raise InputValidationError("n_samples and n_correct must be integers (counts of samples).")
     if np.any(c < 0) or np.any(c > n):
         raise InputValidationError("Each n_correct must be between 0 and its n_samples.")
@@ -163,6 +163,51 @@ def _clean_number(s: str) -> str:
     return s
 
 
+def _fix_fracs(s: str) -> str:
+    parts = s.split("\\frac")
+    out = parts[0]
+    for sub in parts[1:]:
+        out += "\\frac"
+        if sub[:1] == "{" or len(sub) < 2:
+            out += sub
+            continue
+        a, b, rest = sub[0], sub[1], sub[2:]
+        out += "{" + a + "}" + (b + rest if b == "{" else "{" + b + "}" + rest)
+    return out
+
+
+def _fix_a_slash_b(s: str) -> str:
+    m = re.fullmatch(r"(-?\d+)/(-?\d+)", s)
+    return "\\frac{" + m.group(1) + "}{" + m.group(2) + "}" if m else s
+
+
+def _fix_sqrt(s: str) -> str:
+    return re.sub(r"\\sqrt(\w)", r"\\sqrt{\1}", s)
+
+
+def normalize_math_answer(answer: str) -> str:
+    """The answer normalisation of the MATH benchmark (Hendrycks et al. 2021, ``is_equiv``): strips spacing,
+    ``\\left`` / ``\\right``, degree signs, dollar signs, units in ``\\text{}``, trailing periods and ``x =``;
+    writes ``\\frac12`` as ``\\frac{1}{2}``, ``a/b`` as ``\\frac{a}{b}``, ``0.5`` with its leading zero and
+    ``\\dfrac`` / ``\\tfrac`` as ``\\frac``."""
+    s = str(answer).replace("\n", "").replace("\\!", "").replace("\\\\", "\\")
+    s = s.replace("tfrac", "frac").replace("dfrac", "frac").replace("\\left", "").replace("\\right", "")
+    s = s.replace("^{\\circ}", "").replace("^\\circ", "").replace("\\$", "").replace("$", "")
+    s = re.sub(r"\\text\{\s*[^}]*\}\s*$", "", s) if "\\text{" in s and not s.startswith("\\text{") else s
+    s = s.replace("\\%", "").replace("%", "")
+    s = s.replace(" .", " 0.").replace("{.", "{0.")
+    if s.startswith("."):
+        s = "0" + s
+    if len(s.split("=")) == 2 and len(s.split("=")[0]) <= 2:
+        s = s.split("=")[1]
+    s = _fix_sqrt(s).replace(" ", "")
+    s = _fix_fracs(s)
+    if s == "0.5":
+        s = "\\frac{1}{2}"
+    s = _fix_a_slash_b(s)
+    return s.rstrip(".")
+
+
 def extract_answer(text: str, *, style: str = "gsm8k") -> Optional[str]:
     """Extract a final answer from a model output.
 
@@ -170,7 +215,9 @@ def extract_answer(text: str, *, style: str = "gsm8k") -> Optional[str]:
       trailing ``.0`` removed);
     - ``"boxed"``: the content of the last ``\\boxed{...}`` (MATH convention);
     - ``"choice"``: the last standalone option letter A–J (multiple choice, e.g. MMLU, GPQA, ARC);
-    - ``"last_line"``: the last non-empty line.
+    - ``"last_line"``: the last non-empty line;
+    - ``"math"``: like ``"boxed"`` (the last ``\\boxed{...}``), for comparison after
+      :func:`normalize_math_answer`.
 
     Returns ``None`` when nothing is found."""
     if not isinstance(text, str):
@@ -182,7 +229,7 @@ def extract_answer(text: str, *, style: str = "gsm8k") -> Optional[str]:
             return _clean_number(m.group()) if m else tail.strip() or None
         nums = _NUMBER.findall(text)
         return _clean_number(nums[-1]) if nums else None
-    if style == "boxed":
+    if style in ("boxed", "math"):
         b = _boxed(text)
         return b.strip() if b is not None else None
     if style == "choice":
@@ -191,7 +238,7 @@ def extract_answer(text: str, *, style: str = "gsm8k") -> Optional[str]:
     if style == "last_line":
         lines = [ln.strip() for ln in text.strip().splitlines() if ln.strip()]
         return lines[-1] if lines else None
-    raise InputValidationError("style must be 'gsm8k', 'boxed', 'choice' or 'last_line'.")
+    raise InputValidationError("style must be 'gsm8k', 'boxed', 'math', 'choice' or 'last_line'.")
 
 
 @register(
