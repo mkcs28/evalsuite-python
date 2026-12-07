@@ -99,11 +99,8 @@ def test_code_complexity_cache_and_fast_paths():
     b = es.code_complexity(progs * 50)
     assert a.value == b.value and a.params["per_program"] == b.params["per_program"]
     assert _analyse.cache_info().misses == 2
-    import sys
-
     progs2 = ["try:\n    pass\nexcept A:\n    pass\nelse:\n    pass\n"]
-    if sys.version_info >= (3, 10):
-        progs2.append("match x:\n    case 1:\n        pass\n    case _:\n        pass\n")
+    progs2.append("match x:\n    case 1:\n        pass\n    case _:\n        pass\n")
     r = es.code_complexity(progs2)
     assert all(p["total_complexity"] >= 1 for p in r.params["per_program"])
     radon = pytest.importorskip("radon.complexity")

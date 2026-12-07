@@ -11,7 +11,7 @@ description = "A unified Python framework for machine-learning, clinical, statis
 readme = "README.md"
 license = "MIT OR Apache-2.0"
 license-files = ["LICENSE", "LICENSE-APACHE"]
-requires-python = ">=3.9"
+requires-python = ">=3.10"
 authors = [{ name = "Manoj Kumar C S" }, { name = "Nikhil D Bharadwaj" }]
 maintainers = [{ name = "Manoj Kumar C S" }, { name = "Nikhil D Bharadwaj" }]
 keywords = ["evaluation", "metrics", "segmentation", "object detection", "mAP", "clinical", "diagnostic accuracy", "calibration", "statistical tests", "machine learning", "statistics", "classification", "regression", "reproducibility", "rust"]
@@ -25,7 +25,6 @@ classifiers = [
   "Operating System :: OS Independent",
   "Programming Language :: Python :: 3",
   "Programming Language :: Python :: 3 :: Only",
-  "Programming Language :: Python :: 3.9",
   "Programming Language :: Python :: 3.10",
   "Programming Language :: Python :: 3.11",
   "Programming Language :: Python :: 3.12",
@@ -36,13 +35,13 @@ classifiers = [
   "Topic :: Scientific/Engineering :: Artificial Intelligence",
   "Typing :: Typed",
 ]
-dependencies = ["numpy>=1.22"]
+dependencies = ["numpy>=2.0"]
 
 [project.optional-dependencies]
-plot = ["matplotlib>=3.5"]
+plot = ["matplotlib>=3.8.4"]
 vision = ["pillow>=9"]
 llm = []  # METEOR stemming and SPICE synonyms are built in
-sklearn = ["scikit-learn>=1.2"]
+sklearn = ["scikit-learn>=1.4.2"]
 keras = ["keras>=3"]
 lightning = ["lightning>=2"]
 mlflow = ["mlflow>=2"]
@@ -53,20 +52,20 @@ wandb = ["wandb>=0.16"]
 openai = []
 gemini = []
 anthropic = []
-pandas = ["pandas>=1.4"]
+pandas = ["pandas>=2.2.2"]
 stats = []  # kept for old install commands: clustered_comparison no longer needs statsmodels
-all = ["matplotlib>=3.5", "pillow>=9", "nltk>=3.8", "pandas>=1.4"]
+all = ["matplotlib>=3.8.4", "pillow>=9", "nltk>=3.8", "pandas>=2.2.2"]
 dev = [
   "pytest>=7",
   "pytest-cov>=4",
   "hypothesis>=6.80",
-  "scipy>=1.12",
-  "pandas>=1.4",
-  "scikit-learn>=1.4",
-  "statsmodels>=0.13",
-  "scikit-survival>=0.22; python_version >= '3.10'",
+  "scipy>=1.13",
+  "pandas>=2.2.2",
+  "scikit-learn>=1.4.2",
+  "statsmodels>=0.14.2",
+  "scikit-survival>=0.22",
   "fairlearn>=0.10",
-  "matplotlib>=3.5",
+  "matplotlib>=3.8.4",
   "pillow>=9",
   "pycocotools>=2.0.7",
   "nltk>=3.8",
@@ -135,13 +134,13 @@ include = ["src/evalsuite", "tests", "README.md", "LICENSE", "CHANGELOG.md", "CO
 
 [tool.ruff]
 line-length = 115
-target-version = "py39"
+target-version = "py310"
 src = ["src", "tests"]
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "B", "UP", "N", "SIM", "NPY", "RUF", "S"]
-# UP007/UP045: keep Optional[...] and Union[...] for clarity alongside Python 3.9 support.
-ignore = ["N803", "N806", "RUF022", "UP007", "UP045", "RUF001", "RUF002", "RUF003"]
+# UP007/UP045: keep Optional[...] and Union[...] (the style used throughout the code base).
+ignore = ["N803", "N806", "RUF022", "UP007", "UP045", "B905", "RUF007", "RUF001", "RUF002", "RUF003"]
 
 [tool.ruff.lint.per-file-ignores]
 "tests/*" = ["S101", "N802", "E501"]

@@ -5,7 +5,6 @@ from __future__ import annotations
 import glob
 import math
 import os
-import sys
 
 import numpy as np
 import pytest
@@ -24,10 +23,9 @@ PROGRAMS = [
     "comment\n    assert z\n    return z if z else -z  # tail\n",
     "x = 1; y = 2\nif x: y = 3\nwhile y:\n    y -= 1\nelse:\n    pass\n",
 ]
-if sys.version_info >= (3, 10):  # match statements
-    PROGRAMS.append(
-        'def h(v):\n    match v:\n        case 1:\n            return "one"\n        case [a, b]:\n            return a\n        case _:\n            return None\n'
-    )
+PROGRAMS.append(  # match statements
+    'def h(v):\n    match v:\n        case 1:\n            return "one"\n        case [a, b]:\n            return a\n        case _:\n            return None\n'
+)
 
 
 def test_complexity_and_mi_match_radon() -> None:

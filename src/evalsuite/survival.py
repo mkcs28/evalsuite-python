@@ -44,7 +44,7 @@ __all__ = [
 
 
 def _trapezoid(y: np.ndarray, x: np.ndarray) -> float:
-    """Trapezoidal rule (np.trapezoid on NumPy 2, written out for NumPy 1.x)."""
+    """Trapezoidal rule, written out (the same operations as np.trapezoid)."""
     return float(np.sum((x[1:] - x[:-1]) * (y[1:] + y[:-1]) / 2.0))
 
 

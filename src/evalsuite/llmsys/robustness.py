@@ -10,9 +10,9 @@ from __future__ import annotations
 
 import string
 from collections import Counter
-from collections.abc import Mapping, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from itertools import combinations
-from typing import Any, Callable, Optional
+from typing import Any, Optional
 
 import numpy as np
 

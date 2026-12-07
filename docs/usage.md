@@ -115,7 +115,7 @@ import evalsuite as es
 ```
 
 EvalSuite has a **compiled core written in Rust**. pip installs a prebuilt wheel on Linux (x86_64, aarch64;
-glibc and musl), macOS (Apple silicon, Intel) and Windows (x64, arm64) for Python 3.9 to 3.14, so no compiler
+glibc and musl), macOS (Apple silicon, Intel) and Windows (x64, arm64) for Python 3.10 to 3.14, so no compiler
 is needed. Anywhere else pip falls back to a pure-Python wheel that gives exactly the same results, more slowly.
 `evalsuite._native.backend()` says which one is in use (`"rust"` or `"python"`), and
 `EVALSUITE_PURE_PYTHON=1` selects the Python implementations on any install.

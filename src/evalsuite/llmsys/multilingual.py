@@ -8,9 +8,9 @@ assessment (adequacy / fluency), cultural appropriateness ratings and language /
 
 from __future__ import annotations
 
-from collections.abc import Mapping, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from itertools import combinations
-from typing import Any, Callable, Optional
+from typing import Any, Optional
 
 import numpy as np
 

@@ -15,7 +15,8 @@ model produces, so any encoder can be used and results stay reproducible:
 from __future__ import annotations
 
 import math
-from typing import Any, Callable, Optional
+from collections.abc import Callable
+from typing import Any, Optional
 
 import numpy as np
 from numpy.typing import NDArray

@@ -15,7 +15,7 @@ core makes it faster than those libraries while giving the same numbers.
 ## Installation
 
 Install from PyPI with `pip install evalsuite-python` and import it as `evalsuite`. Prebuilt wheels with the
-Rust core are available for Linux, macOS and Windows on Python 3.9 to 3.14, so no compiler is needed. On any
+Rust core are available for Linux, macOS and Windows on Python 3.10 to 3.14, so no compiler is needed. On any
 other platform a pure-Python version installs instead and gives exactly the same results, more slowly.
 
 ## Benchmarks
