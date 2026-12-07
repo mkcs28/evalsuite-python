@@ -138,6 +138,16 @@ def bootstrap_distribution(call: MetricCall, indices: NDArray[np.int64]) -> tupl
     counts = call.batch_code_counts(indices)
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")  # zero-division warnings inside resamples are expected noise
+        batch = None if counts is None else call.batch_from_counts(counts)
+        if batch is not None and counts is not None:
+            # Every resample from its counts at once; the few with a single distinct pair one by one, as before.
+            for b in np.flatnonzero(np.count_nonzero(counts, axis=1) < 2).tolist():
+                try:
+                    batch[b] = call.from_counts(counts[b], indices[b])
+                except EvalSuiteError:
+                    batch[b] = np.nan
+                    failed += 1
+            return batch, failed
         for b, idx in enumerate(indices):
             try:
                 values[b] = call(idx) if counts is None else call.from_counts(counts[b], idx)
@@ -159,6 +169,9 @@ def _jackknife(call: MetricCall, n: int, rng: np.random.Generator, groups: int) 
     full = call.code_counts(everything) if call.compressible else None
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")
+        batch = None if full is None else _leave_out_batch(call, full, blocks, everything)
+        if batch is not None:
+            return batch
         for j, block in enumerate(blocks):
             try:
                 if full is not None:
@@ -171,6 +184,26 @@ def _jackknife(call: MetricCall, n: int, rng: np.random.Generator, groups: int) 
             except EvalSuiteError:
                 out[j] = np.nan
     return out
+
+
+def _leave_out_batch(
+    call: MetricCall, full: NDArray[Any], blocks: list[NDArray[Any]], everything: NDArray[np.int64]
+) -> Optional[NDArray[np.float64]]:
+    """Leave-block-out values of a confusion-matrix metric, all blocks at once from their counts (full counts
+    minus the block's); blocks leaving fewer than two distinct pairs use the observations themselves, as the
+    one-by-one path does. None when the metric has no batched form. Bit-identical to the one-by-one path."""
+    counts = np.empty((len(blocks), full.shape[0]), dtype=full.dtype)
+    for j, block in enumerate(blocks):
+        counts[j] = full - call.code_counts(block)
+    batch = call.batch_from_counts(counts)
+    if batch is None:
+        return None
+    for j in np.flatnonzero(np.count_nonzero(counts, axis=1) < 2).tolist():
+        try:
+            batch[j] = call(np.setdiff1d(everything, blocks[j], assume_unique=True), compress=False)
+        except EvalSuiteError:
+            batch[j] = np.nan
+    return batch
 
 
 def bootstrap_ci(
@@ -290,6 +323,9 @@ def _leave_blocks_out(call: MetricCall, blocks: list[NDArray[Any]]) -> NDArray[n
     total = call.code_counts(everything) if call.compressible else None
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")
+        batch = None if total is None else _leave_out_batch(call, total, blocks, everything)
+        if batch is not None:
+            return batch
         for j, block in enumerate(blocks):
             try:
                 if total is not None:
