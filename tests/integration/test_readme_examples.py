@@ -1,4 +1,4 @@
-"""Every Python example in README.md runs against the package.
+"""Every Python example in docs/usage.md (the usage guide) runs against the package.
 
 Placeholder lines (code containing ``...``) are skipped; the variables the examples assume are provided by
 fixtures matched to the README section the example sits in.
@@ -21,7 +21,7 @@ import matplotlib
 
 matplotlib.use("Agg")
 
-README = Path(__file__).resolve().parents[2] / "README.md"
+README = Path(__file__).resolve().parents[2] / "docs" / "usage.md"
 
 
 def _blocks() -> list[tuple[str, str]]:
