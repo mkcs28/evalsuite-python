@@ -961,6 +961,12 @@ fn clopper_pearson(k: u64, n: u64, alpha: f64) -> PyResult<(f64, f64)> {
     Ok(evalsuite_core::special::clopper_pearson(k, n, alpha))
 }
 
+/// (I_x(a, b), 1 − I_x(a, b)) for 0 < x < 1 with y = 1 − x, as `_special._ibeta_parts` (identical bits).
+#[pyfunction]
+fn ibeta_parts(a: f64, b: f64, x: f64, y: f64) -> (f64, f64) {
+    evalsuite_core::special::ibeta_parts(a, b, x, y)
+}
+
 /// x with I_x(a, b) = p (the inverse regularized incomplete beta function).
 #[pyfunction]
 fn betaincinv(a: f64, b: f64, p: f64) -> f64 {
@@ -1426,6 +1432,7 @@ fn _core(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_function(wrap_pyfunction!(interp, m)?)?;
     m.add_function(wrap_pyfunction!(threshold_buckets, m)?)?;
     m.add_function(wrap_pyfunction!(betaincinv, m)?)?;
+    m.add_function(wrap_pyfunction!(ibeta_parts, m)?)?;
     m.add_function(wrap_pyfunction!(crps_ensemble, m)?)?;
     m.add_function(wrap_pyfunction!(minhash, m)?)?;
     m.add_function(wrap_pyfunction!(retrieval_scores, m)?)?;
