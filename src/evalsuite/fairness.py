@@ -26,6 +26,7 @@ import numpy as np
 
 from .core.exceptions import InputValidationError
 from .core.options import MAX_DRAWS, as_float, as_int, make_rng
+from .core.validation import numeric
 
 __all__ = ["FairnessReport", "fairness_report"]
 
@@ -246,7 +247,7 @@ def fairness_report(
     y = (yt == pos_label).astype(int)
     if y_pred is None and y_prob is None:
         raise InputValidationError("fairness_report needs y_pred, y_prob, or both.")
-    prob = None if y_prob is None else np.asarray(y_prob, dtype=float).ravel()
+    prob = None if y_prob is None else numeric(y_prob, "y_prob").ravel()
     if prob is not None and (prob.shape[0] != n or not np.all((prob >= 0) & (prob <= 1))):
         raise InputValidationError("y_prob must hold one probability in [0, 1] per observation.")
     if y_pred is not None:

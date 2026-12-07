@@ -222,7 +222,10 @@ class MultilabelReport:
 
 
 def _matrix(x: Any, what: str, *, binary: bool) -> np.ndarray:
-    a = np.asarray(x)
+    try:
+        a = np.asarray(x)
+    except ValueError:
+        raise InputValidationError(f"{what} must be a rectangular matrix (rows of equal length).") from None
     if a.ndim != 2:
         raise InputValidationError(f"{what} must be an n × labels matrix.")
     if binary:

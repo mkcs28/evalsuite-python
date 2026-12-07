@@ -196,6 +196,10 @@ def _binary_inputs(y_true: Any, y_prob: Any, sample_weight: Any, pos_label: Any)
         raise InputValidationError(
             "Binary methods need two classes; use method='temperature' with a probability matrix."
         )
+    if pos_label is None and labels.dtype.kind not in "biuf":
+        raise InputValidationError(
+            f"Labels are {labels.tolist()}; specify which one is positive with pos_label=..."
+        )
     pos = pos_label if pos_label is not None else (labels.max() if labels.size else 1)
     t = (y == pos).astype(np.float64)
     if t.min() == t.max():

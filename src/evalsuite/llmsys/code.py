@@ -24,6 +24,7 @@ from .._native import PY_SUM_COMPENSATED, Vocab, core
 from ..core.exceptions import InputValidationError
 from ..core.registry import register
 from ..core.result import MetricResult
+from ..core.validation import labels_of
 from ._common import bools, floats, lists_of, rate, same_length, seq
 
 __all__ = [
@@ -195,7 +196,7 @@ def static_analysis_violation_rate(violations: Any, lines: Any) -> MetricResult:
 def execution_success_rate(outcomes: Any, *, success: Sequence[Any] = ("passed", "ok", True)) -> MetricResult:
     """``outcomes``: one outcome per program, e.g. ``"passed"``, ``"wrong_answer"``, ``"runtime_error"``,
     ``"timeout"``."""
-    items = seq(outcomes, "outcomes")
+    items = labels_of(seq(outcomes, "outcomes"), "outcomes")
     ok = set(success)
     flags = np.array([o in ok for o in items])
     fails = Counter(str(o) for o in items if o not in ok)

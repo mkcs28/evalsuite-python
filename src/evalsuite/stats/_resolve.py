@@ -146,8 +146,9 @@ class MetricCall:
         self.categorical = not self.items and is_categorical(self.y_true)
         # Keep every class in every resample so per-class and averaged metrics stay comparable.
         if self.categorical and "labels" in params and "labels" not in self.kwargs and self.y_true.ndim == 1:
-            present = self.y_true if y_pred is None else np.concatenate([self.y_true, self.second])
-            with contextlib.suppress(TypeError):  # incomparable labels: the metric reports it
+            # Incomparable or mismatched labels: the metric itself reports them.
+            with contextlib.suppress(TypeError, ValueError):
+                present = self.y_true if y_pred is None else np.concatenate([self.y_true, self.second])
                 self.kwargs["labels"] = np.unique(present)
         if self.weight is not None and "sample_weight" not in params:
             raise InputValidationError(f"{getattr(fn, '__name__', 'This metric')} does not accept sample_weight.")
