@@ -4,12 +4,12 @@ from __future__ import annotations
 
 import json
 from dataclasses import dataclass, field
-from types import MappingProxyType
 from typing import TYPE_CHECKING, Any, Optional, cast
 
 import numpy as np
 
 from .core.context import ClassificationContext
+from .core.frozen import FrozenMapping
 from .core.result import _fmt, _json_safe, _latex_escape, _latex_table
 from .core.types import ArrayLike, ZeroDivision
 from .core.validation import safe_divide, validate_zero_division
@@ -37,9 +37,9 @@ class ClassificationReport:
         return str(self.to_html())
 
     def __post_init__(self) -> None:
-        object.__setattr__(self, "rows", tuple(MappingProxyType(dict(r)) for r in self.rows))
-        object.__setattr__(self, "summary_rows", tuple(MappingProxyType(dict(r)) for r in self.summary_rows))
-        object.__setattr__(self, "params", MappingProxyType(dict(self.params)))
+        object.__setattr__(self, "rows", tuple(FrozenMapping(dict(r)) for r in self.rows))
+        object.__setattr__(self, "summary_rows", tuple(FrozenMapping(dict(r)) for r in self.summary_rows))
+        object.__setattr__(self, "params", FrozenMapping(dict(self.params)))
 
     def __getitem__(self, label: Any) -> Any:
         """Row for a class label or a summary name (``"macro avg"``)."""

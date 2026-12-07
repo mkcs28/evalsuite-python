@@ -6,12 +6,12 @@ import itertools
 import json
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
-from types import MappingProxyType
 from typing import TYPE_CHECKING, Any, Optional, cast
 
 import numpy as np
 
 from ..core.exceptions import InputValidationError
+from ..core.frozen import FrozenMapping
 from ..core.options import MAX_DRAWS, as_float, as_int, make_rng
 from ..core.registry import metric_info
 from ..core.result import _json_safe, _latex_escape, _latex_table
@@ -64,9 +64,9 @@ class ComparisonResult:
         return str(self.to_html())
 
     def __post_init__(self) -> None:
-        object.__setattr__(self, "estimates", tuple(MappingProxyType(dict(r)) for r in self.estimates))
-        object.__setattr__(self, "tests", tuple(MappingProxyType(dict(r)) for r in self.tests))
-        object.__setattr__(self, "settings", MappingProxyType(dict(self.settings)))
+        object.__setattr__(self, "estimates", tuple(FrozenMapping(dict(r)) for r in self.estimates))
+        object.__setattr__(self, "tests", tuple(FrozenMapping(dict(r)) for r in self.tests))
+        object.__setattr__(self, "settings", FrozenMapping(dict(self.settings)))
 
     def estimate(self, model: str, metric: str) -> Mapping[str, Any]:
         for row in self.estimates:

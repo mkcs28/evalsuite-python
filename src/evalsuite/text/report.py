@@ -4,11 +4,11 @@ from __future__ import annotations
 
 import json
 from dataclasses import dataclass, field
-from types import MappingProxyType
 from typing import TYPE_CHECKING, Any, Optional, cast
 
 from ..core.exceptions import InputValidationError
 from ..core.export import PathLike, csv_text, html_document, html_table, save_as
+from ..core.frozen import FrozenMapping
 from ..core.result import _fmt, _json_safe, _latex_escape, _latex_table
 from ._common import as_references, as_texts
 
@@ -46,8 +46,8 @@ class TextReport:
         return str(self.to_html())
 
     def __post_init__(self) -> None:
-        object.__setattr__(self, "values", MappingProxyType(dict(self.values)))
-        object.__setattr__(self, "params", MappingProxyType(dict(self.params)))
+        object.__setattr__(self, "values", FrozenMapping(dict(self.values)))
+        object.__setattr__(self, "params", FrozenMapping(dict(self.params)))
 
     def __getitem__(self, name: str) -> float:
         try:

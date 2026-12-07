@@ -5,7 +5,6 @@ from __future__ import annotations
 import json
 import math
 from dataclasses import dataclass, field
-from types import MappingProxyType
 from typing import TYPE_CHECKING, Any, Optional, cast
 
 import numpy as np
@@ -14,6 +13,7 @@ from numpy.typing import NDArray
 from .. import _special as special
 from ..core.exceptions import InputValidationError
 from ..core.export import PathLike, csv_text, html_document, html_table, save_as
+from ..core.frozen import FrozenMapping
 from ..core.options import MAX_DRAWS, as_float, as_int, make_rng
 from ..core.result import _fmt, _json_safe, _latex_escape, _latex_table
 from ..core.types import ArrayLike
@@ -58,9 +58,9 @@ class DiagnosticReport:
         return str(self.to_html())
 
     def __post_init__(self) -> None:
-        object.__setattr__(self, "estimates", MappingProxyType(dict(self.estimates)))
-        object.__setattr__(self, "counts", MappingProxyType(dict(self.counts)))
-        object.__setattr__(self, "params", MappingProxyType(dict(self.params)))
+        object.__setattr__(self, "estimates", FrozenMapping(dict(self.estimates)))
+        object.__setattr__(self, "counts", FrozenMapping(dict(self.counts)))
+        object.__setattr__(self, "params", FrozenMapping(dict(self.params)))
 
     def __getitem__(self, name: str) -> ConfidenceInterval:
         try:
@@ -266,19 +266,19 @@ class DecisionCurve:
             arr = np.array(v, dtype=np.float64)
             arr.setflags(write=False)
             models[k] = arr
-        object.__setattr__(self, "net_benefit", MappingProxyType(models))
+        object.__setattr__(self, "net_benefit", FrozenMapping(models))
         for name in ("ci_low", "ci_high"):
             if getattr(self, name) is not None:
                 object.__setattr__(
                     self,
                     name,
-                    MappingProxyType({k: np.asarray(v, dtype=np.float64) for k, v in getattr(self, name).items()}),
+                    FrozenMapping({k: np.asarray(v, dtype=np.float64) for k, v in getattr(self, name).items()}),
                 )
         if self.differences is not None:
             object.__setattr__(
                 self,
                 "differences",
-                MappingProxyType(
+                FrozenMapping(
                     {
                         k: {q: np.asarray(a, dtype=np.float64) for q, a in v.items()}
                         for k, v in self.differences.items()

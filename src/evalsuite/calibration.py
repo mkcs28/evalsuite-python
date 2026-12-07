@@ -10,7 +10,6 @@ from __future__ import annotations
 import json
 from collections.abc import Callable
 from dataclasses import dataclass, field
-from types import MappingProxyType
 from typing import TYPE_CHECKING, Any, Literal, Optional, cast
 
 import numpy as np
@@ -26,6 +25,7 @@ from .classification.metrics import (
 )
 from .core.exceptions import EvalSuiteError, InputValidationError, StatisticalTestError, UnsupportedTaskError
 from .core.export import PathLike, csv_text, html_document, html_table, save_as
+from .core.frozen import FrozenMapping
 from .core.options import MAX_DRAWS, as_float, as_int, make_rng
 from .core.registry import register
 from .core.result import MetricResult, _fmt, _json_safe, _latex_escape, _latex_table
@@ -279,9 +279,9 @@ class CalibrationReport:
         return str(self.to_html())
 
     def __post_init__(self) -> None:
-        object.__setattr__(self, "values", MappingProxyType(dict(self.values)))
-        object.__setattr__(self, "params", MappingProxyType(dict(self.params)))
-        object.__setattr__(self, "intervals", MappingProxyType(dict(self.intervals)))
+        object.__setattr__(self, "values", FrozenMapping(dict(self.values)))
+        object.__setattr__(self, "params", FrozenMapping(dict(self.params)))
+        object.__setattr__(self, "intervals", FrozenMapping(dict(self.intervals)))
 
     def _cell(self, key: str, digits: int) -> str:
         v = _fmt(self.values[key], digits)

@@ -6,9 +6,9 @@ import json
 import math
 from collections.abc import Mapping
 from dataclasses import dataclass, field
-from types import MappingProxyType
 from typing import Any, Optional, cast
 
+from ..core.frozen import FrozenMapping
 from ..core.result import _json_safe
 
 __all__ = ["ConfidenceInterval", "TestResult"]
@@ -37,7 +37,7 @@ class ConfidenceInterval:
     def __post_init__(self) -> None:
         for name in ("estimate", "low", "high", "level"):
             object.__setattr__(self, name, float(getattr(self, name)))
-        object.__setattr__(self, "params", MappingProxyType(dict(self.params)))
+        object.__setattr__(self, "params", FrozenMapping(dict(self.params)))
 
     def __float__(self) -> float:
         return self.estimate
@@ -79,6 +79,30 @@ class ConfidenceInterval:
             ),
         )
 
+    @classmethod
+    def from_dict(cls, data: Mapping[str, Any]) -> ConfidenceInterval:
+        """Rebuild an interval from :meth:`to_dict` (or parsed :meth:`to_json`). Non-finite numbers, written to
+        JSON as null, come back as NaN."""
+        nan = float("nan")
+
+        def num(key: str) -> float:
+            v = data.get(key)
+            return nan if v is None else float(v)
+
+        return cls(
+            num("estimate"),
+            num("low"),
+            num("high"),
+            num("level"),
+            str(data.get("method", "")),
+            str(data.get("metric", "")),
+            dict(data.get("params") or {}),
+        )
+
+    @classmethod
+    def from_json(cls, text: str) -> ConfidenceInterval:
+        return cls.from_dict(json.loads(text))
+
     def to_json(self, *, indent: Optional[int] = 2) -> str:
         return json.dumps(self.to_dict(), indent=indent, allow_nan=False)
 
@@ -102,7 +126,7 @@ class TestResult:
         object.__setattr__(self, "p_value", float(self.p_value))
         if self.estimate is not None:
             object.__setattr__(self, "estimate", float(self.estimate))
-        object.__setattr__(self, "params", MappingProxyType(dict(self.params)))
+        object.__setattr__(self, "params", FrozenMapping(dict(self.params)))
 
     def significant(self, alpha: float = 0.05) -> bool:
         return self.p_value < alpha

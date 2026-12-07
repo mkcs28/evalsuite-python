@@ -23,7 +23,6 @@ import math
 import warnings
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
-from types import MappingProxyType
 from typing import TYPE_CHECKING, Any, Literal, Optional, Union, cast
 
 import numpy as np
@@ -32,6 +31,7 @@ from numpy.typing import NDArray
 from .._native import array_view, core
 from ..core.exceptions import InputValidationError, UndefinedMetricWarning
 from ..core.export import PathLike, csv_text, html_document, html_table, save_as
+from ..core.frozen import FrozenMapping
 from ..core.options import as_float, as_int
 from ..core.registry import register
 from ..core.result import MetricResult, _fmt, _json_safe, _latex_escape, _latex_table
@@ -882,9 +882,9 @@ class SegmentationReport:
         return str(self.to_html())
 
     def __post_init__(self) -> None:
-        object.__setattr__(self, "values", MappingProxyType(dict(self.values)))
-        object.__setattr__(self, "rows", tuple(MappingProxyType(dict(r)) for r in self.rows))
-        object.__setattr__(self, "params", MappingProxyType(dict(self.params)))
+        object.__setattr__(self, "values", FrozenMapping(dict(self.values)))
+        object.__setattr__(self, "rows", tuple(FrozenMapping(dict(r)) for r in self.rows))
+        object.__setattr__(self, "params", FrozenMapping(dict(self.params)))
 
     def __getitem__(self, name: Any) -> Any:
         if name in self.values:

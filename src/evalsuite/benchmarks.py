@@ -26,13 +26,13 @@ import tracemalloc
 import warnings
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
-from types import MappingProxyType
 from typing import TYPE_CHECKING, Any, Optional, cast
 
 import numpy as np
 
 from ._bench_metrics import metric_cases
 from .core.exceptions import OptionalDependencyError
+from .core.frozen import FrozenMapping
 from .core.options import make_rng
 from .core.result import _json_safe, _latex_escape, _latex_table
 
@@ -718,8 +718,8 @@ class BenchmarkResult:
     environment: Any = field(default_factory=dict)
 
     def __post_init__(self) -> None:
-        object.__setattr__(self, "rows", tuple(MappingProxyType(dict(r)) for r in self.rows))
-        object.__setattr__(self, "environment", MappingProxyType(dict(self.environment)))
+        object.__setattr__(self, "rows", tuple(FrozenMapping(dict(r)) for r in self.rows))
+        object.__setattr__(self, "environment", FrozenMapping(dict(self.environment)))
 
     def sorted_rows(self) -> list[Any]:
         """Rows in alphabetical order of case, then by size."""
