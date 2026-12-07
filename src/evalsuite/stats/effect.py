@@ -8,6 +8,7 @@ import numpy as np
 from numpy.typing import NDArray
 
 from .. import _special as special
+from .._native import array_view, core
 from ..core.exceptions import InputValidationError, StatisticalTestError
 from ..core.types import ArrayLike
 from ..core.validation import check_finite, numeric, to_numpy
@@ -137,17 +138,24 @@ def adjust_pvalues(
         return bonf
     order = np.argsort(p)  # ties get the same adjusted value whatever their order
     ranked = p[order]
-    if method == "holm":
-        adj = np.minimum(np.maximum.accumulate(ranked * (m - np.arange(m))), 1)
-    elif method == "hochberg":
+    if method in ("holm", "hochberg"):
         scaled = ranked * (m - np.arange(m))
-        adj = np.minimum(np.minimum.accumulate(scaled[::-1])[::-1], 1)
     elif method in ("bh", "by"):
         factor = np.sum(1.0 / np.arange(1, m + 1)) if method == "by" else 1.0
         scaled = ranked * m * factor / np.arange(1, m + 1)
-        adj = np.minimum(np.minimum.accumulate(scaled[::-1])[::-1], 1)
     else:
         raise InputValidationError("method must be 'holm', 'bonferroni', 'hochberg', 'bh' or 'by'.")
+    step_up = method != "holm"
+    c = core
+    if c is not None:  # running max / min, cap and scatter in one pass (exact, so identical to NumPy below)
+        _, sv = array_view(scaled, np.float64)
+        _, ov = array_view(order, np.int64)
+        fast: NDArray[np.float64] = np.frombuffer(c.step_adjust(sv, ov, step_up), dtype=np.float64).copy()
+        return fast
+    if step_up:
+        adj = np.minimum(np.minimum.accumulate(scaled[::-1])[::-1], 1)
+    else:
+        adj = np.minimum(np.maximum.accumulate(scaled), 1)
     out = np.empty(m)
     out[order] = adj
     return out

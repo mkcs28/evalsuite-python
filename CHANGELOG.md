@@ -6,6 +6,43 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [2.1.9] - 2026-12-07
+
+Housekeeping, faster intervals and friendlier errors. Results are unchanged: every faster path is checked bit for
+bit against the one it replaces.
+
+### Changed
+- **Python 3.9 is no longer supported** (end of life since October 2025): EvalSuite needs Python 3.10 or newer
+  and **NumPy 2.0 or newer**. Wheels are `cp310-abi3`. The oldest versions tested in CI are NumPy 2.0, SciPy
+  1.13, pandas 2.2.2, Matplotlib 3.8.4, scikit-learn 1.4.2 and statsmodels 0.14.2; the NumPy 1.x code paths
+  are removed.
+- **`import evalsuite` takes about 10 ms instead of 21 ms:** the daily update notice no longer loads
+  `dataclasses`, `pathlib` or `json` (json only when there is a cached notice to read).
+
+### Performance
+- **Bootstrap intervals for regression metrics** (MAE, MSE, RMSE, mean bias error, max error, R²) evaluate every
+  resample and every jackknife block at once: n = 1,000, 1,000 resamples, MAE 19 → 7 ms, BCa 63 → 15 ms.
+- **Cohen's kappa** (unweighted, linear, quadratic) bootstraps from counts: BCa 274 → 9 ms.
+- **Log loss and Brier score** (binary and multiclass) bootstrap all resamples at once: BCa 280 → 15 ms.
+- **Multiple-testing corrections** (Holm, Hochberg, BH, BY): the running maximum / minimum, cap and reordering
+  run in one pass in the Rust core (exact, so identical): 1.3× statsmodels instead of 1.05–1.2×, which was
+  the closest metric to the CI floor.
+- Paired bootstrap tests, cluster bootstrap and `compare()` use the same paths. All intervals are identical to
+  before (checked on 6,000 random cases).
+
+### Added
+- **Did-you-mean hints** for misspelled options: `average="marco"` → "… Did you mean 'macro'?" (every error
+  that lists the allowed values).
+- **Results can be pickled and deep-copied** (they could not: their read-only `params` were not picklable), so
+  they can be cached and sent to worker processes. `MetricResult.from_json` / `from_dict` and
+  `ConfidenceInterval.from_json` / `from_dict` rebuild results from their JSON.
+
+### Testing
+- The compiled core and the pure-Python implementations are compared on random data in fresh processes
+  (`tests/test_core_parity.py`, 400 results, bit for bit).
+- More published worked examples: Shrout & Fleiss (1979) ICC (all six forms) and the Clopper–Pearson limit for
+  0 of 10.
+
 ## [2.1.8] - 2026-12-07
 
 Speed and bug cleaning. Results are unchanged (every faster path is checked bit for bit against the one it
