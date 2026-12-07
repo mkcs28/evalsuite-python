@@ -26,6 +26,7 @@ from typing import Any, Optional
 import numpy as np
 
 from .core.exceptions import InputValidationError
+from .core.options import as_float
 from .core.validation import numeric
 
 __all__ = ["StreamingClassification", "StreamingRegression", "StreamingResult", "stream_evaluate"]
@@ -360,10 +361,14 @@ def stream_evaluate(
     """Evaluate an iterable of DataFrame chunks (e.g. ``pd.read_csv(path, chunksize=...)``) by column name.
     ``task`` is "classification" or "regression" (default: classification when ``y_prob`` is given or the first
     chunk's outcome has at most 20 distinct values)."""
+    level = as_float(level, "level", finite=False)
     acc: Any = None
     for chunk in chunks:
         if not isinstance(chunk, Mapping) and not hasattr(chunk, "columns"):
             raise InputValidationError("Each chunk must be a DataFrame or a mapping of columns.")
+        for col in (y_true, y_pred, y_prob):
+            if col is not None and col not in (chunk.columns if hasattr(chunk, "columns") else chunk):
+                raise InputValidationError(f"Column {col!r} is not in the data.")
         yt = np.asarray(chunk[y_true])
         if acc is None:
             t = task or ("classification" if y_prob is not None or np.unique(yt).size <= 20 else "regression")

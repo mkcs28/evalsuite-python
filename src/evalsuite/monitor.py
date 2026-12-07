@@ -23,6 +23,7 @@ from typing import Any, Callable, Optional
 import numpy as np
 
 from .core.exceptions import InputValidationError
+from .core.options import as_float, as_int
 from .core.validation import numeric
 
 _OPS: dict[str, Callable[[float, float], bool]] = {
@@ -37,6 +38,8 @@ def population_stability_index(reference: Any, current: Any, *, bins: int = 10, 
     """PSI between two samples of scores, with bins at the reference's quantiles:
     Σ (c − r) · ln(c / r) over bins, shares floored at ``eps``. Rule of thumb: < 0.1 stable, 0.1–0.25 moderate
     shift, > 0.25 major shift."""
+    eps = as_float(eps, "eps", finite=False)
+    bins = as_int(bins, "bins", minimum=2, maximum=1_000_000)
     r = numeric(reference, "reference").ravel()
     c = numeric(current, "current").ravel()
     if r.size < 2 or c.size < 1 or not (np.all(np.isfinite(r)) and np.all(np.isfinite(c))):

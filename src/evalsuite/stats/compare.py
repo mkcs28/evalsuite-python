@@ -12,6 +12,7 @@ from typing import TYPE_CHECKING, Any, Optional, cast
 import numpy as np
 
 from ..core.exceptions import InputValidationError
+from ..core.options import MAX_DRAWS, as_float, as_int, make_rng
 from ..core.registry import metric_info
 from ..core.result import _json_safe, _latex_escape, _latex_table
 from ..core.types import ArrayLike
@@ -296,6 +297,9 @@ def compare(
     metric, e.g. ``{"f1": {"average": "macro"}}``.
     ``resampling="native"`` (opt-in) draws the bootstrap indices in the compiled core; see :func:`bootstrap_ci`.
     """
+    level = as_float(level, "level", finite=False)
+    alpha = as_float(alpha, "alpha", finite=False)
+    n_resamples = as_int(n_resamples, "n_resamples", minimum=1, maximum=MAX_DRAWS)
     level = _check_level(level)
     n_resamples = _check_resamples(n_resamples)
     resampling = check_resampling(resampling)
@@ -361,7 +365,7 @@ def compare(
             for m in names:
                 calls[(m, metric)].kwargs["labels"] = shared
 
-    rng = np.random.default_rng(random_state)
+    rng = make_rng(random_state)
     use_strata = categorical if stratify is None else bool(stratify)
     order = [(model, metric) for metric in metric_names for model in names]
     dists = resampled_distributions(

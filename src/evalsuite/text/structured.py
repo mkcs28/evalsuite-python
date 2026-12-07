@@ -18,6 +18,7 @@ from typing import Any, Optional
 import numpy as np
 
 from ..core.exceptions import InputValidationError
+from ..core.options import as_list
 from ..core.registry import register
 from ..core.result import MetricResult
 from ._common import per_item
@@ -470,7 +471,7 @@ def required_field_accuracy(
 
 # ---------------------------------------------------------------- tool calls
 def _calls(x: Any, name: str) -> list[list[dict[str, Any]]]:
-    items = list(x)
+    items = as_list(x, name)
     out = []
     for i, ex in enumerate(items):
         calls = [ex] if isinstance(ex, Mapping) else ([] if ex is None else list(ex))
@@ -625,7 +626,7 @@ def tool_call_f1(expected_calls: Any, predicted_calls: Any, *, match: str = "arg
 @per_item
 def api_call_success_rate(results: Any) -> MetricResult:
     """``results``: booleans, HTTP status codes, or ``None`` / exception objects for failures."""
-    items = list(results)
+    items = as_list(results, "results")
     if not items:
         raise InputValidationError("results is empty.")
     ok = []
@@ -645,7 +646,7 @@ def api_call_success_rate(results: Any) -> MetricResult:
 
 # ---------------------------------------------------------------- instructions and format
 def _check_matrix(checks: Any, name: str) -> list[list[bool]]:
-    rows = list(checks)
+    rows = as_list(checks, "checks")
     if not rows:
         raise InputValidationError(f"{name} is empty.")
     out = []

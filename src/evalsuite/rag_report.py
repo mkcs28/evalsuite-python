@@ -31,6 +31,7 @@ from typing import Any, Optional
 import numpy as np
 
 from .core.exceptions import InputValidationError
+from .core.options import as_float, as_int
 
 __all__ = ["RAGReport", "rag_report"]
 
@@ -140,6 +141,10 @@ def rag_report(
     """See the module documentation. An answer counts as correct when its exact match is 1 or its token F1 is at
     least ``answer_threshold``; with ``support`` scores, it is grounded when their mean is at least
     ``support_threshold``."""
+    answer_threshold = as_float(answer_threshold, "answer_threshold", finite=False)
+    support_threshold = as_float(support_threshold, "support_threshold", finite=False)
+    level = as_float(level, "level", finite=False)
+    k = as_int(k, "k", minimum=1, maximum=1_000_000_000)
     from . import proportion_ci
     from .text.qa import exact_match, token_f1
 

@@ -10,6 +10,7 @@ import numpy as np
 
 from .._native import Vocab, core
 from ..core.exceptions import InputValidationError
+from ..core.options import as_list
 from ..core.result import MetricResult
 
 _Z95 = 1.959963984540054
@@ -24,7 +25,7 @@ def seq(x: Any, name: str) -> list[Any]:
         raise InputValidationError(f"{name} must be a list (one entry per example), not a single string.")
     if isinstance(x, Mapping):
         raise InputValidationError(f"{name} must be a list, not a mapping.")
-    items = x.tolist() if isinstance(x, np.ndarray) else list(x)
+    items = as_list(x, name)
     if not items:
         raise InputValidationError(f"{name} is empty. Provide at least one example.")
     return items

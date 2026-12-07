@@ -19,6 +19,7 @@ import numpy as np
 
 from .._native import PY_SUM_COMPENSATED, Vocab, core
 from ..core.exceptions import InputValidationError
+from ..core.options import as_float, as_int, as_list
 from ..core.registry import register
 from ..core.result import MetricResult
 from ..core.validation import numeric
@@ -217,6 +218,8 @@ def bleu(
     Statistics are summed over the corpus before the precisions are taken, which is what BLEU is defined on;
     averaging sentence BLEU is a different (and noisier) quantity: use :func:`sentence_bleu` for that.
     """
+    if smooth_value is not None:
+        smooth_value = as_float(smooth_value, "smooth_value", finite=False)
     preds = as_texts(predictions, "predictions")
     refs = as_references(references, len(preds))
     order = check_positive_int(max_order, "max_order")
@@ -271,6 +274,8 @@ def sentence_bleu(
     average: Optional[str] = "mean",
 ) -> MetricResult:
     """Mean sentence-level BLEU (``sacrebleu.sentence_bleu`` per example); ``average=None`` returns the array."""
+    if smooth_value is not None:
+        smooth_value = as_float(smooth_value, "smooth_value", finite=False)
     preds = as_texts(predictions, "predictions")
     refs = as_references(references, len(preds))
     order = check_positive_int(max_order, "max_order")
@@ -404,6 +409,9 @@ def chrf(
 ) -> MetricResult:
     """Corpus chrF (``word_order=0``) or chrF++ (``word_order=2``), identical to ``sacrebleu.corpus_chrf``.
     With several references, each example uses the reference that gives it the best F-score."""
+    beta = as_float(beta, "beta", finite=False)
+    char_order = as_int(char_order, "char_order", minimum=0, maximum=100)
+    word_order = as_int(word_order, "word_order", minimum=0, maximum=100)
     preds = as_texts(predictions, "predictions")
     refs = as_references(references, len(preds))
     char_order = check_positive_int(char_order, "char_order")
@@ -967,6 +975,7 @@ def rouge_lsum(
 @per_item
 def distinct_n(predictions: Any, *, n: int = 1, lowercase: bool = False) -> MetricResult:
     """Distinct-n over the whole set of predictions (``n=1`` Distinct-1, ``n=2`` Distinct-2)."""
+    n = as_int(n, "n", minimum=1, maximum=1_000)
     preds = as_texts(predictions, "predictions")
     n = check_positive_int(n, "n")
     if core is not None:
@@ -1016,7 +1025,7 @@ def self_bleu(predictions: Any, *, max_order: int = 4, tokenize: Any = "13a") ->
 def _logprob_arrays(token_logprobs: Any) -> list[np.ndarray]:
     if isinstance(token_logprobs, np.ndarray) and token_logprobs.ndim == 1:
         token_logprobs = [token_logprobs]
-    seqs = list(token_logprobs) if not isinstance(token_logprobs, (str, bytes)) else None
+    seqs = as_list(token_logprobs, "token_logprobs") if not isinstance(token_logprobs, (str, bytes)) else None
     if not seqs:
         raise InputValidationError("token_logprobs must be a non-empty list of per-token log-probabilities.")
     if all(isinstance(v, (int, float, np.floating)) for v in seqs):
@@ -1050,6 +1059,7 @@ def _logprob_arrays(token_logprobs: Any) -> list[np.ndarray]:
 @per_item
 def cross_entropy(token_logprobs: Any, *, base: float = math.e) -> MetricResult:
     """Token-pooled cross-entropy from natural-log token probabilities, in nats (``base=2`` for bits)."""
+    base = as_float(base, "base", finite=False)
     seqs = _logprob_arrays(token_logprobs)
     flat = np.concatenate(seqs)
     total, n_tokens = float(flat.sum()), int(flat.size)
@@ -1212,6 +1222,9 @@ def meteor(
     any callable str -> str). WordNet synonyms need a corpus download, so they are off unless you pass
     ``synonyms``: a callable returning the synonyms of a word, e.g.
     ``lambda w: {l.name() for s in wordnet.synsets(w) for l in s.lemmas() if "_" not in l.name()}``."""
+    alpha = as_float(alpha, "alpha", finite=False)
+    beta = as_float(beta, "beta", finite=False)
+    gamma = as_float(gamma, "gamma", finite=False)
     preds = as_texts(predictions, "predictions")
     refs = as_references(references, len(preds))
     tok = _tokenizer(tokenize)
@@ -1296,6 +1309,7 @@ def cider(
     """CIDEr-D identical to ``pycocoevalcap`` (on whitespace tokens; the COCO pipeline first applies its PTB
     tokenizer and lowercasing, which you can do beforehand). Needs the whole evaluation set, because the
     document frequencies come from all references; scores of one image depend on the others."""
+    sigma = as_float(sigma, "sigma", finite=False)
     preds = as_texts(predictions, "predictions")
     refs = as_references(references, len(preds))
     n = check_positive_int(max_order, "max_order")

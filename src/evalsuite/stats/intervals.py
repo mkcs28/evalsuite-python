@@ -13,6 +13,7 @@ from .. import _special as special
 from .. import _stats as stats
 from .._native import array_view, core
 from ..core.exceptions import EvalSuiteError, InputValidationError, StatisticalTestError
+from ..core.options import MAX_DRAWS, as_float, as_int, make_rng
 from ..core.types import ArrayLike
 from ..core.validation import check_finite, numeric, to_numpy
 from ._resolve import MetricCall, resolve_metric
@@ -211,6 +212,9 @@ def bootstrap_ci(
         References: Efron B. Better bootstrap confidence intervals. JASA. 1987;82(397):171-185.
         Efron B, Tibshirani RJ. An Introduction to the Bootstrap. Chapman & Hall; 1993.
     """
+    level = as_float(level, "level", finite=False)
+    n_resamples = as_int(n_resamples, "n_resamples", minimum=1, maximum=MAX_DRAWS)
+    jackknife_groups = as_int(jackknife_groups, "jackknife_groups", minimum=1, maximum=MAX_DRAWS)
     level = _check_level(level)
     n_resamples = _check_resamples(n_resamples)
     resampling = check_resampling(resampling)
@@ -219,7 +223,7 @@ def bootstrap_ci(
     fn, name = resolve_metric(metric)
     call = MetricCall(fn, y_true, y_pred, y_prob, sample_weight, metric_kwargs)
     estimate = call()
-    rng = np.random.default_rng(random_state)
+    rng = make_rng(random_state)
     if clusters is not None:
         return _cluster_bootstrap(
             call,
@@ -559,6 +563,7 @@ def proportion_ci(
     References: Wilson EB. JASA. 1927;22(158):209-212. Clopper CJ, Pearson ES. Biometrika. 1934;26(4):404-413.
     Brown LD, Cai TT, DasGupta A. Interval estimation for a binomial proportion. Stat Sci. 2001;16(2):101-133.
     """
+    level = as_float(level, "level", finite=False)
     level = _check_level(level)
     if not (isinstance(n, (int, np.integer)) and n > 0):
         raise InputValidationError("n must be a positive integer.")
@@ -599,6 +604,7 @@ def accuracy_ci(
     method: Literal["wilson", "clopper-pearson", "normal"] = "wilson",
 ) -> ConfidenceInterval:
     """Analytic confidence interval for accuracy (a proportion of correct predictions)."""
+    level = as_float(level, "level", finite=False)
     yt = to_numpy(y_true, "y_true", allow_2d=True)
     yp = to_numpy(y_pred, "y_pred", allow_2d=True)
     if yt.shape != yp.shape:
@@ -684,6 +690,7 @@ def roc_auc_ci(
     receiver operating characteristic curves: a nonparametric approach. Biometrics. 1988;44(3):837-845.
     Sun X, Xu W. Fast implementation of DeLong's algorithm. IEEE Signal Process Lett. 2014;21(11):1389-1393.
     """
+    level = as_float(level, "level", finite=False)
     level = _check_level(level)
     y, s = binary_scores(y_true, y_prob, pos_label)
     auc, v10, v01 = delong_placements(y, s[None, :])

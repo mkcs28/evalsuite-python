@@ -25,6 +25,7 @@ from .classification.metrics import (
 )
 from .core.exceptions import EvalSuiteError, InputValidationError, StatisticalTestError, UnsupportedTaskError
 from .core.export import PathLike, csv_text, html_document, html_table, save_as
+from .core.options import MAX_DRAWS, as_float, as_int, make_rng
 from .core.registry import register
 from .core.result import MetricResult, _fmt, _json_safe, _latex_escape, _latex_table
 from .core.types import ArrayLike
@@ -93,6 +94,7 @@ def maximum_calibration_error(
     sample_weight: Optional[ArrayLike] = None,
 ) -> MetricResult:
     """Maximum calibration error over the non-empty bins of :func:`calibration_curve`."""
+    n_bins = as_int(n_bins, "n_bins", minimum=1, maximum=1_000_000)
     prob_true, prob_pred, _ = calibration_curve(
         y_true, y_prob, n_bins=n_bins, strategy=strategy, pos_label=pos_label, sample_weight=sample_weight
     )
@@ -388,6 +390,10 @@ def calibration_report(
 
     With ``n_resamples`` (e.g. 1000), percentile bootstrap confidence intervals are added for the Brier score,
     ECE, MCE, calibration intercept and slope (``report.intervals``)."""
+    level = as_float(level, "level", finite=False)
+    n_bins = as_int(n_bins, "n_bins", minimum=1, maximum=1_000_000)
+    if n_resamples is not None:
+        n_resamples = as_int(n_resamples, "n_resamples", minimum=1, maximum=MAX_DRAWS)
     kw: dict[str, Any] = {"n_bins": n_bins, "strategy": strategy, "pos_label": pos_label}
     hl = hosmer_lemeshow(y_true, y_prob, n_groups=n_groups, pos_label=pos_label)
     values = {
@@ -407,7 +413,7 @@ def calibration_report(
         if n_resamples < 50 or not 0 < level < 1:
             raise InputValidationError("n_resamples must be at least 50 and level in (0, 1).")
         yt, yp = np.asarray(y_true), np.asarray(y_prob, dtype=np.float64)
-        rng = np.random.default_rng(random_state)
+        rng = make_rng(random_state)
         fns: dict[str, Callable[[Any, Any], Any]] = {
             "brier_score": lambda a, b: brier_score(a, b, pos_label=pos_label),
             "expected_calibration_error": lambda a, b: expected_calibration_error(a, b, **kw),

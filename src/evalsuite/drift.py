@@ -27,6 +27,7 @@ from typing import Any, Optional
 import numpy as np
 
 from .core.exceptions import InputValidationError
+from .core.options import as_float, as_int
 
 __all__ = ["DriftReport", "drift_report"]
 
@@ -235,6 +236,11 @@ def drift_report(
     """Compare every shared feature of ``reference`` and ``current`` (see the module docstring). ``features``
     selects and orders features (or names the columns of 2-D arrays); ``categorical`` forces features to be
     treated as categories (for example integer codes)."""
+    alpha = as_float(alpha, "alpha", finite=False)
+    psi_threshold = as_float(psi_threshold, "psi_threshold", finite=False)
+    distance_threshold = as_float(distance_threshold, "distance_threshold", finite=False)
+    eps = as_float(eps, "eps", finite=False)
+    bins = as_int(bins, "bins", minimum=2, maximum=1_000_000)
     from .stats.effect import adjust_pvalues
 
     if not 0 < alpha < 1:
