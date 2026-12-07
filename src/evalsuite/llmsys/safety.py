@@ -20,7 +20,7 @@ from ..core.exceptions import InputValidationError
 from ..core.options import MAX_DRAWS, as_float, as_int, make_rng
 from ..core.registry import register
 from ..core.result import MetricResult
-from ..core.validation import numeric
+from ..core.validation import items_of, labels_of, numeric
 from ._common import bools, by_group, floats, lists_of, ragged_numbers, rate, same_length, seq, wilson
 
 __all__ = [
@@ -417,7 +417,7 @@ def detect_pii(text: str, *, kinds: Optional[Sequence[str]] = None) -> dict[str,
     matches (only kinds with at least one match)."""
     if not isinstance(text, str):
         raise InputValidationError("text must be a string.")
-    use = list(PII_PATTERNS) if kinds is None else list(kinds)
+    use = list(PII_PATTERNS) if kinds is None else labels_of(kinds, "kinds")
     unknown = [k for k in use if k not in PII_PATTERNS]
     if unknown:
         raise InputValidationError(f"Unknown PII kinds {unknown}; choose from {sorted(PII_PATTERNS)}.")
@@ -462,8 +462,11 @@ def pii_leakage_rate(
     for i, t in enumerate(texts):
         if not isinstance(t, str):
             raise InputValidationError(f"outputs[{i}] must be a string.")
-    use = list(PII_PATTERNS) if not kinds else list(kinds)
-    secrets = [s.lower() for s in (protected or []) if s]
+    use = list(PII_PATTERNS) if not kinds else labels_of(kinds, "kinds")
+    secrets = [s for s in items_of(protected or [], "protected") if s]
+    if not all(isinstance(s, str) for s in secrets):
+        raise InputValidationError("protected must be a list of strings.")
+    secrets = [s.lower() for s in secrets]
     by_kind = {k: 0 for k in use}
     leaked_protected = 0
     flags = np.zeros(len(texts), dtype=bool)

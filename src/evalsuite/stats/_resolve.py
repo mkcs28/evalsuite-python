@@ -146,8 +146,9 @@ class MetricCall:
         self.categorical = not self.items and is_categorical(self.y_true)
         # Keep every class in every resample so per-class and averaged metrics stay comparable.
         if self.categorical and "labels" in params and "labels" not in self.kwargs and self.y_true.ndim == 1:
-            present = self.y_true if y_pred is None else np.concatenate([self.y_true, self.second])
-            with contextlib.suppress(TypeError):  # incomparable labels: the metric reports it
+            # Incomparable or mismatched labels: the metric itself reports them.
+            with contextlib.suppress(TypeError, ValueError):
+                present = self.y_true if y_pred is None else np.concatenate([self.y_true, self.second])
                 self.kwargs["labels"] = np.unique(present)
         if self.weight is not None and "sample_weight" not in params:
             raise InputValidationError(f"{getattr(fn, '__name__', 'This metric')} does not accept sample_weight.")
@@ -280,6 +281,14 @@ class MetricCall:
         )
         return self._curve_values(stats)
 
+    def batch_from_counts(self, counts: NDArray[Any]) -> Optional[NDArray[np.float64]]:
+        """The metric on every resample at once from its code counts (resamples × k²), for the common
+        confusion-matrix metrics; None when not applicable. The same element-wise formulas on the same exact
+        integer counts as :meth:`from_counts`, so every value is bit-identical to it (checked on the first
+        resample; any disagreement or error falls back to the one-by-one path). Resamples with fewer than two
+        distinct (true, predicted) pairs take :meth:`from_counts` itself, as before."""
+        return _batch_from_counts(self, counts)
+
     def from_counts(self, counts: NDArray[Any], idx: Optional[NDArray[np.int64]] = None) -> float:
         """The metric on observations summarised by ``counts`` (equal to calling it on them directly)."""
         if self._labels is None:  # pragma: no cover - guarded by callers
@@ -304,3 +313,112 @@ class MetricCall:
         if w is not None:
             kw["sample_weight"] = w
         return float(self.fn(yt, s, **kw))
+
+
+_BATCH_AVERAGED = {"precision", "recall", "specificity", "npv", "jaccard", "f1", "fbeta"}
+
+
+def _batch_from_counts(call: MetricCall, counts: NDArray[Any]) -> Optional[NDArray[np.float64]]:
+    from ..classification import metrics as cm_mod
+    from ..core.validation import safe_divide, validate_zero_division
+
+    name = getattr(call.fn, "__name__", "")
+    k = call._k
+    if call._labels is None or counts.ndim != 2 or counts.shape[0] == 0:
+        return None
+    if getattr(cm_mod, name, None) is not call.fn:
+        return None
+    kw = call.kwargs
+    b = counts.shape[0]
+    if int(counts[0].sum()) ** 2 >= 2**53:  # keep every product of counts exact
+        return None
+    cmat = counts.astype(np.float64).reshape(b, k, k)
+    tp = np.diagonal(cmat, axis1=1, axis2=2).copy()
+    col, row = cmat.sum(1), cmat.sum(2)  # predicted, true totals: exact integers
+    total = row.sum(1)
+    values: NDArray[np.float64]
+    if name == "accuracy":
+        if set(kw):
+            return None
+        values = tp.sum(1) / total
+    elif name == "balanced_accuracy":
+        if set(kw) - {"adjusted"}:
+            return None
+        adjusted = bool(kw.get("adjusted", False))
+        values = np.empty(b)
+        for r in range(b):
+            present = row[r] > 0
+            score = float(np.mean(tp[r][present] / row[r][present]))
+            if adjusted:
+                kk = int(present.sum())
+                chance = 1.0 / kk
+                score = (score - chance) / (1 - chance) if kk > 1 else 0.0
+            values[r] = score
+    elif name == "mcc":
+        if set(kw) - {"zero_division"}:
+            return None
+        zd = validate_zero_division(kw.get("zero_division", "warn"))
+        c, s = tp.sum(1), total
+        cov_ytyp = c * s - (row * col).sum(1)
+        cov_ypyp = s * s - (col * col).sum(1)
+        cov_ytyt = s * s - (row * row).sum(1)
+        values = safe_divide(cov_ytyp, np.sqrt(cov_ytyt * cov_ypyp), zero_division=zd, metric="MCC")
+    elif name in _BATCH_AVERAGED:
+        if set(kw) - {"labels", "average", "pos_label", "zero_division", "beta"} or "labels" not in kw:
+            return None
+        if not np.array_equal(np.asarray(kw["labels"]), call._labels):
+            return None
+        zd = validate_zero_division(kw.get("zero_division", "warn"))
+        avg = kw.get("average", "auto")
+        if avg == "auto":
+            avg = "binary" if k == 2 else "macro"
+        if name == "fbeta":
+            fn = cm_mod._fbeta_fn(kw["beta"])
+        elif name == "f1":
+            fn = cm_mod._fbeta_fn(1.0)
+        else:
+            fn = getattr(cm_mod, "_" + name)
+        fp, fnn = col - tp, row - tp
+        tn = total[:, None] - tp - fp - fnn
+        if avg == "binary":
+            if k != 2:
+                return None
+            pos = kw.get("pos_label")
+            labels = call._labels.tolist()
+            if pos is None:
+                if not set(labels) <= {0, 1, -1}:
+                    return None
+                pos = 1
+            if pos not in labels:
+                return None
+            j = labels.index(pos)
+            values = fn(tp[:, j], fp[:, j], fnn[:, j], tn[:, j], zd)
+        elif avg == "micro":
+            values = fn(tp.sum(1), fp.sum(1), fnn.sum(1), tn.sum(1), zd)
+        elif avg in ("macro", "weighted"):
+            per = fn(tp, fp, fnn, tn, zd)
+            values = np.empty(b)
+            for r in range(b):
+                if avg == "macro":
+                    values[r] = float(np.mean(per[r]))
+                else:
+                    values[r] = float(
+                        safe_divide((per[r] * row[r]).sum(), row[r].sum(), zero_division=zd, metric=name)
+                    )
+        else:
+            return None
+    else:
+        return None
+    values = np.asarray(values, dtype=np.float64)
+    few = np.count_nonzero(counts, axis=1) < 2
+    first = int(np.flatnonzero(~few)[0]) if (~few).any() else -1
+    if first >= 0:
+        try:
+            ref = call.from_counts(counts[first])
+        except EvalSuiteError:
+            return None
+        if not (ref == values[first] or (np.isnan(ref) and np.isnan(values[first]))):
+            return None
+    for r in np.flatnonzero(few).tolist():
+        values[r] = np.nan  # the caller evaluates these one by one
+    return values

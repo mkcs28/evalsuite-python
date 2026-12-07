@@ -335,10 +335,10 @@ def citation_coverage(citations_per_statement: Any) -> MetricResult:
         flat[: sum(st[3] for st in native)] = True  # rate() uses only the count and the total
         per = [st[3] / len(r) for st, r in zip(native, rows) if r]
     else:
-        flat = np.array([float(v) > 0 for r in rows for v in r])
+        flat = numeric([v for r in rows for v in r], "statement support") > 0
         if flat.size == 0:
             raise InputValidationError("No statements given.")
-        per = [np.mean([float(v) > 0 for v in r]) for r in rows if r]
+        per = [np.mean(numeric(r, "statement support") > 0) for r in rows if r]
     return rate("citation_coverage", "Citation coverage", flat, {"mean_per_output": float(np.mean(per))})
 
 

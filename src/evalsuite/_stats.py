@@ -277,6 +277,16 @@ def rankdata(a: Any, method: str = "average", *, axis: Optional[int] = None) -> 
     arr = np.asarray(a)
     if axis is None:
         return _rank1(arr.ravel(), method)
+    if method == "average" and arr.ndim == 2 and arr.dtype.kind in "biuf" and 1 <= arr.shape[axis] <= 64:
+        rows = arr if axis in (1, -1) else arr.T
+        if np.all(np.isfinite(rows)):
+            # Short rows (models per data set, raters per item): count, for each value, the values below it and
+            # equal to it in its row, all rows at once. The average rank is then (2·below + equal + 1) / 2, the
+            # same numbers the sort-based ranking gives.
+            below = (rows[:, :, None] > rows[:, None, :]).sum(axis=2)
+            equal = (rows[:, :, None] == rows[:, None, :]).sum(axis=2)
+            out = (2 * below + equal + 1) / 2.0
+            return np.asarray(out if axis in (1, -1) else out.T, dtype=np.float64)
     return np.apply_along_axis(_rank1, axis, arr, method)
 
 

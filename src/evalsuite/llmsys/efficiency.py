@@ -200,10 +200,10 @@ def inference_cost(
     cached_price: Optional[float] = None,
 ) -> MetricResult:
     """Prices are per million tokens. ``cached_tokens`` (part of the input billed at ``cached_price``)."""
-    input_price = as_float(input_price, "input_price", finite=False)
-    output_price = as_float(output_price, "output_price", finite=False)
+    input_price = as_float(input_price, "input_price")
+    output_price = as_float(output_price, "output_price")
     if cached_price is not None:
-        cached_price = as_float(cached_price, "cached_price", finite=False)
+        cached_price = as_float(cached_price, "cached_price")
     i = floats(input_tokens, "input_tokens", lo=0)
     o = floats(output_tokens, "output_tokens", lo=0)
     same_length(("input_tokens", i), ("output_tokens", o))

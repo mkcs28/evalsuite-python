@@ -363,6 +363,8 @@ def stream_evaluate(
     chunk's outcome has at most 20 distinct values)."""
     level = as_float(level, "level", finite=False)
     acc: Any = None
+    if chunks is None or not hasattr(chunks, "__iter__"):
+        raise InputValidationError("chunks must be an iterable of DataFrame chunks.")
     for chunk in chunks:
         if not isinstance(chunk, Mapping) and not hasattr(chunk, "columns"):
             raise InputValidationError("Each chunk must be a DataFrame or a mapping of columns.")

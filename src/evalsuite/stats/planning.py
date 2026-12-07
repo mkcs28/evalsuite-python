@@ -19,6 +19,7 @@ are rounded up.
 from __future__ import annotations
 
 import math
+import numbers
 from collections.abc import Mapping
 from dataclasses import dataclass, field
 from typing import Any, Optional
@@ -71,6 +72,11 @@ def _number(name: str, x: Any) -> float:
         return float(x)
     except (TypeError, ValueError):
         raise InputValidationError(f"{name} must be a single number; got {x!r}.") from None
+
+
+def _check_n(n: Any) -> None:
+    if isinstance(n, bool) or not isinstance(n, numbers.Real) or not math.isfinite(n):
+        raise InputValidationError(f"n must be a number of items; got {n!r}.")
 
 
 def _check_prob(name: str, p: float, *, open_: bool = True) -> float:
@@ -242,6 +248,7 @@ def power_two_proportions(
     if discordance is not None:
         discordance = as_float(discordance, "discordance", finite=False)
     p1, p2 = _check_prob("p1", p1), _check_prob("p2", p2)
+    _check_n(n)
     if n < 1:
         raise InputValidationError("n must be a positive integer.")
     d = abs(p2 - p1)
@@ -346,6 +353,9 @@ def power_auc(n: int, auc: float, auc0: float, *, prevalence: float, alpha: floa
     prevalence = as_float(prevalence, "prevalence", finite=False)
     alpha = as_float(alpha, "alpha", finite=False)
     auc, a0, prev = _check_prob("auc", auc), _check_prob("auc0", auc0), _check_prob("prevalence", prevalence)
+    _check_n(n)
+    if n < 1:
+        raise InputValidationError("n must be at least 1.")
     npos, nneg = max(n * prev, 1.0), max(n * (1 - prev), 1.0)
     za = _z_alpha(alpha, False)
     z = ((auc - a0) - za * math.sqrt(_auc_var(a0, npos, nneg))) / math.sqrt(_auc_var(auc, npos, nneg))

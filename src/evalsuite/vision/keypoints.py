@@ -54,10 +54,12 @@ def _sigmas(sigmas: Any, k: int) -> NDArray[np.float64]:
 
 
 def _kp(x: Any, name: str, need_vis: bool) -> NDArray[np.float64]:
-    a = np.asarray(x if x is not None else [], dtype=np.float64)
+    a = numeric(x if x is not None else [], name)
     if a.size == 0:
         return np.zeros((0, 0, 3 if need_vis else 2))
     if a.ndim == 2:  # flat COCO lists [x1, y1, v1, x2, ...]
+        if a.shape[1] % 3:
+            raise InputValidationError(f"{name}: flat keypoint rows must hold (x, y, visibility) triples.")
         a = a.reshape(a.shape[0], -1, 3)
     if a.ndim != 3 or a.shape[2] not in ((3,) if need_vis else (2, 3)):
         raise InputValidationError(
