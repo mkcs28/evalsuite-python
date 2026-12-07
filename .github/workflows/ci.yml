@@ -20,6 +20,8 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - run: rustup toolchain install stable --profile minimal --component rustfmt,clippy && rustup default stable
       - run: cargo fmt --manifest-path rust/Cargo.toml --all --check
       - run: cargo clippy --manifest-path rust/Cargo.toml --all-targets -- -D warnings
@@ -33,6 +35,8 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.12"
@@ -62,6 +66,8 @@ jobs:
             python-version: "3.12"
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: ${{ matrix.python-version }}
@@ -73,6 +79,30 @@ jobs:
         run: python -c "from evalsuite import _native; assert _native.backend() == 'rust', _native.backend()"
       - run: pytest --cov=evalsuite --cov-report=term-missing --cov-fail-under=95
 
+  security:
+    # Static checks of the Python code (bandit) and the workflows (zizmor), known vulnerabilities in the Rust
+    # dependencies (cargo-audit), and a fuzz run of the Parquet reader, which reads files downloaded from the web.
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+      - run: python -m pip install --upgrade pip setuptools
+      - run: pip install bandit zizmor pyarrow numpy
+      - name: bandit (medium severity and above)
+        run: bandit -q -r src/evalsuite --severity-level medium
+      - name: zizmor (workflow security)
+        run: zizmor --offline --min-severity medium .github/workflows
+      - name: cargo-audit (known vulnerabilities in Rust dependencies)
+        working-directory: rust
+        run: cargo install cargo-audit --locked --quiet && cargo audit --deny yanked
+      - name: Fuzz the Parquet reader (pure Python, 20,000 corrupted files)
+        run: PYTHONPATH=src EVALSUITE_PURE_PYTHON=1 python scripts/fuzz_parquet.py 20000
+
   speed:
     # Every metric at least as fast as its reference library (scikit-learn, SciPy, statsmodels, ...) and equal
     # to it; formula / standard-library rows are reported only. See scripts/speed_check.py.
@@ -80,6 +110,8 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.13"
@@ -103,6 +135,8 @@ jobs:
       EVALSUITE_PURE_PYTHON: "1"
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.12"
@@ -119,6 +153,8 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.9"
@@ -135,6 +171,8 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.12"

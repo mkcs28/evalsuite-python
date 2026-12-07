@@ -6,6 +6,43 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [2.1.7] - 2026-12-07
+
+Security hardening. Results are unchanged.
+
+### Security
+- **Credentials no longer follow redirects to another host.** Before, a redirect from a model API or the
+  Hugging Face Hub to a different host received the same `Authorization` / API-key headers; they are now dropped
+  when the host changes, model-API keys are never re-sent on a redirect, redirects from https down to http
+  are refused, and only http(s) redirects are followed.
+- **The Hub token goes only to the Hub:** a Parquet file the listing places on another host is fetched without
+  `HF_TOKEN`.
+- **Size limits on network replies:** 64 MiB for a model-API reply, 4 GiB for a downloaded file, enforced
+  while reading (a server that sends without end can no longer exhaust memory).
+- **Parquet reader hardened against hostile files:** every Thrift length and count is checked against the
+  bytes left, nesting is limited to 64 levels, a decoding budget stops zero-byte loops, page sizes and value
+  counts are bounded (1 GiB, 16 M values), gzip / zstd / Snappy decompression stops at the declared page
+  size ("compression bombs"), and RLE / DELTA / PLAIN data cannot claim more values than the page holds.
+  Any inconsistency raises `ParquetError`. Fuzzed with 100,000 corrupted files: no hang, no memory blow-up and
+  no other exception (it previously could loop forever, allocate 128 GiB, or raise raw errors).
+- **`load_benchmark(split=..., config=...)`** accept plain names only, so they cannot place files outside
+  the cache (`split="../../x"`).
+- **The cache folder** (prompts, model answers, downloads) is created readable by your user only (0700).
+- **A panic in the Rust core** now raises a Python exception instead of terminating the interpreter
+  (`panic = "unwind"`).
+- **`evalsuite serve`:** at most 20,000 resamples per request, and internal errors no longer echo their
+  message to the client.
+- **CI:** new `security` job — bandit, zizmor (workflow security), cargo-audit (`--deny yanked`) and 20,000
+  fuzzed Parquet files on every change. Workflows: every checkout drops its credentials unless the job pushes,
+  the last unpinned actions are pinned by commit SHA, and the npm publishing job no longer restores a cache.
+  The yanked `pin-project-lite` 0.2.18 was updated.
+- `SECURITY.md` describes the threat model and what is hardened.
+
+### Fixed
+- The model-answer cache now includes a server chosen by environment variable (`OPENAI_BASE_URL`,
+  `ANTHROPIC_BASE_URL`, `GEMINI_BASE_URL`, `COHERE_BASE_URL`, `AZURE_OPENAI_ENDPOINT`), so one model name on two
+  servers no longer shares cached answers. Existing cache entries without such a variable stay valid.
+
 ## [2.1.6] - 2026-12-05
 
 A bug clean found by fuzzing every public function: each of the ~340 functions was replayed with corrupted
