@@ -26,6 +26,9 @@ class _Srv(BaseHTTPRequestHandler):
         pass
 
     def _go(self) -> None:
+        n = int(self.headers.get("Content-Length") or 0)
+        if n:  # read the request body first: Windows resets a connection closed with unread data
+            self.rfile.read(n)
         port = self.server.server_port
         self.seen.append((f"{self.headers.get('Host', '').split(':')[0]}:{port}", self.path,
                           {k.lower(): v for k, v in self.headers.items()}))  # fmt: skip
