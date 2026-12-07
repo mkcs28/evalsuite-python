@@ -17,6 +17,7 @@ own sandbox (for example the official ``human-eval`` harness) and pass ``passed`
 
 from __future__ import annotations
 
+import re
 import string
 from dataclasses import dataclass
 from typing import Any, Callable, Optional
@@ -393,6 +394,10 @@ def _parquet_files(repo: str, config: str, split: str, cache: Any) -> list[Any]:
     from ._http import HTTPStatusError, get_bytes
 
     endpoint, headers = _hub()
+    for part, what in ((config, "config"), (split, "split")):
+        # these become folder names in the cache: plain names only (no "..", separators or other paths)
+        if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._+-]{0,127}", part) or ".." in part:
+            raise InputValidationError(f"{what} must be a plain name (letters, digits, '.', '_', '-'): {part!r}.")
     folder = cache / repo.replace("/", "--") / config / split
     index = folder / "files.json"
     if index.exists():
@@ -410,9 +415,15 @@ def _parquet_files(repo: str, config: str, split: str, cache: Any) -> list[Any]:
         raise InputValidationError(f"The Hub has no Parquet files for {repo} ({config}/{split}).")
     folder.mkdir(parents=True, exist_ok=True)
     names = []
+    from urllib.parse import urlsplit
+
+    hub_host = (urlsplit(endpoint).hostname or "").lower()
     for i, url in enumerate(urls):
         name = f"{i:05d}.parquet"
-        (folder / (name + ".part")).write_bytes(get_bytes(str(url), headers))
+        host = (urlsplit(str(url)).hostname or "").lower()
+        # the token goes only to the Hub itself (or its subdomains), never to a host the listing names
+        same = host == hub_host or host.endswith("." + hub_host)
+        (folder / (name + ".part")).write_bytes(get_bytes(str(url), headers if same else {}))
         (folder / (name + ".part")).replace(folder / name)
         names.append(name)
     index.write_text(json.dumps(names))

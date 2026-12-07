@@ -18,6 +18,8 @@ jobs:
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - run: rustup toolchain install stable --profile minimal && rustup default stable
       # panic = "unwind" so the C API can turn an internal panic into an error instead of aborting the host.
       - run: CARGO_PROFILE_RELEASE_PANIC=unwind cargo build --release -p evalsuite-capi --manifest-path rust/Cargo.toml
@@ -26,13 +28,13 @@ jobs:
           cc -O2 rust/evalsuite-capi/examples/demo.c -Irust/evalsuite-capi/include -Lrust/target/release -levalsuite_c -o demo
           LD_LIBRARY_PATH=rust/target/release ./demo | tee out.txt
           grep -q '"value":0.6666666666666666' out.txt
-      - uses: r-lib/actions/setup-r@v2
+      - uses: r-lib/actions/setup-r@929c772977a3a13c8733b363bf5a2f685c25dd91 # v2.9.0
       - name: R package
         run: |
           Rscript -e 'install.packages("jsonlite", repos = "https://cloud.r-project.org")'
           EVALSUITE_RUST_DIR=$PWD/rust R CMD INSTALL bindings/r
           Rscript -e 'library(evalsuite); v <- es_metric("f1", y_true = c(0,1,1,0), y_pred = c(0,1,0,0)); stopifnot(abs(v - 2/3) < 1e-15); r <- es_metric("roc_auc", y_true = c(0,0,1,1,0,1), y_prob = c(0.1,0.4,0.35,0.8,0.2,0.9), ci = "analytic"); stopifnot(r$ci_method == "delong", "ndcg" %in% es_metrics()); print(r)'
-      - uses: julia-actions/setup-julia@v3
+      - uses: julia-actions/setup-julia@da908477b5db94c10ffce8cfea9f2b3b9d5db687 # v3.0.3
         with:
           version: "1"
       - name: Julia package
@@ -50,9 +52,9 @@ jobs:
     permissions:
       contents: write
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1  # zizmor: ignore[artipacked] - this job pushes the r-package branch
       - run: rustup toolchain install stable --profile minimal && rustup default stable
-      - uses: r-lib/actions/setup-r@v2
+      - uses: r-lib/actions/setup-r@929c772977a3a13c8733b363bf5a2f685c25dd91 # v2.9.0
       - run: Rscript -e 'install.packages("jsonlite", repos = "https://cloud.r-project.org")'
       - name: Vendor Rust sources and build the source package
         working-directory: bindings/r
@@ -62,7 +64,7 @@ jobs:
       - name: R CMD check
         working-directory: bindings
         run: _R_CHECK_FORCE_SUGGESTS_=false R CMD check --no-manual evalsuite_*.tar.gz
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: evalsuite-r
           path: bindings/evalsuite_*.tar.gz
@@ -91,7 +93,9 @@ jobs:
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: r-lib/actions/setup-r@v2
+        with:
+          persist-credentials: false
+      - uses: r-lib/actions/setup-r@929c772977a3a13c8733b363bf5a2f685c25dd91 # v2.9.0
         with:
           rtools-version: "44"
       - name: Rust for the GNU toolchain

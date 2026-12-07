@@ -3,7 +3,7 @@ members = ["evalsuite-core", "evalsuite", "evalsuite-cli", "evalsuite-py", "eval
 resolver = "2"
 
 [workspace.package]
-version = "2.1.6"
+version = "2.1.7"
 edition = "2021"
 rust-version = "1.82"
 license = "MIT OR Apache-2.0"
@@ -14,5 +14,7 @@ repository = "https://github.com/mkcs28/evalsuite-python"
 opt-level = 3
 lto = "fat"
 codegen-units = 1
-panic = "abort"
+# unwind (not abort): a panic in the core becomes a Python exception (pyo3 PanicException) instead of
+# terminating the whole interpreter
+panic = "unwind"
 strip = true
