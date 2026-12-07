@@ -783,3 +783,26 @@ bdtr = _vec(_bdtr)
 binom_cdf = _vec(_binom_cdf)
 binom_sf = _vec(_binom_sf)
 binom_pmf = _vec(_binom_pmf)
+
+
+def _use_core() -> None:
+    """Route the incomplete beta function's core (``_ibeta_parts``) through the compiled port when it is loaded:
+    the same operations in the same order (checked bit for bit in the test suite), without the interpreter's
+    overhead per continued-fraction step. Every t, F and beta probability above goes through it."""
+    global _ibeta_parts
+    try:
+        from ._native import core
+    except ImportError:  # pragma: no cover - the package always ships _native
+        return
+    if core is None or not hasattr(core, "ibeta_parts"):
+        return
+    native = core.ibeta_parts
+
+    def _ibeta_parts_native(a: float, b: float, x: float, y: float) -> tuple[float, float]:
+        return native(float(a), float(b), float(x), float(y))  # type: ignore[no-any-return]
+
+    _ibeta_parts = _ibeta_parts_native
+
+
+_ibeta_parts_python = _ibeta_parts
+_use_core()

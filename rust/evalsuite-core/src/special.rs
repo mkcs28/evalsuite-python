@@ -281,7 +281,7 @@ fn bgrat(a: f64, b: f64, x: f64, y: f64) -> f64 {
     f64::NAN
 }
 
-fn ibeta_parts(a: f64, b: f64, x: f64, y: f64) -> (f64, f64) {
+pub fn ibeta_parts(a: f64, b: f64, x: f64, y: f64) -> (f64, f64) {
     let lx = if y < 0.5 { log1p(-y) } else { x.ln() };
     let ly = if x < 0.5 { log1p(-x) } else { y.ln() };
     if x < (a + 1.0) / (a + b + 2.0) {

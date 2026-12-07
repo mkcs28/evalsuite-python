@@ -338,7 +338,10 @@ def krippendorff_alpha(ratings: Any, *, level: str = "nominal") -> MetricResult:
     if level not in ("nominal", "ordinal", "interval", "ratio"):
         raise InputValidationError("level must be 'nominal', 'ordinal', 'interval' or 'ratio'.")
     mask = ~np.isnan(a)
-    values, codes = np.unique(a[mask], return_inverse=True)  # sorted values and each rating's code, one pass
+    flat = a[mask]
+    srt = np.sort(flat)
+    values = srt[np.concatenate(([True], srt[1:] != srt[:-1]))] if srt.size else srt  # sorted distinct values
+    codes = np.searchsorted(values, flat)  # each rating's code (exact match: values are its own entries)
     if values.size < 2:
         raise InputValidationError("Krippendorff's alpha needs at least two distinct rating values.")
     v = values.size
@@ -364,11 +367,10 @@ def krippendorff_alpha(ratings: Any, *, level: str = "nominal") -> MetricResult:
         delta = np.where(s == 0, 0.0, ((values[:, None] - values[None, :]) / np.where(s == 0, 1, s)) ** 2)
     else:
         cum = np.cumsum(n_c)
-        delta = np.zeros((v, v))
-        for c in range(v):
-            for k_ in range(v):
-                lo, hi = min(c, k_), max(c, k_)
-                delta[c, k_] = (cum[hi] - (cum[lo - 1] if lo > 0 else 0) - (n_c[c] + n_c[k_]) / 2) ** 2
+        idx = np.arange(v)
+        lo, hi = np.minimum.outer(idx, idx), np.maximum.outer(idx, idx)
+        before = np.where(lo > 0, cum[lo - 1], 0.0)  # all pairs at once; the same operations as pair by pair
+        delta = (cum[hi] - before - (n_c[:, None] + n_c[None, :]) / 2) ** 2
     d_o = float((coinc * delta).sum() / n)
     d_e = float((np.outer(n_c, n_c) * delta).sum() / (n * (n - 1)))
     if d_e == 0:
