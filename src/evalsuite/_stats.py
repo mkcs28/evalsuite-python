@@ -286,7 +286,7 @@ def rankdata(a: Any, method: str = "average", *, axis: Optional[int] = None) -> 
             below = (rows[:, :, None] > rows[:, None, :]).sum(axis=2)
             equal = (rows[:, :, None] == rows[:, None, :]).sum(axis=2)
             out = (2 * below + equal + 1) / 2.0
-            return out if axis in (1, -1) else out.T
+            return np.asarray(out if axis in (1, -1) else out.T, dtype=np.float64)
     return np.apply_along_axis(_rank1, axis, arr, method)
 
 
