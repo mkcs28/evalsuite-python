@@ -6,6 +6,52 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [2.1.8] - 2026-12-07
+
+Speed and bug cleaning. Results are unchanged (every faster path is checked bit for bit against the one it
+replaces), except where junk input used to give garbage or a raw Python error.
+
+### Performance
+- **Bootstrap intervals for confusion-matrix metrics** (accuracy, balanced accuracy, MCC, precision, recall,
+  specificity, NPV, Jaccard, F1, F-beta; binary, micro, macro and weighted averages) evaluate every resample —
+  and every jackknife block of BCa — at once from its counts instead of one metric call per resample:
+  n = 1,000, 1,000 resamples, F1 percentile 110 → 6.5 ms, BCa 240 → 10 ms; cluster bootstrap and paired
+  tests too. The intervals are identical (checked on 13,000 random cases).
+- **CRPS** of a float ensemble with at most 64 members runs in one core call (checks, sort network, mean):
+  faster than properscoring from 10 forecasts (1.3× at n = 10, 1.5× at n = 100, 1.8× at n = 1,000; was
+  0.5× on small inputs). Sorting networks are built once and cached.
+- **Nemenyi test** 1.6× faster than scikit-posthocs (was 0.97×): ranks of short rows vectorised.
+- **Bayesian correlated t-test** 1.9× faster than baycomp (was 0.92×): the regularised incomplete beta function
+  runs in the Rust core (identical on 200,000 cases).
+- **Krippendorff's alpha** 1.4–2× faster than the `krippendorff` package: vectorised ordinal distances.
+- Cheaper hand-off of arrays to the core (0.9 µs instead of 1.9 µs per array).
+- The CI speed gate now requires every metric to be at least as fast as its reference library (floor 1.0×;
+  slowest today: 1.17×).
+
+### Fixed
+- **Messy inputs raise `InputValidationError` naming the argument** instead of raw `TypeError` / `ValueError`
+  / `IndexError` from NumPy: strings, dicts, None, ragged rows or nested lists where numbers, labels or lists
+  are expected (survival, forecasting, retrieval, judge agreement, factuality, keypoints, MoverScore,
+  multilabel ranking, drift, fairness, PII, reclassification, power analysis, `proportion_ci`,
+  `bootstrap_ci`, `auto_report`, …). Fuzzing findings: 160 → 0, apart from intended
+  ones (`KeyError` for an unknown metric name, a missing file) and NumPy's overflow warnings on inputs near
+  1e300, where the overflow to inf is the correct result.
+- Float masks with huge values (1e300) were cast to garbage integer labels in segmentation metrics; they are
+  rejected now. Infinite prices (`inference_cost`), risks (`time_dependent_auc`), ratings
+  (`krippendorff_alpha`) and a PSI `eps` outside [0, 1] are rejected; an empty `losses_test` in
+  `conformal_risk_control` is an error, not a NaN with a warning.
+- `auto_report(path=3)` wrote to file descriptor 3; `path` must be a file path. Unreadable files raise a clear
+  error.
+- `clustered_comparison` with a huge logistic estimate returns inf instead of raising `OverflowError`.
+- `extract_json` raises `InputValidationError` (still a `ValueError`) when nothing parses.
+
+### Testing
+- **Weekly fuzz workflow** (`.github/workflows/fuzz.yml`): every public function replayed with corrupted
+  arguments with and without the Rust core (`scripts/fuzz_api.py`; Rust panics, crashes and hangs are
+  findings), 20,000 random calls of the Rust JSON bridge and 200,000 corrupted Parquet files.
+- **Tests against published worked examples:** Krippendorff (2011) alpha at all four levels, the Fleiss kappa
+  example, Newcombe's (1998) Wilson intervals and Hanley & McNeil's (1982) AUC.
+
 ## [2.1.7] - 2026-12-07
 
 Security hardening. Results are unchanged.
