@@ -77,7 +77,10 @@ jobs:
       - run: pip install -e ".[dev]"
       - name: The compiled core must be built and in use
         run: python -c "from evalsuite import _native; assert _native.backend() == 'rust', _native.backend()"
-      - run: pytest --cov=evalsuite --cov-report=term-missing --cov-fail-under=95
+      # coverage starts before pytest loads its plugins (EvalSuite's own pytest plugin imports the package), so
+      # import-time lines are measured on every Python version.
+      - run: python -m coverage run --source=evalsuite -m pytest
+      - run: python -m coverage report --show-missing --fail-under=95
 
   security:
     # Static checks of the Python code (bandit) and the workflows (zizmor), known vulnerabilities in the Rust
