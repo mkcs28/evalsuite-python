@@ -600,7 +600,7 @@ def _binary_auc(y: FloatArray, score: FloatArray, w: FloatArray) -> float:
     _require_both_classes(tps, fps, "ROC AUC")
     fpr = np.r_[0.0, fps / fps[-1]]
     tpr = np.r_[0.0, tps / tps[-1]]
-    integrate = getattr(np, "trapezoid", None) or getattr(np, "trapz")  # noqa: B009 - NumPy 1.x/2.x
+    integrate = np.trapezoid
     return float(integrate(tpr, fpr))
 
 

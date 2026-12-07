@@ -18,7 +18,8 @@ Martin Porter's algorithm description: https://tartarus.org/martin/PorterStemmer
 
 from __future__ import annotations
 
-from typing import Callable, Optional
+from collections.abc import Callable
+from typing import Optional
 
 __all__ = ["porter_stem"]
 

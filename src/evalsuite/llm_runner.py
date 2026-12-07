@@ -17,8 +17,8 @@ so a second run costs nothing. Pairwise judgements are asked in both orders, whi
 from __future__ import annotations
 
 import re
-from collections.abc import Mapping, Sequence
-from typing import Any, Callable, Optional, Union
+from collections.abc import Callable, Mapping, Sequence
+from typing import Any, Optional, Union
 
 from .core.exceptions import InputValidationError
 from .core.options import as_float

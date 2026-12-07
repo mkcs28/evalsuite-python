@@ -403,7 +403,7 @@ def shapiro_wilk_test(x: ArrayLike) -> TestResult:
 def _swilk_coefficients(n: int) -> NDArray[np.float64]:
     """Royston's (1992) Shapiro–Wilk weights for sample size n (n > 3), exactly as scipy.stats.shapiro computes
     them (SciPy >= 1.12). They depend only on n, so they are computed once per size."""
-    vdot = getattr(np, "vecdot", np.dot)
+    vdot = np.vecdot
     i = np.arange(1, n + 1, dtype=np.float64)
     m = special.ndtri((i - 3 / 8) / (n + 1 / 4))
     u = n**-0.5
@@ -431,7 +431,7 @@ def _swilk_coefficients(n: int) -> NDArray[np.float64]:
 def _shapiro(x: NDArray[np.float64]) -> tuple[float, float]:
     """Shapiro–Wilk W and p-value by Royston's (1992, 1995) algorithm with cached weights; the same arithmetic as
     ``scipy.stats.shapiro`` (SciPy >= 1.12)."""
-    vdot = getattr(np, "vecdot", np.dot)
+    vdot = np.vecdot
     n = x.shape[0]
     y = np.sort(x)
     y -= x[n // 2]  # SciPy subtracts this element (of the unsorted input) for numerical stability

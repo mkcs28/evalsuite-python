@@ -7,8 +7,8 @@ consistency can also be measured with ``es.faithfulness`` over claim verdicts. T
 
 from __future__ import annotations
 
-from collections.abc import Mapping
-from typing import Any, Callable, Optional
+from collections.abc import Callable, Mapping
+from typing import Any, Optional
 
 import numpy as np
 

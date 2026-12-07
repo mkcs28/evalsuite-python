@@ -17,7 +17,8 @@ from __future__ import annotations
 
 import math
 import operator
-from typing import Any, Callable, Optional
+from collections.abc import Callable
+from typing import Any, Optional
 
 from .core.options import as_float
 

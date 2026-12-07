@@ -10,10 +10,11 @@ import json
 import math
 from collections.abc import Iterator, Mapping
 from dataclasses import dataclass, field
-from types import MappingProxyType
 from typing import TYPE_CHECKING, Any, Optional, Union
 
 import numpy as np
+
+from .frozen import FrozenMapping
 
 if TYPE_CHECKING:
     import pandas as pd
@@ -89,7 +90,7 @@ class MetricResult:
             object.__setattr__(self, "value", arr)
         else:
             object.__setattr__(self, "value", float(self.value))
-        object.__setattr__(self, "params", MappingProxyType(dict(self.params)))
+        object.__setattr__(self, "params", FrozenMapping(dict(self.params)))
 
     def __float__(self) -> float:
         if isinstance(self.value, np.ndarray):
@@ -144,6 +145,29 @@ class MetricResult:
 
     def to_json(self, *, indent: Optional[int] = 2) -> str:
         return json.dumps(self.to_dict(), indent=indent, allow_nan=False)
+
+    @classmethod
+    def from_dict(cls, data: Mapping[str, Any]) -> MetricResult:
+        """Rebuild a result from :meth:`to_dict` (or parsed :meth:`to_json`). Per-class values come back as an
+        array; non-finite numbers, written to JSON as null, come back as NaN."""
+        raw = data.get("value")
+        labels = data.get("labels")
+        value: Union[float, np.ndarray]
+        if isinstance(raw, list):
+            value = np.array([math.nan if v is None else v for v in raw], dtype=np.float64)
+        else:
+            value = math.nan if raw is None else float(raw)
+        return cls(
+            str(data["metric"]),
+            str(data.get("name", data["metric"])),
+            value,
+            dict(data.get("params") or {}),
+            None if labels is None else tuple(labels),
+        )
+
+    @classmethod
+    def from_json(cls, text: str) -> MetricResult:
+        return cls.from_dict(json.loads(text))
 
     def to_dataframe(self) -> pd.DataFrame:
         import pandas as pd
@@ -232,8 +256,8 @@ class EvaluationResult(Mapping[str, MetricResult]):
         return str(self.to_html())
 
     def __post_init__(self) -> None:
-        object.__setattr__(self, "metrics", MappingProxyType(dict(self.metrics)))
-        object.__setattr__(self, "metadata", MappingProxyType(dict(self.metadata)))
+        object.__setattr__(self, "metrics", FrozenMapping(dict(self.metrics)))
+        object.__setattr__(self, "metadata", FrozenMapping(dict(self.metadata)))
         if self.confusion_matrix is not None:
             cm = np.array(self.confusion_matrix)
             cm.setflags(write=False)

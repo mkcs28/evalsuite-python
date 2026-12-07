@@ -14,26 +14,44 @@ Set ``EVALSUITE_NO_UPDATE_CHECK=1`` to turn the check off; it is also off in CI 
 
 from __future__ import annotations
 
-import json
 import os
 import sys
 import threading
 import time
-from dataclasses import dataclass
-from pathlib import Path
-from typing import Any, Optional
+from typing import TYPE_CHECKING, Any, Optional
+
+if TYPE_CHECKING:
+    from pathlib import Path
+
+# Kept light: this module runs on every ``import evalsuite`` (the daily notice), so json, pathlib and
+# dataclasses are imported only where needed.
 
 PACKAGE = "evalsuite-python"
 PYPI_URL = f"https://pypi.org/pypi/{PACKAGE}/json"
 DAY = 24 * 3600
 
 
-@dataclass(frozen=True)
 class UpdateInfo:
-    """Installed and latest released versions."""
+    """Installed and latest released versions (immutable)."""
 
+    __slots__ = ("installed", "latest")
     installed: str
     latest: Optional[str]
+
+    def __init__(self, installed: str, latest: Optional[str]) -> None:
+        object.__setattr__(self, "installed", installed)
+        object.__setattr__(self, "latest", latest)
+
+    def __setattr__(self, name: str, value: Any) -> None:
+        raise AttributeError(f"UpdateInfo is immutable; cannot set {name!r}.")
+
+    def __eq__(self, other: object) -> bool:
+        if not isinstance(other, UpdateInfo):
+            return NotImplemented
+        return (self.installed, self.latest) == (other.installed, other.latest)
+
+    def __hash__(self) -> int:
+        return hash((self.installed, self.latest))
 
     @property
     def update_available(self) -> bool:
@@ -68,42 +86,58 @@ def _installed() -> str:
     return __version__
 
 
-def _cache_root() -> Path:
-    """EvalSuite's cache folder (documented in :mod:`evalsuite.cache`); kept here so importing stays light."""
+def _cache_dir_str() -> str:
+    """EvalSuite's cache folder as a string (documented in :mod:`evalsuite.cache`)."""
     env = os.environ.get("EVALSUITE_CACHE")
     if env:
-        return Path(env).expanduser()
+        return os.path.expanduser(env)
     if os.environ.get("XDG_CACHE_HOME"):
-        return Path(os.environ["XDG_CACHE_HOME"]) / "evalsuite"
+        return os.path.join(os.environ["XDG_CACHE_HOME"], "evalsuite")
     if sys.platform == "win32" and os.environ.get("LOCALAPPDATA"):
-        return Path(os.environ["LOCALAPPDATA"]) / "evalsuite"
-    return Path.home() / ".cache" / "evalsuite"
+        return os.path.join(os.environ["LOCALAPPDATA"], "evalsuite")
+    return os.path.join(os.path.expanduser("~"), ".cache", "evalsuite")
 
 
-def _cache_file() -> Path:
-    return _cache_root() / "update-check.json"
+def _cache_root() -> Path:
+    """EvalSuite's cache folder (documented in :mod:`evalsuite.cache`)."""
+    from pathlib import Path
+
+    return Path(_cache_dir_str())
+
+
+def _cache_file() -> str:
+    return os.path.join(_cache_dir_str(), "update-check.json")
 
 
 def _read_cache() -> dict[str, Any]:
+    if not os.path.isfile(_cache_file()):
+        return {}
+    import json
+
     try:
-        data = json.loads(_cache_file().read_text())
+        with open(_cache_file(), encoding="utf-8") as fh:
+            data = json.load(fh)
         return data if isinstance(data, dict) else {}
     except (OSError, ValueError):
         return {}
 
 
 def _write_cache(data: dict[str, Any]) -> None:
+    import json
+
     try:
         from .cache import cache_dir
 
         cache_dir(create=True)
-        _cache_file().write_text(json.dumps(data))
+        with open(_cache_file(), "w", encoding="utf-8") as fh:
+            fh.write(json.dumps(data))
     except OSError:
         pass
 
 
 def _fetch_latest(timeout: float = 3.0) -> Optional[str]:
     """Latest version on PyPI, or None when PyPI cannot be reached."""
+    import json
     from urllib.request import Request, urlopen
 
     try:
@@ -159,11 +193,11 @@ def _background_refresh() -> None:
 def _clean_in_background() -> None:
     """Start the automatic cache clearing (evalsuite.cache) in a background thread when it is due (daily)."""
     try:
-        root = _cache_root()
-        stamp = root / ".last-clean"
-        if not (root / ".evalsuite-cache").is_file():
+        root = _cache_dir_str()
+        stamp = os.path.join(root, ".last-clean")
+        if not os.path.isfile(os.path.join(root, ".evalsuite-cache")):
             return
-        if stamp.exists() and time.time() - stamp.stat().st_mtime < DAY:
+        if os.path.exists(stamp) and time.time() - os.stat(stamp).st_mtime < DAY:
             return
     except OSError:
         return

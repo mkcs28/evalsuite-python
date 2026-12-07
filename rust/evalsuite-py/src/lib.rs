@@ -920,6 +920,52 @@ fn threshold_buckets(py: Python<'_>, p: View, y: View, ts: View) -> PyResult<(Ve
     Ok(py.detach(|| evalsuite_core::rank::threshold_buckets(p, y, ts)))
 }
 
+/// Multiple-testing step: the running maximum (`step_up = false`, Holm) or the running minimum from the end
+/// (`step_up = true`, Hochberg / BH / BY) of `scaled` (p-values in ascending order, already scaled), capped at
+/// 1 and written back to each p-value's original position `order[i]` (float64 bytes). Max, min and the cap are
+/// exact, so this equals NumPy's `maximum.accumulate` / `minimum.accumulate`, `minimum(..., 1)` and the scatter.
+#[pyfunction]
+fn step_adjust<'py>(
+    py: Python<'py>,
+    scaled: View,
+    order: View,
+    step_up: bool,
+) -> PyResult<Bound<'py, PyBytes>> {
+    let (s, o) = (
+        view::<f64>(scaled.0, scaled.1)?,
+        view::<i64>(order.0, order.1)?,
+    );
+    let m = s.len();
+    if o.len() != m || o.iter().any(|&i| i < 0 || i as usize >= m) {
+        return Err(PyValueError::new_err(
+            "order must be a permutation of the p-values' positions",
+        ));
+    }
+    let out = py.detach(|| {
+        let mut out = vec![0.0f64; m];
+        if step_up {
+            let mut run = f64::INFINITY;
+            for i in (0..m).rev() {
+                if s[i] < run || i == m - 1 {
+                    run = s[i];
+                }
+                out[o[i] as usize] = if run < 1.0 { run } else { 1.0 };
+            }
+        } else {
+            let mut run = f64::NEG_INFINITY;
+            for i in 0..m {
+                if s[i] > run || i == 0 {
+                    run = s[i];
+                }
+                out[o[i] as usize] = if run < 1.0 { run } else { 1.0 };
+            }
+        }
+        out
+    });
+    let bytes: Vec<u8> = out.iter().flat_map(|v| v.to_ne_bytes()).collect();
+    Ok(PyBytes::new(py, &bytes))
+}
+
 /// Stable ascending order (int64 bytes) of a float64 array without NaN.
 #[pyfunction]
 fn argsort_f64<'py>(py: Python<'py>, x: View) -> PyResult<Bound<'py, PyBytes>> {
@@ -1452,6 +1498,7 @@ fn _core(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_function(wrap_pyfunction!(clopper_pearson, m)?)?;
     m.add_function(wrap_pyfunction!(rankdata, m)?)?;
     m.add_function(wrap_pyfunction!(argsort_f64, m)?)?;
+    m.add_function(wrap_pyfunction!(step_adjust, m)?)?;
     m.add_function(wrap_pyfunction!(interp, m)?)?;
     m.add_function(wrap_pyfunction!(threshold_buckets, m)?)?;
     m.add_function(wrap_pyfunction!(betaincinv, m)?)?;

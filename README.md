@@ -15,16 +15,16 @@ core makes it faster than those libraries while giving the same numbers.
 ## Installation
 
 Install from PyPI with `pip install evalsuite-python` and import it as `evalsuite`. Prebuilt wheels with the
-Rust core are available for Linux, macOS and Windows on Python 3.9 to 3.14, so no compiler is needed. On any
+Rust core are available for Linux, macOS and Windows on Python 3.10 to 3.14, so no compiler is needed. On any
 other platform a pure-Python version installs instead and gives exactly the same results, more slowly.
 
 ## Benchmarks
 
 Every registered metric is run on the same data as its reference library, and the two results are compared.
-On EvalSuite 2.1.8 (Python 3.13, Linux x86_64, 10,000 samples, fastest of 5 runs):
+On EvalSuite 2.1.9 (Python 3.13, Linux x86_64, 10,000 samples, fastest of 5 runs):
 
 - **92 metrics compared with a reference library, all 92 faster.** The slowest is 1.2× and the typical
-  (geometric-mean) speed-up is **8.1×**.
+  (geometric-mean) speed-up is **7.8×**.
 - **Every result agrees with its reference.** The largest difference is 1.4e-14.
 - CI fails if any metric becomes slower than its reference library or disagrees with it.
 
@@ -32,47 +32,47 @@ On EvalSuite 2.1.8 (Python 3.13, Linux x86_64, 10,000 samples, fastest of 5 runs
 
 | Reference library | Metrics compared | Slowest | Typical (geometric mean) | Fastest |
 | --- | ---: | ---: | ---: | ---: |
-| scikit-learn | 43 | 1.8× | 10.1× | 123.7× |
-| SciPy | 15 | 1.4× | 4.8× | 11.6× |
-| statsmodels | 7 | 1.2× | 4.0× | 8.3× |
-| ranx | 6 | 19.2× | 24.4× | 31.0× |
-| sacreBLEU | 5 | 8.4× | 12.9× | 27.8× |
-| rouge-score | 4 | 6.9× | 7.4× | 8.5× |
-| jsonschema | 2 | 2.5× | 2.8× | 3.1× |
-| pycocotools | 2 | 38.6× | 39.4× | 40.3× |
+| scikit-learn | 43 | 1.8× | 9.7× | 123.8× |
+| SciPy | 15 | 1.3× | 4.6× | 11.5× |
+| statsmodels | 7 | 1.2× | 4.1× | 7.8× |
+| ranx | 6 | 24.8× | 27.0× | 28.7× |
+| sacreBLEU | 5 | 8.2× | 12.8× | 26.6× |
+| rouge-score | 4 | 5.7× | 6.6× | 7.4× |
+| jsonschema | 2 | 1.9× | 2.1× | 2.3× |
+| pycocotools | 2 | 39.2× | 42.1× | 45.3× |
 | baycomp | 1 | 1.8× | 1.8× | 1.8× |
-| radon | 1 | 2.2× | 2.2× | 2.2× |
-| scikit-posthocs | 1 | 1.3× | 1.3× | 1.3× |
-| cleanlab | 1 | 3.7× | 3.7× | 3.7× |
-| properscoring | 1 | 2.5× | 2.5× | 2.5× |
-| pingouin | 1 | 87.4× | 87.4× | 87.4× |
-| krippendorff | 1 | 1.4× | 1.4× | 1.4× |
-| NLTK | 1 | 6.3× | 6.3× | 6.3× |
+| radon | 1 | 2.4× | 2.4× | 2.4× |
+| scikit-posthocs | 1 | 1.4× | 1.4× | 1.4× |
+| cleanlab | 1 | 1.8× | 1.8× | 1.8× |
+| properscoring | 1 | 2.8× | 2.8× | 2.8× |
+| pingouin | 1 | 83.5× | 83.5× | 83.5× |
+| krippendorff | 1 | 1.2× | 1.2× | 1.2× |
+| NLTK | 1 | 5.4× | 5.4× | 5.4× |
 
 ### Highlights
 
 | Metric | Compared with | Speed-up |
 | --- | --- | ---: |
-| Label ranking average precision | scikit-learn | 123.7× |
-| Intraclass correlation (ICC) | pingouin | 87.4× |
-| COCO mean average precision | pycocotools | 40.3× |
-| Sensitivity | scikit-learn | 33.4× |
-| Accuracy | scikit-learn | 22.2× |
-| Cohen's kappa | scikit-learn | 25.9× |
-| nDCG@k | ranx | 25.3× |
-| TER | sacreBLEU | 18.4× |
-| Dice | scikit-learn | 13.4× |
-| Corpus BLEU | sacreBLEU | 8.6× |
-| ROUGE-L | rouge-score | 8.5× |
-| t-test | SciPy | 8.2× |
+| Label ranking average precision | scikit-learn | 123.8× |
+| Intraclass correlation (ICC) | pingouin | 83.5× |
+| COCO mean average precision | pycocotools | 39.2× |
+| Sensitivity | scikit-learn | 49.9× |
+| Accuracy | scikit-learn | 20.0× |
+| Cohen's kappa | scikit-learn | 22.2× |
+| nDCG@k | ranx | 26.8× |
+| TER | sacreBLEU | 20.2× |
+| Dice | scikit-learn | 12.7× |
+| Corpus BLEU | sacreBLEU | 8.2× |
+| ROUGE-L | rouge-score | 7.4× |
+| t-test | SciPy | 7.7× |
 | Matthews correlation | scikit-learn | 9.4× |
-| Proportion confidence interval | statsmodels | 8.3× |
+| Proportion confidence interval | statsmodels | 7.8× |
 
 ### Confidence intervals
 
-Bootstrap intervals for accuracy, F1, precision, recall, MCC and the other confusion-matrix metrics take about
-6.5 ms for 1,000 resamples of 1,000 samples (10 ms with BCa), compared with 110 ms (240 ms) before 2.1.8, with
-identical intervals.
+For 1,000 resamples of 1,000 samples, a bootstrap interval takes 6.5 ms for F1, accuracy, MCC and the other
+confusion-matrix metrics (10 ms with BCa), 7 ms for MAE, RMSE and R² (15 ms with BCa), and 9–16 ms with BCa for
+Cohen's kappa, log loss and Brier score. Before 2.1.8 these took 110–280 ms. The intervals are identical.
 
 The full per-metric table is in [docs/parity.md](https://github.com/mkcs28/evalsuite-python/blob/main/docs/parity.md), and more detail is in
 [BENCHMARKS.md](https://github.com/mkcs28/evalsuite-python/blob/main/BENCHMARKS.md).

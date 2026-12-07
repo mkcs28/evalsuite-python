@@ -281,6 +281,13 @@ class MetricCall:
         )
         return self._curve_values(stats)
 
+    def batch_values(self, indices: NDArray[np.int64]) -> Optional[NDArray[np.float64]]:
+        """The metric on every row of ``indices`` at once, for the common regression metrics (MAE, MSE, RMSE,
+        mean bias error, max error, R²) on unweighted single-output data; None when not applicable. The same
+        element-wise operations and the same per-row sums as one call per row, so every value is bit-identical
+        (checked on the first row; any disagreement falls back to the one-by-one path)."""
+        return _batch_regression(self, indices)
+
     def batch_from_counts(self, counts: NDArray[Any]) -> Optional[NDArray[np.float64]]:
         """The metric on every resample at once from its code counts (resamples × k²), for the common
         confusion-matrix metrics; None when not applicable. The same element-wise formulas on the same exact
@@ -363,6 +370,24 @@ def _batch_from_counts(call: MetricCall, counts: NDArray[Any]) -> Optional[NDArr
         cov_ypyp = s * s - (col * col).sum(1)
         cov_ytyt = s * s - (row * row).sum(1)
         values = safe_divide(cov_ytyp, np.sqrt(cov_ytyt * cov_ypyp), zero_division=zd, metric="MCC")
+    elif name == "cohen_kappa":
+        if set(kw) - {"labels", "weights", "zero_division"} or "labels" not in kw:
+            return None
+        if not np.array_equal(np.asarray(kw["labels"]), call._labels):
+            return None
+        zd = validate_zero_division(kw.get("zero_division", "warn"))
+        weights = kw.get("weights")
+        if weights is None:
+            w = 1.0 - np.eye(k)
+        elif weights in ("linear", "quadratic"):
+            grid = np.abs(np.subtract.outer(np.arange(k), np.arange(k))).astype(float)
+            w = grid if weights == "linear" else grid**2
+        else:
+            return None
+        expected = row[:, :, None] * col[:, None, :] / total[:, None, None]
+        observed_sum = (w * cmat).reshape(b, k * k).sum(axis=1)
+        expected_sum = (w * expected).reshape(b, k * k).sum(axis=1)
+        values = 1 - safe_divide(observed_sum, expected_sum, zero_division=zd, metric="Cohen's kappa")
     elif name in _BATCH_AVERAGED:
         if set(kw) - {"labels", "average", "pos_label", "zero_division", "beta"} or "labels" not in kw:
             return None
@@ -422,3 +447,116 @@ def _batch_from_counts(call: MetricCall, counts: NDArray[Any]) -> Optional[NDArr
     for r in np.flatnonzero(few).tolist():
         values[r] = np.nan  # the caller evaluates these one by one
     return values
+
+
+_BATCH_REGRESSION = {"mae", "mse", "rmse", "mean_bias_error", "max_error", "r2"}
+_BATCH_ELEMENTS = 4_000_000  # resample × observation values held at once
+
+
+def _probability_losses(call: MetricCall) -> Optional[NDArray[np.float64]]:
+    """Per-observation log loss or Brier terms of the whole sample (unweighted, labels fixed), whose mean over
+    a resample is the metric on that resample; None when not applicable."""
+    from ..classification import metrics as cm_mod
+
+    name = getattr(call.fn, "__name__", "")
+    if name not in ("log_loss", "brier_score") or getattr(cm_mod, name, None) is not call.fn:
+        return None
+    kw = call.kwargs
+    if call.items or call.weight is not None or set(kw) - {"labels", "pos_label"} or "labels" not in kw:
+        return None
+    try:
+        ctx = cm_mod._ctx(call.y_true, None, y_prob=call.second, labels=kw["labels"])
+        if ctx.target_type not in ("binary", "multiclass"):
+            return None
+        if name == "log_loss":
+            eps = np.finfo(np.float64).eps
+            p = np.clip(ctx.y_prob, eps, 1 - eps)
+            if ctx.target_type == "binary":
+                y = cm_mod._binary_target(ctx, kw.get("pos_label"))
+                return np.asarray(-(y * np.log(p) + (1 - y) * np.log(1 - p)), dtype=np.float64)
+            return np.asarray(-np.log(p[np.arange(ctx.n), ctx.true_idx]), dtype=np.float64)
+        if ctx.target_type == "binary":
+            return np.asarray(
+                (ctx.y_prob - cm_mod._binary_target(ctx, kw.get("pos_label"))) ** 2, dtype=np.float64
+            )
+        onehot = np.eye(ctx.labels.shape[0])[ctx.true_idx]
+        return np.asarray(((ctx.y_prob - onehot) ** 2).sum(axis=1), dtype=np.float64)
+    except EvalSuiteError:
+        return None
+
+
+def _batch_regression(call: MetricCall, indices: NDArray[np.int64]) -> Optional[NDArray[np.float64]]:
+    from ..regression import metrics as reg
+
+    name = getattr(call.fn, "__name__", "")
+    if name in ("log_loss", "brier_score") and indices.ndim == 2 and indices.shape[0] and indices.shape[1]:
+        losses = _probability_losses(call)
+        if losses is None or losses.ndim != 1:
+            return None
+        m = indices.shape[1]
+        out = np.empty(indices.shape[0])
+        step = max(1, _BATCH_ELEMENTS // m)
+        for a in range(0, indices.shape[0], step):
+            out[a : a + step] = losses[indices[a : a + step]].sum(axis=1) / float(m)  # np.average, unit weights
+        return _checked(call, indices, out)
+    if (
+        name not in _BATCH_REGRESSION
+        or getattr(reg, name, None) is not call.fn
+        or call.items
+        or call.weight is not None
+        or indices.ndim != 2
+        or indices.shape[0] == 0
+        or indices.shape[1] == 0
+        or set(call.kwargs) - {"multioutput"}
+        or call.y_true.ndim != 1
+        or call.second.ndim != 1
+        or call.y_true.dtype.kind not in "iuf"
+        or call.second.dtype.kind not in "iuf"
+    ):
+        return None
+    yt = call.y_true.astype(np.float64, copy=False)
+    yp = call.second.astype(np.float64, copy=False)
+    if not (np.all(np.isfinite(yt)) and np.all(np.isfinite(yp))):
+        return None
+    err = yp - yt
+    out = np.empty(indices.shape[0])
+    step = max(1, _BATCH_ELEMENTS // indices.shape[1])
+    with np.errstate(over="ignore", invalid="ignore", divide="ignore"):
+        for a in range(0, indices.shape[0], step):
+            idx = indices[a : a + step]
+            e = err[idx]
+            if name == "mae":
+                v = np.abs(e).mean(axis=1)
+            elif name == "mean_bias_error":
+                v = e.mean(axis=1)
+            elif name == "max_error":
+                v = np.abs(e).max(axis=1)
+            elif name in ("mse", "rmse"):
+                v = (e * e).mean(axis=1)
+                if name == "rmse":
+                    v = np.sqrt(v)
+                    if not np.all(np.isfinite(v)):
+                        return None  # the rescaled path of rmse() handles overflow
+            else:  # r2
+                t = yt[idx]
+                mean = t.mean(axis=1)
+                dev = t - mean[:, None]
+                ss_res = (e * e).sum(axis=1)
+                ss_tot = (dev * dev).sum(axis=1)
+                const = ss_tot == 0
+                v = np.where(const, np.where(ss_res == 0, 1.0, 0.0), 1 - ss_res / np.where(const, 1.0, ss_tot))
+            out[a : a + step] = v
+    return _checked(call, indices, out)
+
+
+def _checked(
+    call: MetricCall, indices: NDArray[np.int64], out: NDArray[np.float64]
+) -> Optional[NDArray[np.float64]]:
+    """``out`` when its first row equals the metric called on that row (the safety net of the batched paths)."""
+    try:
+        ref = call(indices[0])
+    except EvalSuiteError:
+        return None
+    if not (ref == out[0] or (np.isnan(ref) and np.isnan(out[0]))):
+        return None
+    return out

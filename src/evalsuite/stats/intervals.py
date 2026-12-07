@@ -132,6 +132,9 @@ def bootstrap_distribution(call: MetricCall, indices: NDArray[np.int64]) -> tupl
     curves = call.batch_curves(indices)
     if curves is not None:
         return curves, int(np.isnan(curves).sum())
+    batch = call.batch_values(indices)
+    if batch is not None:
+        return batch, int(np.isnan(batch).sum())
     values = np.empty(indices.shape[0])
     failed = 0
     # Confusion-matrix metrics: count every resample's (true, predicted) pairs in one compiled pass.
@@ -163,6 +166,9 @@ def _jackknife(call: MetricCall, n: int, rng: np.random.Generator, groups: int) 
     fast = call.leave_out_curves(blocks)
     if fast is not None:
         return fast
+    batch = _leave_out_values(call, n, blocks)
+    if batch is not None:
+        return batch
     everything = np.arange(n)
     out = np.empty(len(blocks))
     # Confusion-matrix metrics: the counts without a block are the full counts minus the block's.
@@ -183,6 +189,34 @@ def _jackknife(call: MetricCall, n: int, rng: np.random.Generator, groups: int) 
                 out[j] = call(keep, compress=False)
             except EvalSuiteError:
                 out[j] = np.nan
+    return out
+
+
+def _leave_out_values(call: MetricCall, n: int, blocks: list[NDArray[Any]]) -> Optional[NDArray[np.float64]]:
+    """Leave-block-out values from :meth:`MetricCall.batch_values` on the kept indices of every block (in
+    ascending order, as ``np.setdiff1d`` gives them), blocks of equal size together; None when the metric has
+    no batched form. Bit-identical to calling the metric on each block's kept observations."""
+    if not blocks or call.compressible:
+        return None
+    out = np.empty(len(blocks))
+    sizes = np.array([b.shape[0] for b in blocks])
+    for size in np.unique(sizes).tolist():
+        rows = np.flatnonzero(sizes == size)
+        if n - size < 1:
+            return None
+        step = max(1, 4_000_000 // n)
+        for a in range(0, rows.shape[0], step):
+            part = rows[a : a + step]
+            mask = np.ones((part.shape[0], n), dtype=bool)
+            for r, j in enumerate(part.tolist()):
+                mask[r, blocks[j]] = False
+            keep = np.nonzero(mask)[1].reshape(part.shape[0], n - size)
+            with warnings.catch_warnings():
+                warnings.simplefilter("ignore")
+                vals = call.batch_values(keep)
+            if vals is None:
+                return None
+            out[part] = vals
     return out
 
 
@@ -318,6 +352,9 @@ def _leave_blocks_out(call: MetricCall, blocks: list[NDArray[Any]]) -> NDArray[n
         fast = call.leave_out_curves(blocks)
         if fast is not None:
             return fast
+    batch = None if call.compressible else _leave_out_values(call, call.n, blocks)
+    if batch is not None:
+        return batch
     everything = np.arange(call.n)
     jack = np.empty(len(blocks))
     total = call.code_counts(everything) if call.compressible else None

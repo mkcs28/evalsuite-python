@@ -1,5 +1,5 @@
 # Binary wheels with the compiled core: Linux x86_64/aarch64 (glibc manylinux2014 and musl), macOS arm64/x86_64,
-# Windows x64/arm64. abi3: one wheel per platform serves Python 3.9 to 3.14. Wheels that can run on their build
+# Windows x64/arm64. abi3: one wheel per platform serves Python 3.10 to 3.14. Wheels that can run on their build
 # machine are installed and smoke-tested there.
 #
 # Called by release.yml for every release; also runs when the core or the build configuration changes, so the

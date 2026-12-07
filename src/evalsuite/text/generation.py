@@ -12,8 +12,8 @@ import functools
 import math
 import re
 from collections import Counter
-from collections.abc import Sequence
-from typing import Any, Callable, Literal, Optional
+from collections.abc import Callable, Sequence
+from typing import Any, Literal, Optional
 
 import numpy as np
 

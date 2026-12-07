@@ -6,8 +6,8 @@ import csv
 import html
 import io
 import os
-from collections.abc import Sequence
-from typing import Any, Callable, Optional, Union
+from collections.abc import Callable, Sequence
+from typing import Any, Optional, Union
 
 from .exceptions import InputValidationError
 
