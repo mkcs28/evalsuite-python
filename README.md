@@ -14,11 +14,15 @@ evaluation into one consistent, validated, documented framework.
 > **On an older version? Upgrade once:** `pip install -U evalsuite-python`. From 1.1.2 on, EvalSuite tells you
 > when a newer release is out (`evalsuite upgrade`).
 
-> **Status: stable (2.1.7).** [Example notebooks](notebooks/README.md) (Colab) ·
+> **Status: stable (2.1.8).** [Example notebooks](notebooks/README.md) (Colab) ·
 > [in-browser tools](https://evalsuite-nine.vercel.app/tools) · [changelog](CHANGELOG.md)
 
 **What's new**
 
+- **2.1.8** — no metric slower than its reference library any more (CI floor raised to 1.0×): bootstrap
+  intervals for confusion-matrix metrics about 20× faster (f1 BCa 240 ms → 10 ms, identical intervals), CRPS
+  faster than properscoring from 10 forecasts, faster Nemenyi, Bayesian correlated t-test and Krippendorff's
+  alpha; messy inputs get clear errors; a weekly fuzz run; tests against published worked examples.
 - **2.1.7** — security: credentials never follow redirects to another host, size limits on downloads and
   replies, a Parquet reader hardened against hostile files (fuzzed with 100,000 corrupted files), a private
   cache folder, and a security job in CI (bandit, zizmor, cargo-audit, fuzzing).
@@ -578,7 +582,7 @@ scripts, no external requests).
 ## Evaluation in pull requests
 
 ```yaml
-- uses: mkcs28/evalsuite-python@v2.1.7
+- uses: mkcs28/evalsuite-python@v2.1.8
   with:
     predictions: predictions.csv
     y-true: label
