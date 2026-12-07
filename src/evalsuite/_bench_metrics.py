@@ -1321,7 +1321,7 @@ def _llm(c: _Cases, n: int, rng: np.random.Generator) -> None:
 
     def valid_xml(t: str) -> bool:
         try:
-            ET.fromstring(t)  # noqa: S314 - benchmark data generated above, not user input
+            ET.fromstring(t)  # noqa: S314  # nosec B314 - benchmark data generated above, not user input
         except ET.ParseError:
             return False
         return True

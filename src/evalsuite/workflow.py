@@ -342,6 +342,8 @@ def serve(
         server.server_close()
 
 
+#: A request may ask for at most this many bootstrap resamples (one request must not occupy the CPU for long).
+_MAX_SERVICE_RESAMPLES = 20_000
 _MAX_BODY = 50 * 1024 * 1024
 
 
@@ -422,12 +424,18 @@ def _handler_class(base: Any, *, token: Optional[str] = None, timeout: float = 3
                 unknown = set(req) - allowed - {"y_true"}
                 if unknown:
                     raise InputValidationError(f"Unknown field(s): {', '.join(sorted(unknown))}.")
+                if "n_resamples" in req and not (
+                    isinstance(req["n_resamples"], int) and 0 <= req["n_resamples"] <= _MAX_SERVICE_RESAMPLES
+                ):
+                    raise InputValidationError(
+                        f"n_resamples must be a whole number from 0 to {_MAX_SERVICE_RESAMPLES:,} in the service."
+                    )
                 y_pred = req.pop("y_pred", None)
                 result = es.evaluate(req.pop("y_true"), y_pred, **req)
                 self._send(200, result.to_dict())
             except (ValueError, TypeError) as exc:
                 self._send(400, {"error": str(exc)})
             except Exception as exc:
-                self._send(500, {"error": f"{type(exc).__name__}: {exc}"})
+                self._send(500, {"error": f"internal error ({type(exc).__name__})"})  # no internals leaked
 
     return Handler

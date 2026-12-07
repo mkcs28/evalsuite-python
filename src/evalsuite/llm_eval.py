@@ -323,8 +323,14 @@ def run_model(
                 raise InputValidationError("model='compatible:<name>' needs base_url= (the server's /v1 URL).")
             caller = lambda pr: _call_openai(name, pr, system, params, base_url=url, key_env=key_env)  # noqa: E731
         label = model if base_url is None else f"{model}@{base_url}"
+        env_server: Optional[str] = None
+        if base_url is None and provider in ("openai", "anthropic", "gemini", "cohere"):
+            env_server = os.environ.get(f"{provider.upper()}_BASE_URL")
+        if provider == "azure":
+            env_server = os.environ.get("AZURE_OPENAI_ENDPOINT")
     elif callable(model):
         fn = model
+        env_server = None
         label = getattr(model, "__qualname__", "callable")
         cache = cache and getattr(model, "cacheable", False)  # only cache callables that opt in
 
@@ -338,9 +344,10 @@ def run_model(
 
     def one(item: tuple[Any, str]) -> dict[str, Any]:
         rid, prompt = item
-        key = hashlib.sha256(
-            json.dumps([label, system, prompt, sorted(params.items())], default=str).encode()
-        ).hexdigest()
+        parts: list[Any] = [label, system, prompt, sorted(params.items())]
+        if env_server:  # a server chosen by environment variable is part of the key too
+            parts.append(env_server)
+        key = hashlib.sha256(json.dumps(parts, default=str).encode()).hexdigest()
         path = _cache_path(key) if cache else None
         if path is not None and path.exists():
             try:
