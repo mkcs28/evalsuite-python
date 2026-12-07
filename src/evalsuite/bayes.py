@@ -130,7 +130,10 @@ def _rope(rope: Union[float, tuple[float, float]]) -> tuple[float, float]:
     if isinstance(rope, (int, float)):
         r = abs(float(rope))
         return (-r, r)
-    lo, hi = (float(x) for x in rope)
+    vals = numeric(rope, "rope").ravel() if rope is not None else np.empty(0)
+    if vals.shape[0] != 2:
+        raise InputValidationError("rope must be a number r (meaning (-r, r)) or a pair (low, high).")
+    lo, hi = float(vals[0]), float(vals[1])
     if lo > hi:
         raise InputValidationError("rope must be (low, high) with low ≤ high.")
     return (lo, hi)

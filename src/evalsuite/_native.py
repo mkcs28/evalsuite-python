@@ -36,13 +36,18 @@ def array_view(arr: Any, dtype: Any) -> tuple[Any, tuple[int, int]]:
     """A C-contiguous array of exactly ``dtype`` and its ``(data address, element count)`` view for the core.
 
     The returned array must stay referenced (keep it in a local variable) until the core call returns; the
-    core only reads from it."""
+    core only reads from it. (``ascontiguousarray`` with a dtype always returns a C-contiguous array of that
+    dtype, so no further check is needed; this runs on every core call, so it is kept minimal.)"""
+    a = _ascontiguous(arr, dtype=dtype)
+    return a, (a.__array_interface__["data"][0], a.size)
+
+
+def _ascontiguous(arr: Any, dtype: Any) -> Any:
     import numpy as np
 
-    a = np.ascontiguousarray(arr, dtype=dtype)
-    if not a.flags.c_contiguous or a.dtype != np.dtype(dtype):  # pragma: no cover - guaranteed by NumPy
-        raise ValueError("array must be C-contiguous with the requested dtype")
-    return a, (a.__array_interface__["data"][0], a.size)
+    global _ascontiguous
+    _ascontiguous = np.ascontiguousarray  # type: ignore[assignment]  # bind NumPy once (importing evalsuite itself stays NumPy-free)
+    return _ascontiguous(arr, dtype=dtype)
 
 
 class Vocab:

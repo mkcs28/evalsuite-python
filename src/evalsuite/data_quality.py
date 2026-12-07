@@ -29,7 +29,7 @@ import numpy as np
 
 from .core.exceptions import InputValidationError
 from .core.options import as_float
-from .core.validation import numeric
+from .core.validation import labels_of, numeric
 
 __all__ = [
     "LeakageReport",
@@ -268,7 +268,7 @@ def leakage_report(
     if columns is not None and len(feats) != len([c for c in columns if c not in (target, id_column)]):
         missing = [c for c in columns if c not in shared]
         raise InputValidationError(f"Columns not in both sets: {', '.join(missing[:5])}.")
-    texts = list(text_columns or [])
+    texts = labels_of(text_columns or [], "text_columns")
     findings: list[dict[str, Any]] = []
     if feats:
         h_tr = _row_hashes(tr, feats)
@@ -736,7 +736,7 @@ def dataset_card(
             "counts": {str(tvals[i]): int(tcounts[i]) for i in order[:50]},
         }
     gtab: dict[str, dict[str, int]] = {}
-    for g in groups or ():
+    for g in labels_of(groups or (), "groups"):
         if g not in cols:
             raise InputValidationError(f"Group column {g!r} is not a column.")
         gvals, gcounts = np.unique([str(x) for x in cols[g]], return_counts=True)
@@ -880,7 +880,7 @@ def data_issues(
     max_missing = as_float(max_missing, "max_missing", finite=False)
     cols = _table(data, "data")
     n = len(next(iter(cols.values())))
-    texts = list(text_columns or [])
+    texts = labels_of(text_columns or [], "text_columns")
     for c in [*texts, *(x for x in (target, id_column) if x is not None)]:
         if c not in cols:
             raise InputValidationError(f"Column {c!r} is not in the data.")

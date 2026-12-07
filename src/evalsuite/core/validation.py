@@ -36,8 +36,39 @@ def numeric(x: Any, name: str) -> NDArray[Any]:
     try:
         return np.asarray(x, dtype=np.float64)
     except (TypeError, ValueError):
-        sample = next((v for v in np.asarray(x, dtype=object).ravel() if not _is_number(v)), None)
+        try:
+            sample = next((v for v in np.asarray(x, dtype=object).ravel() if not _is_number(v)), None)
+        except (TypeError, ValueError):  # pragma: no cover - object arrays hold anything
+            sample = None
+        if sample is None:
+            raise InputValidationError(
+                f"{name} must be numbers or a rectangular array of numbers (rows of equal length)."
+            ) from None
         raise InputValidationError(f"{name} must contain numbers; found {sample!r}.") from None
+
+
+def items_of(x: Any, name: str) -> list[Any]:
+    """``list(x)`` for a sequence argument, with an :class:`InputValidationError` naming ``name`` for None,
+    a bare number or another non-iterable (a single string is not split into characters by callers)."""
+    if x is None:
+        raise InputValidationError(f"{name} is required but was None.")
+    try:
+        return list(x)
+    except TypeError:
+        raise InputValidationError(f"{name} must be a list (or array); got {type(x).__name__}.") from None
+
+
+def labels_of(x: Any, name: str) -> list[Any]:
+    """:func:`items_of` whose items must be hashable labels or strings (not nested lists or dicts)."""
+    out = items_of(x, name)
+    for v in out:
+        try:
+            hash(v)
+        except TypeError:
+            raise InputValidationError(
+                f"{name} must hold single labels or strings; found a {type(v).__name__}: {v!r}."
+            ) from None
+    return out
 
 
 def _is_number(v: Any) -> bool:
@@ -54,7 +85,10 @@ def to_numpy(x: ArrayLike, name: str, *, allow_2d: bool = False) -> NDArray[Any]
     if x is None:
         raise InputValidationError(f"{name} is required but was None.")
     values = getattr(x, "to_numpy", None)
-    arr = np.asarray(values() if callable(values) else x)
+    try:
+        arr = np.asarray(values() if callable(values) else x)
+    except ValueError:
+        raise InputValidationError(f"{name} must be a rectangular array (rows of equal length).") from None
     if arr.ndim == 0:
         raise InputValidationError(f"{name} must be one-dimensional array-like; received a scalar.")
     if arr.ndim == 2 and arr.shape[1] == 1 and not allow_2d:

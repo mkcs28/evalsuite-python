@@ -247,7 +247,7 @@ def concordance_index(
     level = as_float(level, "level", finite=False)
     n_resamples = as_int(n_resamples, "n_resamples", minimum=1, maximum=MAX_DRAWS)
     t, e = _survival_inputs(time, event)
-    r = np.asarray(risk, dtype=float).ravel()
+    r = numeric(risk, "risk").ravel()
     if r.shape != t.shape or not np.all(np.isfinite(r)):
         raise InputValidationError(
             f"risk must be finite and have one value per subject ({t.size}); got {r.size} value(s)"
@@ -294,7 +294,7 @@ def concordance_index(
 
 
 def _times(t: np.ndarray, times: Any) -> np.ndarray:
-    ts = np.unique(np.atleast_1d(np.asarray(times, dtype=float)))
+    ts = np.unique(np.atleast_1d(numeric(times, "times")))
     if ts.size == 0 or ts.max() >= t.max() or ts.min() < t.min():
         raise InputValidationError(
             f"times must lie within the follow-up of the evaluation data: [{t.min():g}, {t.max():g})."
@@ -340,7 +340,9 @@ def time_dependent_auc(
         )
     t, e = _survival_inputs(time, event)
     ts = _times(t, times)
-    est = np.asarray(risk, dtype=float)
+    est = numeric(risk, "risk")
+    if not np.all(np.isfinite(est)):
+        raise InputValidationError("risk must be finite.")
     n, m = t.size, ts.size
     if est.ndim == 1:
         if est.size != n:
@@ -398,7 +400,7 @@ def _brier(t: np.ndarray, e: np.ndarray, est: np.ndarray, ts: np.ndarray, g: Sur
 
 
 def _estimate(est: Any, n: int, m: int) -> np.ndarray:
-    a = np.asarray(est, dtype=float)
+    a = numeric(est, "estimates")
     if a.ndim == 1 and m == 1:
         a = a.reshape(-1, 1)
     if a.shape != (n, m):

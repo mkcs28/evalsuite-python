@@ -615,8 +615,8 @@ def conformal_risk_control(
     test_risk = None
     if losses_test is not None:
         Lt = numeric(losses_test, "losses_test")
-        if Lt.ndim != 2 or Lt.shape[1] != lam.size:
-            raise InputValidationError("losses_test must be n_test × len(lambdas).")
+        if Lt.ndim != 2 or Lt.shape[1] != lam.size or Lt.shape[0] == 0:
+            raise InputValidationError("losses_test must be n_test × len(lambdas), with at least one test row.")
         test_risk = float(Lt[:, j].mean())
     return RiskControl(float(lam[j]), float(alpha), float(bound), n, float(risk[j]), test_risk, loss)
 

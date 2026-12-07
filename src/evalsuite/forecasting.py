@@ -24,9 +24,11 @@ from typing import Any, Optional
 
 import numpy as np
 
+from ._native import core as _core_mod
 from .core.exceptions import InputValidationError
 from .core.options import as_float, as_int
 from .core.result import MetricResult
+from .core.validation import numeric
 
 __all__ = [
     "mase",
@@ -97,10 +99,10 @@ def pinball_loss(y_true: Any, quantile_preds: Any, *, quantiles: Any) -> MetricR
     vector for a single quantile. ``params["per_quantile"]`` holds each quantile's loss (as scikit-learn's
     ``mean_pinball_loss``); the value is their mean."""
     y = _vec(y_true, "y_true")
-    qs = np.atleast_1d(np.asarray(quantiles, dtype=np.float64))
+    qs = np.atleast_1d(numeric(quantiles, "quantiles"))
     if qs.ndim != 1 or not np.all(np.isfinite(qs)) or np.any((qs <= 0) | (qs >= 1)):
         raise InputValidationError("quantiles must lie strictly between 0 and 1.")
-    q = np.asarray(quantile_preds, dtype=np.float64)
+    q = numeric(quantile_preds, "quantile_preds")
     if q.ndim == 1:
         q = q[:, None]
     if q.shape != (y.size, qs.size) or not np.all(np.isfinite(q)):
@@ -175,6 +177,29 @@ def interval_coverage(y_true: Any, lower: Any, upper: Any, *, level: Optional[fl
     return MetricResult(name="Interval coverage", value=k / n, metric="interval_coverage", params=params)
 
 
+def _crps_small(y_true: Any, ensemble: Any) -> Optional[MetricResult]:
+    """The common case in one core call: float data, at most 64 members. The checks and the result are those
+    of the general path below (the same sums in the same order), without its per-step Python overhead, which
+    dominates for a few hundred forecasts. None when the general path must handle it."""
+    if _core_mod is None or not isinstance(y_true, np.ndarray) or not isinstance(ensemble, np.ndarray):
+        return None
+    if y_true.dtype != np.float64 or ensemble.dtype != np.float64 or ensemble.ndim != 2 or y_true.ndim != 1:
+        return None
+    n, m = ensemble.shape
+    if n != y_true.shape[0] or n == 0 or not 0 < m <= 64:
+        return None
+    y = y_true if y_true.flags.c_contiguous else np.ascontiguousarray(y_true)
+    e = ensemble if ensemble.flags.c_contiguous else np.ascontiguousarray(ensemble)
+    code, value = _core_mod.crps_ensemble_mean(
+        (y.__array_interface__["data"][0], n), (e.__array_interface__["data"][0], n * m), m
+    )
+    if code == 1:
+        raise InputValidationError("y_true must be non-empty and finite.")
+    if code == 2:
+        raise InputValidationError(f"ensemble must be finite with {n} rows; got shape {ensemble.shape}.")
+    return MetricResult(name="CRPS", value=float(value), metric="crps", params={"form": "ensemble", "members": m})
+
+
 def crps(
     y_true: Any,
     *,
@@ -185,11 +210,15 @@ def crps(
     """Mean continuous ranked probability score. Give ``ensemble`` (n × m sample paths / members) for the
     empirical CRPS E|X − y| − ½E|X − X'|, or ``mean`` and ``sd`` for normal forecasts (closed form). Lower is
     better; for a point forecast it reduces to the absolute error."""
+    if ensemble is not None and mean is None and sd is None:
+        fast = _crps_small(y_true, ensemble)
+        if fast is not None:
+            return fast
     from . import _stats as stats
 
     y = _vec(y_true, "y_true")
     if ensemble is not None:
-        e = np.asarray(ensemble, dtype=np.float64)
+        e = numeric(ensemble, "ensemble")
         if e.ndim == 1:
             e = e[:, None]
         bad = f"ensemble must be finite with {y.size} rows; got shape {e.shape}."

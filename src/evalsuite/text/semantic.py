@@ -87,7 +87,7 @@ def _vectors(x: Any, name: str) -> NDArray[np.float64]:
 def _weights(w: Any, n: int, name: str) -> NDArray[np.float64]:
     if w is None:
         return np.ones(n)
-    a = np.asarray(w, dtype=np.float64).ravel()
+    a = numeric(w, name).ravel()
     if a.shape[0] != n:
         raise InputValidationError(f"{name} must have one weight per token ({n}); got {a.shape[0]}.")
     if not np.all(np.isfinite(a)) or np.any(a < 0) or a.sum() <= 0:
@@ -276,6 +276,11 @@ def moverscore(
     for k, (r, p) in enumerate(zip(refs, preds)):
         wr = _weights(rw[k], r.shape[0], "reference_weights")
         wp = _weights(pw[k], p.shape[0], "prediction_weights")
+        if r.shape[1] != p.shape[1]:
+            raise InputValidationError(
+                f"Text pair {k}: reference and prediction embeddings have different sizes ({r.shape[1]} and "
+                f"{p.shape[1]})."
+            )
         cost = _euclidean_cost(_unit(r), _unit(p))
         uniform = rw[k] is None and pw[k] is None
         scores[k] = 1.0 - _emd(wr / wr.sum(), wp / wp.sum(), cost, uniform=uniform)

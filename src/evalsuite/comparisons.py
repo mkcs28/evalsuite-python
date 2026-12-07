@@ -394,8 +394,8 @@ def ipw_metric(
     if idx.size < 2:
         raise InputValidationError("At least 2 labelled examples are needed.")
     y = np.asarray(y_true)
-    if y.shape[0] != obs.size:
-        raise InputValidationError(f"y_true has {y.shape[0]} rows for {obs.size} observed flags.")
+    if y.ndim == 0 or y.shape[0] != obs.size:
+        raise InputValidationError(f"y_true needs one row per observed flag ({obs.size}); got shape {y.shape}.")
     prob = y_prob is not None or (isinstance(metric, str) and _needs_prob(name))
     second = y_prob if y_prob is not None else y_pred
     if second is None:
@@ -582,7 +582,7 @@ def clustered_comparison(
         b, se, p = float(fit.params[j]), float(fit.bse[j]), float(fit.pvalues[j])
         lo, hi = b - z * se, b + z * se
         if outcome == "correct":
-            b, lo, hi = math.exp(b), math.exp(lo), math.exp(hi)
+            b, lo, hi = (math.exp(v) if v < 709.0 else math.inf for v in (b, lo, hi))
         rows.append({"model": m, "estimate": b, "ci_low": lo, "ci_high": hi, "p_value": p})
     from .stats.effect import adjust_pvalues
 

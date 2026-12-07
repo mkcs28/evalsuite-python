@@ -281,7 +281,7 @@ fn bgrat(a: f64, b: f64, x: f64, y: f64) -> f64 {
     f64::NAN
 }
 
-fn ibeta_parts(a: f64, b: f64, x: f64, y: f64) -> (f64, f64) {
+pub fn ibeta_parts(a: f64, b: f64, x: f64, y: f64) -> (f64, f64) {
     let lx = if y < 0.5 { log1p(-y) } else { x.ln() };
     let ly = if x < 0.5 { log1p(-x) } else { y.ln() };
     if x < (a + 1.0) / (a + b + 2.0) {
@@ -486,6 +486,13 @@ fn sort_rows_net(
     }
 }
 
+/// The pruned networks for every width up to `NET_MAX`, built once.
+fn network_for(m: usize) -> &'static Vec<(usize, usize)> {
+    use std::sync::OnceLock;
+    static NETS: OnceLock<Vec<Vec<(usize, usize)>>> = OnceLock::new();
+    &NETS.get_or_init(|| (0..=NET_MAX).map(batcher_pairs).collect())[m]
+}
+
 /// Rows of at most this many members are sorted by the network here; wider ones are sorted by the caller.
 pub const NET_MAX: usize = 64;
 
@@ -503,11 +510,7 @@ fn crps_rows(
     let mut buf = vec![0.0f64; m];
     let mut sorted = vec![0.0f64; m * LANES];
     let network = pre.is_empty() && m <= NET_MAX;
-    let pairs = if network {
-        batcher_pairs(m)
-    } else {
-        Vec::new()
-    };
+    let pairs: &[(usize, usize)] = if network { &network_for(m)[..] } else { &[] };
     let mut lanes = vec![[0.0f64; LANES]; if network { m } else { 0 }];
     for (c, ochunk) in out.chunks_mut(LANES).enumerate() {
         let first = c * LANES;
@@ -516,7 +519,7 @@ fn crps_rows(
             .collect();
         if pre.is_empty() {
             if m <= NET_MAX {
-                sort_rows_net(&rows, m, &pairs, &mut lanes, &mut sorted);
+                sort_rows_net(&rows, m, pairs, &mut lanes, &mut sorted);
             } else {
                 for (r, row) in rows.iter().enumerate() {
                     let dst = &mut sorted[r * m..(r + 1) * m];

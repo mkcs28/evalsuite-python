@@ -93,4 +93,9 @@ def as_mapping_or_set(x: Any, name: str) -> Mapping[Any, float]:
         return out
     if isinstance(x, (str, bytes)):
         raise InputValidationError(f"{name} must be a set, list or mapping of relevant ids, not a string.")
-    return {k: 1.0 for k in x}
+    try:
+        return {k: 1.0 for k in x}
+    except TypeError:
+        raise InputValidationError(
+            f"{name} must hold document ids (strings or numbers), not lists or dicts."
+        ) from None

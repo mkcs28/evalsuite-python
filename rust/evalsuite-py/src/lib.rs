@@ -961,10 +961,39 @@ fn clopper_pearson(k: u64, n: u64, alpha: f64) -> PyResult<(f64, f64)> {
     Ok(evalsuite_core::special::clopper_pearson(k, n, alpha))
 }
 
+/// (I_x(a, b), 1 − I_x(a, b)) for 0 < x < 1 with y = 1 − x, as `_special._ibeta_parts` (identical bits).
+#[pyfunction]
+fn ibeta_parts(a: f64, b: f64, x: f64, y: f64) -> (f64, f64) {
+    evalsuite_core::special::ibeta_parts(a, b, x, y)
+}
+
 /// x with I_x(a, b) = p (the inverse regularized incomplete beta function).
 #[pyfunction]
 fn betaincinv(a: f64, b: f64, p: f64) -> f64 {
     evalsuite_core::special::betaincinv(a, b, p)
+}
+
+/// Mean empirical CRPS of a row-major `len(y) × m` ensemble with at most 64 members, in one call: `(0, mean)`,
+/// or `(1, nan)` when `y` is not finite, `(2, nan)` when a member is not finite. The mean is NumPy's
+/// (pairwise sum / n), so this equals `crps_ensemble(...)` followed by `numpy.mean`, bit for bit.
+#[pyfunction]
+fn crps_ensemble_mean(py: Python<'_>, y: View, ensemble: View, m: usize) -> PyResult<(u8, f64)> {
+    let (y, e) = (view::<f64>(y.0, y.1)?, view::<f64>(ensemble.0, ensemble.1)?);
+    if m == 0 || m > evalsuite_core::special::NET_MAX || y.is_empty() || e.len() != y.len() * m {
+        return Err(PyValueError::new_err(
+            "ensemble must be len(y) × m with 0 < m <= 64",
+        ));
+    }
+    Ok(py.detach(|| {
+        if !y.iter().all(|v| v.is_finite()) {
+            return (1, f64::NAN);
+        }
+        if !e.iter().all(|v| v.is_finite()) {
+            return (2, f64::NAN);
+        }
+        let per = evalsuite_core::special::crps_ensemble(y, e, &[], m);
+        (0, evalsuite_core::curve::np_sum(&per) / per.len() as f64)
+    }))
 }
 
 /// Per-row empirical CRPS (float64 bytes) of the row-major `len(y) × m` finite ensemble; `sorted` is the same
@@ -1426,7 +1455,9 @@ fn _core(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_function(wrap_pyfunction!(interp, m)?)?;
     m.add_function(wrap_pyfunction!(threshold_buckets, m)?)?;
     m.add_function(wrap_pyfunction!(betaincinv, m)?)?;
+    m.add_function(wrap_pyfunction!(ibeta_parts, m)?)?;
     m.add_function(wrap_pyfunction!(crps_ensemble, m)?)?;
+    m.add_function(wrap_pyfunction!(crps_ensemble_mean, m)?)?;
     m.add_function(wrap_pyfunction!(minhash, m)?)?;
     m.add_function(wrap_pyfunction!(retrieval_scores, m)?)?;
     Ok(())

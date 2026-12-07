@@ -21,6 +21,7 @@ from ..core.exceptions import InputValidationError
 from ..core.options import as_list
 from ..core.registry import register
 from ..core.result import MetricResult
+from ..core.validation import items_of
 from ._common import per_item
 
 __all__ = [
@@ -91,7 +92,8 @@ _FENCE = re.compile(r"```(?:json|JSON)?\s*\n?(.*?)```", re.S)
 def extract_json(text: str, *, mode: str = "strict") -> Any:
     """Parse JSON from a model output. ``mode="strict"``: the whole output (surrounding whitespace allowed);
     ``"fenced"``: the first ```json code block if present, else the whole output; ``"lenient"``: also the
-    first balanced ``{...}`` or ``[...]`` span. Raises ``ValueError`` when nothing parses."""
+    first balanced ``{...}`` or ``[...]`` span. Raises ``InputValidationError`` (a ``ValueError``) when nothing
+    parses."""
     if mode not in ("strict", "fenced", "lenient"):
         raise InputValidationError("mode must be 'strict', 'fenced' or 'lenient'.")
     if not isinstance(text, str):
@@ -112,7 +114,9 @@ def extract_json(text: str, *, mode: str = "strict") -> Any:
             return json.loads(c)
         except (ValueError, RecursionError):
             continue
-    raise ValueError("no valid JSON found")
+    raise InputValidationError(
+        "No valid JSON found in the text (looked for a fenced block and the first {...} or [...])."
+    )
 
 
 def _try_json(text: str, mode: str) -> tuple[bool, Any]:
@@ -435,8 +439,8 @@ def required_field_accuracy(
     """``expected`` holds one dict per example mapping dotted field paths (``"address.city"``) to the expected
     value; ``outputs`` the model outputs (JSON strings or already parsed objects). ``normalize`` optionally maps
     values before comparison (e.g. ``str.lower`` for strings)."""
-    exp = list(expected)
-    outs = list(outputs)
+    exp = items_of(expected, "expected")
+    outs = items_of(outputs, "outputs")
     if not exp or len(exp) != len(outs):
         raise InputValidationError("expected and outputs must be non-empty and the same length.")
     hits, totals = [], []
@@ -751,7 +755,7 @@ def format_compliance(
 def instruction_retention(turn_checks: Any) -> MetricResult:
     """``turn_checks``: per conversation, a list over turns (after the instruction was given) of booleans or
     lists of booleans (one per earlier instruction still in force)."""
-    convs = list(turn_checks)
+    convs = items_of(turn_checks, "turn_checks")
     if not convs:
         raise InputValidationError("turn_checks is empty.")
     flat = [

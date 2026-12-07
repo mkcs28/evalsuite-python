@@ -19,7 +19,7 @@ from ..core.exceptions import InputValidationError
 from ..core.options import MAX_DRAWS, as_float, as_int, as_list, make_rng
 from ..core.registry import register
 from ..core.result import MetricResult
-from ..core.validation import numeric
+from ..core.validation import items_of, numeric
 from ._common import per_item
 
 __all__ = [
@@ -98,7 +98,7 @@ def _wilson(k: float, n: float, z: float = 1.959963984540054) -> tuple[float, fl
 def win_rate(outcomes: Any, *, ties: str = "half") -> MetricResult:
     """Win rate from outcomes ``"win" / "loss" / "tie"`` (or 1 / 0 / 0.5) of the system against a baseline.
     ``ties="half"`` counts a tie as half a win; ``"exclude"`` drops ties."""
-    vals = np.array([_outcome(v) for v in outcomes], dtype=float)
+    vals = np.array([_outcome(v) for v in items_of(outcomes, "outcomes")], dtype=float)
     if vals.size == 0:
         raise InputValidationError("outcomes is empty.")
     if ties == "exclude":
@@ -338,7 +338,12 @@ def krippendorff_alpha(ratings: Any, *, level: str = "nominal") -> MetricResult:
     if level not in ("nominal", "ordinal", "interval", "ratio"):
         raise InputValidationError("level must be 'nominal', 'ordinal', 'interval' or 'ratio'.")
     mask = ~np.isnan(a)
-    values, codes = np.unique(a[mask], return_inverse=True)  # sorted values and each rating's code, one pass
+    flat = a[mask]
+    if np.isinf(flat).any():
+        raise InputValidationError("ratings must be finite numbers (np.nan marks a missing rating).")
+    srt = np.sort(flat)
+    values = srt[np.concatenate(([True], srt[1:] != srt[:-1]))] if srt.size else srt  # sorted distinct values
+    codes = np.searchsorted(values, flat)  # each rating's code (exact match: values are its own entries)
     if values.size < 2:
         raise InputValidationError("Krippendorff's alpha needs at least two distinct rating values.")
     v = values.size
@@ -364,11 +369,10 @@ def krippendorff_alpha(ratings: Any, *, level: str = "nominal") -> MetricResult:
         delta = np.where(s == 0, 0.0, ((values[:, None] - values[None, :]) / np.where(s == 0, 1, s)) ** 2)
     else:
         cum = np.cumsum(n_c)
-        delta = np.zeros((v, v))
-        for c in range(v):
-            for k_ in range(v):
-                lo, hi = min(c, k_), max(c, k_)
-                delta[c, k_] = (cum[hi] - (cum[lo - 1] if lo > 0 else 0) - (n_c[c] + n_c[k_]) / 2) ** 2
+        idx = np.arange(v)
+        lo, hi = np.minimum.outer(idx, idx), np.maximum.outer(idx, idx)
+        before = np.where(lo > 0, cum[lo - 1], 0.0)  # all pairs at once; the same operations as pair by pair
+        delta = (cum[hi] - before - (n_c[:, None] + n_c[None, :]) / 2) ** 2
     d_o = float((coinc * delta).sum() / n)
     d_e = float((np.outer(n_c, n_c) * delta).sum() / (n * (n - 1)))
     if d_e == 0:
@@ -394,7 +398,10 @@ def krippendorff_alpha(ratings: Any, *, level: str = "nominal") -> MetricResult:
 def fleiss_kappa(ratings: Any) -> MetricResult:
     """Fleiss' kappa from an items × raters matrix of category labels (every item rated by the same number of
     raters), identical to ``statsmodels``' ``fleiss_kappa`` on the aggregated table."""
-    raw = np.asarray(ratings)
+    try:
+        raw = np.asarray(ratings)
+    except ValueError:
+        raise InputValidationError("ratings must be an items × raters matrix (rows of equal length).") from None
     a = raw if raw.dtype.kind in "iuU" else np.asarray(ratings, dtype=object)
     if a.ndim != 2 or a.shape[0] < 1 or a.shape[1] < 2:
         raise InputValidationError("ratings must be a 2-D array: one row per item, one column per rater (>= 2).")
@@ -508,8 +515,8 @@ def position_consistency(verdicts_original: Any, verdicts_swapped: Any) -> Metri
     """Both verdict lists name the winner by identity (``"A"`` is always the same response, whether it was
     shown first or second). ``params["first_position_rate"]`` is the share of inconsistent pairs where the judge
     chose the response shown first both times."""
-    o = [_ab(v) for v in verdicts_original]
-    s = [_ab(v) for v in verdicts_swapped]
+    o = [_ab(v) for v in items_of(verdicts_original, "verdicts_original")]
+    s = [_ab(v) for v in items_of(verdicts_swapped, "verdicts_swapped")]
     if not o or len(o) != len(s):
         raise InputValidationError("verdicts_original and verdicts_swapped must be non-empty and the same length.")
     same = [a == b for a, b in zip(o, s)]
@@ -543,8 +550,8 @@ def position_consistency(verdicts_original: Any, verdicts_swapped: Any) -> Metri
 def verbosity_bias(winners: Any, length_a: Any, length_b: Any) -> MetricResult:
     """``winners`` holds ``"A" / "B" / "tie"`` per comparison; lengths in tokens or characters. Pair it with
     human labels on the same comparisons before calling a length preference a bias."""
-    w = [_ab(v) for v in winners]
-    la, lb = np.asarray(length_a, float).ravel(), np.asarray(length_b, float).ravel()
+    w = [_ab(v) for v in items_of(winners, "winners")]
+    la, lb = numeric(length_a, "length_a").ravel(), numeric(length_b, "length_b").ravel()
     if not w or la.size != len(w) or lb.size != len(w):
         raise InputValidationError("winners, length_a and length_b must be non-empty and the same length.")
     longer_wins = [(x == "a") == (a > b) for x, a, b in zip(w, la, lb) if x != "tie" and a != b]

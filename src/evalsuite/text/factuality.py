@@ -19,7 +19,7 @@ from ..core.exceptions import InputValidationError
 from ..core.options import as_list
 from ..core.registry import register
 from ..core.result import MetricResult
-from ..core.validation import numeric
+from ..core.validation import items_of, labels_of, numeric
 from ..llmsys._common import ragged_numbers
 from ._common import per_item
 
@@ -189,7 +189,7 @@ def hallucination_rate(
 @per_item
 def groundedness(support_scores: Any, *, average: Optional[str] = "macro") -> MetricResult:
     """Groundedness from graded support scores, one list of scores in [0, 1] per answer."""
-    answers = list(support_scores) if not isinstance(support_scores, (str, bytes)) else []
+    answers = items_of(support_scores, "support_scores") if not isinstance(support_scores, (str, bytes)) else []
     if not answers:
         raise InputValidationError("support_scores must be a non-empty list of score lists (one per answer).")
     sums, counts = [], []
@@ -202,7 +202,7 @@ def groundedness(support_scores: Any, *, average: Optional[str] = "macro") -> Me
             sums.append(float(total))
             counts.append(m)
     for i, a in enumerate(answers if native is None else ()):
-        arr = numeric(list(a), "support_scores")
+        arr = numeric(items_of(a, f"support_scores[{i}]"), "support_scores")
         if arr.size and (not np.all(np.isfinite(arr)) or arr.min() < 0 or arr.max() > 1):
             raise InputValidationError(f"support_scores[{i}] must be finite values in [0, 1].")
         sums.append(float(arr.sum()))
@@ -347,12 +347,12 @@ def knowledge_consistency(
     kb = set(knowledge_base)
     if not kb:
         raise InputValidationError("knowledge_base is empty.")
-    outs = list(extracted_facts)
+    outs = items_of(extracted_facts, "extracted_facts")
     if not outs:
         raise InputValidationError("extracted_facts is empty.")
     hits, totals = [], []
-    for facts in outs:
-        fs = list(facts)
+    for i, facts in enumerate(outs):
+        fs = labels_of(facts, f"extracted_facts[{i}]")
         hits.append(sum(f in kb for f in fs))
         totals.append(len(fs))
     return _aggregate(
@@ -386,7 +386,7 @@ def answer_correctness(
     """Answer correctness from statement counts per answer (from a judge or annotators). Without
     ``similarity`` it is the statement F1; with it, ``weights`` blend F1 and similarity (RAGAS default
     0.75 / 0.25)."""
-    t, f_p, f_n = (np.asarray(v, dtype=float).ravel() for v in (tp, fp, fn))
+    t, f_p, f_n = (numeric(v, nm).ravel() for v, nm in ((tp, "tp"), (fp, "fp"), (fn, "fn")))
     if not (t.shape == f_p.shape == f_n.shape) or t.size == 0:
         raise InputValidationError("tp, fp and fn must be non-empty arrays of the same length.")
     if np.any(t < 0) or np.any(f_p < 0) or np.any(f_n < 0):

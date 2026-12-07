@@ -38,7 +38,7 @@ def population_stability_index(reference: Any, current: Any, *, bins: int = 10, 
     """PSI between two samples of scores, with bins at the reference's quantiles:
     Σ (c − r) · ln(c / r) over bins, shares floored at ``eps``. Rule of thumb: < 0.1 stable, 0.1–0.25 moderate
     shift, > 0.25 major shift."""
-    eps = as_float(eps, "eps", finite=False)
+    eps = as_float(eps, "eps", low=0.0, high=1.0)
     bins = as_int(bins, "bins", minimum=2, maximum=1_000_000)
     r = numeric(reference, "reference").ravel()
     c = numeric(current, "current").ravel()
