@@ -28,6 +28,7 @@ import numpy as np
 
 from .core.exceptions import InputValidationError, OptionalDependencyError
 from .core.options import as_float, as_list
+from .core.validation import labels_of
 
 __all__ = ["auto_report", "AutoReport", "detect_columns"]
 
@@ -157,13 +158,16 @@ def _load(data: Any) -> Any:
         if not os.path.exists(path):
             raise InputValidationError(f"File not found: {path}")
         ext = os.path.splitext(path)[1].lower()
-        if ext in (".tsv", ".tab"):
-            return pd.read_csv(path, sep="\t")
-        if ext == ".parquet":
-            return pd.read_parquet(path)
-        if ext in (".json", ".jsonl"):
-            return pd.read_json(path, lines=ext == ".jsonl")
-        return pd.read_csv(path)
+        try:
+            if ext in (".tsv", ".tab"):
+                return pd.read_csv(path, sep="\t")
+            if ext == ".parquet":
+                return pd.read_parquet(path)
+            if ext in (".json", ".jsonl"):
+                return pd.read_json(path, lines=ext == ".jsonl")
+            return pd.read_csv(path)
+        except (ValueError, OSError) as exc:  # pandas' ParserError and EmptyDataError are ValueErrors
+            raise InputValidationError(f"Could not read {path} as a table: {exc}") from None
     if hasattr(data, "to_pandas") and not hasattr(data, "iloc"):
         return data.to_pandas()
     if isinstance(data, dict):
@@ -218,7 +222,7 @@ def auto_report(
             raise InputValidationError(f"Column {found[role]!r} ({role}) is not in the data.")
     probs = found["prob"]
     prob_cols = [probs] if isinstance(probs, str) else list(probs or [])
-    missing = [c for c in prob_cols + list(found["groups"]) if c not in cols]
+    missing = [str(c) for c in prob_cols + labels_of(found["groups"], "groups") if c not in cols]
     if missing:
         raise InputValidationError(f"Columns not in the data: {', '.join(missing)}.")
     if found["pred"] is None and not prob_cols:
@@ -297,6 +301,8 @@ def auto_report(
     out = path
     if out is None and isinstance(data, (str, os.PathLike)):
         out = os.path.splitext(str(data))[0] + ".report.html"
+    if out is not None and not isinstance(out, (str, os.PathLike)):
+        raise InputValidationError(f"path must be a file path (a string); got {type(out).__name__}.")
     if out is not None:
         with open(out, "w", encoding="utf-8") as fh:
             fh.write(page)

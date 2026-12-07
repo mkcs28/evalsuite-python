@@ -92,7 +92,8 @@ _FENCE = re.compile(r"```(?:json|JSON)?\s*\n?(.*?)```", re.S)
 def extract_json(text: str, *, mode: str = "strict") -> Any:
     """Parse JSON from a model output. ``mode="strict"``: the whole output (surrounding whitespace allowed);
     ``"fenced"``: the first ```json code block if present, else the whole output; ``"lenient"``: also the
-    first balanced ``{...}`` or ``[...]`` span. Raises ``ValueError`` when nothing parses."""
+    first balanced ``{...}`` or ``[...]`` span. Raises ``InputValidationError`` (a ``ValueError``) when nothing
+    parses."""
     if mode not in ("strict", "fenced", "lenient"):
         raise InputValidationError("mode must be 'strict', 'fenced' or 'lenient'.")
     if not isinstance(text, str):
@@ -113,7 +114,9 @@ def extract_json(text: str, *, mode: str = "strict") -> Any:
             return json.loads(c)
         except (ValueError, RecursionError):
             continue
-    raise ValueError("no valid JSON found")
+    raise InputValidationError(
+        "No valid JSON found in the text (looked for a fenced block and the first {...} or [...])."
+    )
 
 
 def _try_json(text: str, mode: str) -> tuple[bool, Any]:
