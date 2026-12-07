@@ -370,6 +370,24 @@ def _batch_from_counts(call: MetricCall, counts: NDArray[Any]) -> Optional[NDArr
         cov_ypyp = s * s - (col * col).sum(1)
         cov_ytyt = s * s - (row * row).sum(1)
         values = safe_divide(cov_ytyp, np.sqrt(cov_ytyt * cov_ypyp), zero_division=zd, metric="MCC")
+    elif name == "cohen_kappa":
+        if set(kw) - {"labels", "weights", "zero_division"} or "labels" not in kw:
+            return None
+        if not np.array_equal(np.asarray(kw["labels"]), call._labels):
+            return None
+        zd = validate_zero_division(kw.get("zero_division", "warn"))
+        weights = kw.get("weights")
+        if weights is None:
+            w = 1.0 - np.eye(k)
+        elif weights in ("linear", "quadratic"):
+            grid = np.abs(np.subtract.outer(np.arange(k), np.arange(k))).astype(float)
+            w = grid if weights == "linear" else grid**2
+        else:
+            return None
+        expected = row[:, :, None] * col[:, None, :] / total[:, None, None]
+        observed_sum = (w * cmat).reshape(b, k * k).sum(axis=1)
+        expected_sum = (w * expected).reshape(b, k * k).sum(axis=1)
+        values = 1 - safe_divide(observed_sum, expected_sum, zero_division=zd, metric="Cohen's kappa")
     elif name in _BATCH_AVERAGED:
         if set(kw) - {"labels", "average", "pos_label", "zero_division", "beta"} or "labels" not in kw:
             return None
