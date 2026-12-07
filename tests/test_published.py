@@ -50,3 +50,19 @@ def test_roc_auc_matches_hanley_mcneil_1982():
     y = np.r_[np.zeros(58), np.ones(51)]
     rating = np.r_[np.repeat([1, 2, 3, 4, 5], [33, 6, 6, 11, 2]), np.repeat([1, 2, 3, 4, 5], [3, 2, 2, 11, 33])]
     assert round(es.roc_auc(y, rating / 5).value, 3) == 0.893
+
+
+def test_icc_matches_shrout_fleiss_1979():
+    # Shrout PE, Fleiss JL. Psychol Bull. 1979;86(2):420-428, Table 4 (6 targets, 4 judges):
+    # ICC(1,1) .17, ICC(2,1) .29, ICC(3,1) .71, ICC(1,4) .44, ICC(2,4) .62, ICC(3,4) .91.
+    ratings = np.array(
+        [[9, 2, 5, 8], [6, 1, 3, 2], [8, 4, 6, 8], [7, 1, 2, 6], [10, 5, 6, 9], [6, 2, 4, 7]], float
+    )
+    got = {f.name: round(f.value, 2) for f in es.icc(ratings).forms}
+    assert got == {"ICC1": 0.17, "ICC2": 0.29, "ICC3": 0.71, "ICC1k": 0.44, "ICC2k": 0.62, "ICC3k": 0.91}
+
+
+def test_clopper_pearson_zero_of_ten():
+    # Clopper CJ, Pearson ES. Biometrika. 1934: the exact upper limit for 0 of 10 is 1 - 0.025^(1/10) = 0.3085.
+    ci = es.proportion_ci(0, 10, method="clopper-pearson")
+    assert ci.low == 0.0 and round(ci.high, 4) == 0.3085
