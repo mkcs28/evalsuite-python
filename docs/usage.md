@@ -14,8 +14,8 @@ evaluation into one consistent, validated, documented framework.
 > **On an older version? Upgrade once:** `pip install -U evalsuite-python`. From 1.1.2 on, EvalSuite tells you
 > when a newer release is out (`evalsuite upgrade`).
 
-> **Status: stable (2.1.8).** [Example notebooks](notebooks/README.md) (Colab) ·
-> [in-browser tools](https://evalsuite-nine.vercel.app/tools) · [changelog](CHANGELOG.md)
+> **Status: stable (2.1.8).** [Example notebooks](https://github.com/mkcs28/evalsuite-python/blob/main/notebooks/README.md) (Colab) ·
+> [in-browser tools](https://evalsuite-nine.vercel.app/tools) · [changelog](https://github.com/mkcs28/evalsuite-python/blob/main/CHANGELOG.md)
 
 **What's new**
 
@@ -145,13 +145,13 @@ let acc = evalsuite::classification::accuracy(&[1, 0, 1, 1], &[1, 0, 0, 1], None
 evalsuite evaluate preds.csv --y-true label --y-pred pred --y-prob score
 ```
 
-See [rust/evalsuite/README.md](rust/evalsuite/README.md) for the module list, performance and the few
-documented differences, and [rust/evalsuite-cli/README.md](rust/evalsuite-cli/README.md) for the command
+See [rust/evalsuite/README.md](https://github.com/mkcs28/evalsuite-python/blob/main/rust/evalsuite/README.md) for the module list, performance and the few
+documented differences, and [rust/evalsuite-cli/README.md](https://github.com/mkcs28/evalsuite-python/blob/main/rust/evalsuite-cli/README.md) for the command
 (`evalsuite upgrade` installs its latest release).
 
 ### JavaScript, C, R and Julia
 
-One engine, the same numbers in every language ([bindings/README.md](bindings/README.md)):
+One engine, the same numbers in every language ([bindings/README.md](https://github.com/mkcs28/evalsuite-python/blob/main/bindings/README.md)):
 
 ```js
 // npm install evalsuite@latest
@@ -592,7 +592,7 @@ scripts, no external requests).
 ```
 
 The action comments metrics with intervals and paired tests on the pull request and fails it on a significant
-regression ([full example](examples/evalsuite-action.yml)).
+regression ([full example](https://github.com/mkcs28/evalsuite-python/blob/main/examples/evalsuite-action.yml)).
 
 ## Classification report
 
@@ -823,8 +823,8 @@ Authors and maintainers: **Manoj Kumar C S** and **Nikhil D Bharadwaj**.
 
 Dual-licensed under either of
 
-- MIT license ([LICENSE](LICENSE))
-- Apache License, Version 2.0 ([LICENSE-APACHE](LICENSE-APACHE))
+- MIT license ([LICENSE](https://github.com/mkcs28/evalsuite-python/blob/main/LICENSE))
+- Apache License, Version 2.0 ([LICENSE-APACHE](https://github.com/mkcs28/evalsuite-python/blob/main/LICENSE-APACHE))
 
 at your option. Unless you explicitly state otherwise, any contribution you submit for inclusion in this
 project shall be dual-licensed as above, without any additional terms or conditions.
