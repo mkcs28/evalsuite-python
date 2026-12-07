@@ -281,6 +281,13 @@ class MetricCall:
         )
         return self._curve_values(stats)
 
+    def batch_values(self, indices: NDArray[np.int64]) -> Optional[NDArray[np.float64]]:
+        """The metric on every row of ``indices`` at once, for the common regression metrics (MAE, MSE, RMSE,
+        mean bias error, max error, R²) on unweighted single-output data; None when not applicable. The same
+        element-wise operations and the same per-row sums as one call per row, so every value is bit-identical
+        (checked on the first row; any disagreement falls back to the one-by-one path)."""
+        return _batch_regression(self, indices)
+
     def batch_from_counts(self, counts: NDArray[Any]) -> Optional[NDArray[np.float64]]:
         """The metric on every resample at once from its code counts (resamples × k²), for the common
         confusion-matrix metrics; None when not applicable. The same element-wise formulas on the same exact
@@ -422,3 +429,67 @@ def _batch_from_counts(call: MetricCall, counts: NDArray[Any]) -> Optional[NDArr
     for r in np.flatnonzero(few).tolist():
         values[r] = np.nan  # the caller evaluates these one by one
     return values
+
+
+_BATCH_REGRESSION = {"mae", "mse", "rmse", "mean_bias_error", "max_error", "r2"}
+_BATCH_ELEMENTS = 4_000_000  # resample × observation values held at once
+
+
+def _batch_regression(call: MetricCall, indices: NDArray[np.int64]) -> Optional[NDArray[np.float64]]:
+    from ..regression import metrics as reg
+
+    name = getattr(call.fn, "__name__", "")
+    if (
+        name not in _BATCH_REGRESSION
+        or getattr(reg, name, None) is not call.fn
+        or call.items
+        or call.weight is not None
+        or indices.ndim != 2
+        or indices.shape[0] == 0
+        or indices.shape[1] == 0
+        or set(call.kwargs) - {"multioutput"}
+        or call.y_true.ndim != 1
+        or call.second.ndim != 1
+        or call.y_true.dtype.kind not in "iuf"
+        or call.second.dtype.kind not in "iuf"
+    ):
+        return None
+    yt = call.y_true.astype(np.float64, copy=False)
+    yp = call.second.astype(np.float64, copy=False)
+    if not (np.all(np.isfinite(yt)) and np.all(np.isfinite(yp))):
+        return None
+    err = yp - yt
+    out = np.empty(indices.shape[0])
+    step = max(1, _BATCH_ELEMENTS // indices.shape[1])
+    with np.errstate(over="ignore", invalid="ignore", divide="ignore"):
+        for a in range(0, indices.shape[0], step):
+            idx = indices[a : a + step]
+            e = err[idx]
+            if name == "mae":
+                v = np.abs(e).mean(axis=1)
+            elif name == "mean_bias_error":
+                v = e.mean(axis=1)
+            elif name == "max_error":
+                v = np.abs(e).max(axis=1)
+            elif name in ("mse", "rmse"):
+                v = (e * e).mean(axis=1)
+                if name == "rmse":
+                    v = np.sqrt(v)
+                    if not np.all(np.isfinite(v)):
+                        return None  # the rescaled path of rmse() handles overflow
+            else:  # r2
+                t = yt[idx]
+                mean = t.mean(axis=1)
+                dev = t - mean[:, None]
+                ss_res = (e * e).sum(axis=1)
+                ss_tot = (dev * dev).sum(axis=1)
+                const = ss_tot == 0
+                v = np.where(const, np.where(ss_res == 0, 1.0, 0.0), 1 - ss_res / np.where(const, 1.0, ss_tot))
+            out[a : a + step] = v
+    try:
+        ref = call(indices[0])
+    except EvalSuiteError:
+        return None
+    if not (ref == out[0] or (np.isnan(ref) and np.isnan(out[0]))):
+        return None
+    return out
