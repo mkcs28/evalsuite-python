@@ -28,6 +28,7 @@ import numpy as np
 
 from .core.exceptions import InputValidationError
 from .core.options import as_float, as_int
+from .core.validation import labels_of
 
 __all__ = ["DriftReport", "drift_report"]
 
@@ -40,7 +41,12 @@ def _columns(data: Any, names: Optional[Sequence[str]]) -> dict[str, np.ndarray]
     elif isinstance(data, Mapping):
         cols = {str(k): np.asarray(v) for k, v in data.items()}
     else:
-        arr = np.asarray(data)
+        try:
+            arr = np.asarray(data)
+        except ValueError:
+            raise InputValidationError(
+                "data must be a table or a rectangular array (rows of equal length)."
+            ) from None
         if arr.ndim == 1:
             arr = arr[:, None]
         if arr.ndim != 2:
@@ -251,7 +257,7 @@ def drift_report(
 
     ref = _columns(reference, None if tabular(reference) else features)
     cur = _columns(current, None if tabular(current) else features)
-    names = [f for f in (features or list(ref)) if f in ref]
+    names = [f for f in (labels_of(features, "features") if features else list(ref)) if f in ref]
     missing_cols = [f for f in names if f not in cur]
     if missing_cols:
         raise InputValidationError(f"Current data lacks feature(s): {', '.join(missing_cols[:5])}.")

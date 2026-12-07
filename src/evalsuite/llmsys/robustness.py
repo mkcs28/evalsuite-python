@@ -20,7 +20,7 @@ from ..core.exceptions import InputValidationError
 from ..core.options import as_float, make_rng
 from ..core.registry import register
 from ..core.result import MetricResult
-from ..core.validation import numeric
+from ..core.validation import labels_of, numeric
 from ._common import bools, floats, group_agreement, lists_of, rate, same_length, seq
 
 __all__ = [
@@ -375,7 +375,7 @@ def contradiction_rate(pair_labels: Any) -> MetricResult:
     flat = []
     for i, v in enumerate(items):
         for lab in v if isinstance(v, (list, tuple)) else [v]:
-            if lab not in _NLI:
+            if not isinstance(lab, str) or lab not in _NLI:
                 raise InputValidationError(f"pair_labels[{i}] must be one of {sorted(_NLI)}; got {lab!r}.")
             flat.append(lab == "contradiction")
     if not flat:
@@ -401,7 +401,7 @@ _STATUSES = ("ok", "error", "timeout")
 def error_rate(statuses: Any, *, ok: Sequence[Any] = ("ok", "success", 200, True)) -> MetricResult:
     """``statuses``: one status per request (``"ok"``, ``"error"``, ``"timeout"``, an HTTP code, ...). Values in
     ``ok`` count as success."""
-    items = seq(statuses, "statuses")
+    items = labels_of(seq(statuses, "statuses"), "statuses")
     oks = set(ok)
     fail = np.array([s not in oks for s in items])
     counts = Counter(str(s) for s in items if s not in oks)

@@ -113,7 +113,12 @@ def _as_images(masks: Masks, name: str) -> list[NDArray[Any]]:
         if m.dtype == bool:
             m = m.astype(np.int64)
         if m.dtype.kind not in "iu":
-            if m.dtype.kind in "f" and np.all(np.isfinite(m)) and np.all(m == np.round(m)):
+            if (
+                m.dtype.kind in "f"
+                and np.all(np.isfinite(m))
+                and np.all(m == np.round(m))
+                and (m.size == 0 or np.abs(m).max() < 2**62)
+            ):
                 m = m.astype(np.int64)
             else:
                 raise InputValidationError(

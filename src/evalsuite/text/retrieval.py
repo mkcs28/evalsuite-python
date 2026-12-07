@@ -47,7 +47,12 @@ def _queries(relevant: Any, retrieved: Any) -> list[tuple[Mapping[Any, float], l
         if isinstance(d, (str, bytes)) or not hasattr(d, "__iter__"):
             raise InputValidationError(f"retrieved[{i}] must be a ranked list of ids.")
         ranking = list(d)
-        if len(set(map(_hashable, ranking))) != len(ranking):
+        try:
+            distinct = len(set(map(_hashable, ranking)))
+        except TypeError:
+            msg = f"retrieved[{i}] must hold document ids (strings or numbers), not lists or dicts."
+            raise InputValidationError(msg) from None
+        if distinct != len(ranking):
             raise InputValidationError(f"retrieved[{i}] lists the same id more than once.")
         out.append((judged, ranking))
     return out
@@ -90,7 +95,12 @@ def _native_scores(
     if c is None:
         return None
     rel, ret = _seq(relevant, "relevant"), _seq(retrieved, "retrieved")
-    err, scores, empty = c.retrieval_scores(kind, rel, ret, k, gains == "exponential", PY_SUM_COMPENSATED)
+    try:
+        err, scores, empty = c.retrieval_scores(kind, rel, ret, k, gains == "exponential", PY_SUM_COMPENSATED)
+    except TypeError:
+        raise InputValidationError(
+            "relevant and retrieved must hold document ids (strings or numbers), not lists or dicts."
+        ) from None
     if err is not None:
         raise InputValidationError(err)
     if what:

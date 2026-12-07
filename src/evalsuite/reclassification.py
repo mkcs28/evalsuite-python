@@ -36,8 +36,11 @@ __all__ = ["ReclassificationResult", "reclassification", "ExternalValidation", "
 
 def _binary(y: Any, *ps: Any) -> tuple[np.ndarray, list[np.ndarray]]:
     yy = np.asarray(y).ravel()
-    labels = np.unique(yy)
-    if not set(labels.tolist()) <= {0, 1}:
+    try:
+        labels = np.unique(yy)
+    except TypeError:
+        raise InputValidationError("y must be a binary outcome coded 0 / 1.") from None
+    if labels.dtype == object or not set(labels.tolist()) <= {0, 1}:
         raise InputValidationError("y must be a binary outcome coded 0 / 1.")
     out = []
     for k, p in enumerate(ps):
@@ -169,7 +172,7 @@ def reclassification(
     yy, (old, new) = _binary(y, p_old, p_new)
     cut = None
     if cutoffs is not None:
-        cut = np.sort(numeric(list(cutoffs), "cutoffs"))
+        cut = np.sort(numeric(cutoffs, "cutoffs").ravel())
         if cut.ndim != 1 or cut.size == 0 or np.any((cut <= 0) | (cut >= 1)):
             raise InputValidationError("cutoffs must be risks strictly between 0 and 1.")
     if not 0 < level < 1 or n_resamples < 100:

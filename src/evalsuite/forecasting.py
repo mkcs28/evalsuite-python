@@ -28,6 +28,7 @@ from ._native import core as _core_mod
 from .core.exceptions import InputValidationError
 from .core.options import as_float, as_int
 from .core.result import MetricResult
+from .core.validation import numeric
 
 __all__ = [
     "mase",
@@ -98,10 +99,10 @@ def pinball_loss(y_true: Any, quantile_preds: Any, *, quantiles: Any) -> MetricR
     vector for a single quantile. ``params["per_quantile"]`` holds each quantile's loss (as scikit-learn's
     ``mean_pinball_loss``); the value is their mean."""
     y = _vec(y_true, "y_true")
-    qs = np.atleast_1d(np.asarray(quantiles, dtype=np.float64))
+    qs = np.atleast_1d(numeric(quantiles, "quantiles"))
     if qs.ndim != 1 or not np.all(np.isfinite(qs)) or np.any((qs <= 0) | (qs >= 1)):
         raise InputValidationError("quantiles must lie strictly between 0 and 1.")
-    q = np.asarray(quantile_preds, dtype=np.float64)
+    q = numeric(quantile_preds, "quantile_preds")
     if q.ndim == 1:
         q = q[:, None]
     if q.shape != (y.size, qs.size) or not np.all(np.isfinite(q)):
@@ -217,7 +218,7 @@ def crps(
 
     y = _vec(y_true, "y_true")
     if ensemble is not None:
-        e = np.asarray(ensemble, dtype=np.float64)
+        e = numeric(ensemble, "ensemble")
         if e.ndim == 1:
             e = e[:, None]
         bad = f"ensemble must be finite with {y.size} rows; got shape {e.shape}."

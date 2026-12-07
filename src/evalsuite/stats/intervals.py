@@ -603,7 +603,7 @@ def proportion_ci(
     level = _check_level(level)
     if not (isinstance(n, (int, np.integer)) and n > 0):
         raise InputValidationError("n must be a positive integer.")
-    if not (0 <= successes <= n):
+    if not isinstance(successes, (int, np.integer)) or isinstance(successes, bool) or not 0 <= successes <= n:
         raise InputValidationError("successes must be between 0 and n.")
     p = successes / n
     alpha = 1 - level

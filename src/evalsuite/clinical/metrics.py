@@ -23,7 +23,7 @@ from ..core.options import as_float
 from ..core.registry import register
 from ..core.result import MetricResult
 from ..core.types import ArrayLike, ZeroDivision
-from ..core.validation import safe_divide, validate_zero_division
+from ..core.validation import numeric, safe_divide, validate_zero_division
 
 __all__ = [
     "diagnostic_odds_ratio",
@@ -281,7 +281,7 @@ def _binary_risk(
 
 
 def _check_thresholds(t: ArrayLike) -> np.ndarray:
-    arr = np.atleast_1d(np.asarray(t, dtype=np.float64))
+    arr = np.atleast_1d(numeric(t, "thresholds"))
     if arr.ndim != 1 or arr.size == 0 or np.any(~np.isfinite(arr)) or np.any((arr <= 0) | (arr >= 1)):
         raise InputValidationError("Threshold probabilities must be strictly between 0 and 1.")
     return arr

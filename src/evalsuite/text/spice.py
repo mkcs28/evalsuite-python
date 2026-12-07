@@ -18,6 +18,7 @@ import numpy as np
 from ..core.exceptions import InputValidationError
 from ..core.registry import register
 from ..core.result import MetricResult
+from ..core.validation import items_of
 from ._common import per_item
 
 __all__ = ["spice"]
@@ -98,8 +99,8 @@ def spice(
     ``candidates``: per image, the candidate's tuples (or its caption). ``synonyms``: ``None`` (exact match),
     ``"wordnet"`` (shared WordNet synset, as SPICE does) or a callable word -> synonym keys. Precision and recall
     are in ``params``; tuple-type F-scores (object / attribute / relation) too."""
-    refs = list(references) if not isinstance(references, (str, bytes)) else []
-    cands = list(candidates) if not isinstance(candidates, (str, bytes)) else []
+    refs = items_of(references, "references") if not isinstance(references, (str, bytes)) else []
+    cands = items_of(candidates, "candidates") if not isinstance(candidates, (str, bytes)) else []
     if not refs or len(refs) != len(cands):
         raise InputValidationError("references and candidates must be non-empty and the same length.")
     if average not in ("mean", None):
