@@ -138,3 +138,35 @@ def test_messy_inputs_raise_clear_errors(call, match):
 def test_huge_float_masks_are_not_cast_to_garbage():
     with pytest.raises(es.InputValidationError, match="integer class labels"):
         es.pixel_accuracy(np.full((2, 2), 1e300), np.zeros((2, 2), int))
+
+
+def test_more_messy_inputs(tmp_path):
+    import evalsuite.forecasting as fc
+
+    bad_csv = tmp_path / "x.csv"
+    bad_csv.write_text('a\n"unterminated\n')
+    cases = [
+        (lambda: es.auto_report(str(bad_csv)), "Could not read"),
+        (lambda: es.bayes_correlated_ttest([0.1, 0.2, 0.3], [0.2, 0.1, 0.3], rope=(1, 2, 3)), "rope"),
+        (lambda: es.drift_report([[1, 2], [3]], [[1, 2]]), "rectangular"),
+        (lambda: es.pii_leakage_rate(["a"], protected=[["x"]]), "protected"),
+        (lambda: es.coverage_error([[1, 0], [1]], [[0.1, 0.2], [0.3, 0.4]]), "rectangular"),
+        (lambda: es.recalibrate(["a", "b", "a"], [0.2, 0.8, 0.3]), "pos_label"),
+        (lambda: es.reclassification([{}, {}], [0.1, 0.2], [0.2, 0.3]), "binary"),
+        (lambda: es.time_dependent_auc([1, 2, 3, 4], [1, 1, 0, 1], [np.inf, 1, 2, 3], times=[2]), "risk"),
+        (lambda: es.moverscore([np.ones((2, 3))], [np.ones((2, 4))]), "different sizes"),
+        (lambda: es.keypoint_oks(np.ones((1, 4)), np.ones((1, 4)), area=[1.0]), "triples"),
+        (lambda: es.power_auc(0, 0.8, 0.5, prevalence=0.3), "at least 1"),
+        (lambda: es.mrr([[1]], [[1, [2]]]), "document ids"),
+    ]
+    for call, match in cases:
+        with pytest.raises(es.InputValidationError, match=match):
+            call()
+    with pytest.raises(es.InputValidationError, match="file path"):
+        es.auto_report({"y": rng.integers(0, 2, 60), "p": rng.random(60)}, target="y", prob="p", path=3)
+    saved = fc._core_mod
+    try:
+        fc._core_mod = None
+        assert fc._crps_small(np.ones(2), np.ones((2, 3))) is None
+    finally:
+        fc._core_mod = saved
