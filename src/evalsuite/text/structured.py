@@ -397,7 +397,7 @@ def xml_validity(outputs: Any, *, root_tag: Optional[str] = None, average: Optio
             ok.append(False)
             continue
         try:
-            root = ET.fromstring(text)  # noqa: S314  (DOCTYPE/ENTITY rejected above)
+            root = ET.fromstring(text)  # noqa: S314  # nosec B314 - DOCTYPE/ENTITY rejected above
         except ET.ParseError:
             ok.append(False)
             continue

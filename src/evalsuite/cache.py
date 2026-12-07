@@ -42,6 +42,9 @@ def cache_dir(*, create: bool = False) -> Path:
 
     path = _cache_root()
     if create:
+        if not path.exists():
+            # private to this user: the cache holds prompts, model answers and downloaded data
+            path.mkdir(parents=True, mode=0o700, exist_ok=True)
         path.mkdir(parents=True, exist_ok=True)
         marker = path / MARKER
         if not marker.exists():

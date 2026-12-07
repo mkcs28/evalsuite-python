@@ -108,7 +108,7 @@ def _fetch_latest(timeout: float = 3.0) -> Optional[str]:
 
     try:
         req = Request(PYPI_URL, headers={"Accept": "application/json", "User-Agent": f"evalsuite/{_installed()}"})
-        with urlopen(req, timeout=timeout) as resp:  # noqa: S310 - fixed https URL
+        with urlopen(req, timeout=timeout) as resp:  # noqa: S310  # nosec B310 - fixed https URL
             version = json.load(resp)["info"]["version"]
         return str(version)
     except Exception:  # offline, proxy, firewall, malformed response: never an error for the user

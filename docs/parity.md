@@ -2,7 +2,7 @@
 
 Every registered metric and statistics function, run on the same data as its reference library (or, where no library exists, the textbook formula in NumPy or the Python standard library). **Largest difference** is the biggest absolute difference between the two results; results that differ by at most 1e-09 count as identical. **Speed-up** is the reference's time divided by EvalSuite's (fastest of 5 runs; above 1 means EvalSuite is faster). Formula references skip input validation, so their speed-ups are not a fair comparison and are shown for completeness.
 
-EvalSuite 2.1.6, Python 3.13.18, Linux x86_64; n = 10,000 (see `evalsuite benchmark --suite metrics`). CI regenerates this table and fails if any metric is slower than its reference library or disagrees with it (`scripts/speed_check.py`).
+EvalSuite 2.1.7, Python 3.13.18, Linux x86_64; n = 10,000 (see `evalsuite benchmark --suite metrics`). CI regenerates this table and fails if any metric is slower than its reference library or disagrees with it (`scripts/speed_check.py`).
 
 ## Agents
 

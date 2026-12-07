@@ -39,6 +39,15 @@ class _Thrift:
     def __init__(self, buf: bytes, pos: int = 0) -> None:
         self.b = buf
         self.p = pos
+        self.depth = 0
+        self.budget = 4 * (len(buf) - pos) + 1024  # values decoded; zero-byte values (booleans) cannot loop
+
+    def _room(self, n: int) -> int:
+        """``n`` items or bytes can follow only if at least that many bytes are left (a hostile length would
+        otherwise loop or allocate without end)."""
+        if n < 0 or n > len(self.b) - self.p:
+            raise ParquetError("corrupt Thrift metadata (a length runs past the end of the file)")
+        return n
 
     def byte(self) -> int:
         v = self.b[self.p]
@@ -53,18 +62,23 @@ class _Thrift:
             if not c & 0x80:
                 return out
             shift += 7
+            if shift > 63:
+                raise ParquetError("corrupt Thrift metadata (varint longer than 64 bits)")
 
     def zigzag(self) -> int:
         v = self.varint()
         return (v >> 1) ^ -(v & 1)
 
     def binary(self) -> bytes:
-        n = self.varint()
+        n = self._room(self.varint())
         v = self.b[self.p : self.p + n]
         self.p += n
         return bytes(v)
 
     def value(self, t: int) -> Any:
+        self.budget -= 1
+        if self.budget < 0:
+            raise ParquetError("corrupt Thrift metadata (more values than the bytes can hold)")
         if t == 1:
             return True
         if t == 2:
@@ -83,7 +97,7 @@ class _Thrift:
         if t in (9, 10):
             return self.list()
         if t == 11:
-            n = self.varint()
+            n = self._room(self.varint())
             if n == 0:
                 return {}
             kv = self.byte()
@@ -97,17 +111,22 @@ class _Thrift:
         n = h >> 4
         if n == 15:
             n = self.varint()
+        n = self._room(n)  # every element takes at least one byte
         et = h & 0x0F
         if et in (1, 2):  # booleans in lists are one byte each
             return [self.byte() == 1 for _ in range(n)]
         return [self.value(et) for _ in range(n)]
 
     def struct(self) -> dict[int, Any]:
+        self.depth += 1
+        if self.depth > 64:
+            raise ParquetError("corrupt Thrift metadata (structs nested more than 64 deep)")
         out: dict[int, Any] = {}
         last = 0
         while True:
             h = self.byte()
             if h == 0:
+                self.depth -= 1
                 return out
             delta = h >> 4
             t = h & 0x0F
@@ -123,6 +142,8 @@ def snappy_decompress(src: bytes) -> bytes:
     """Decode a raw Snappy block (Google's format: a varint length, then literals and back-references)."""
     t = _Thrift(src)
     n = t.varint()
+    if n > MAX_PAGE_BYTES:
+        raise ParquetError(f"Snappy block declares {n:,} bytes, more than the {MAX_PAGE_BYTES:,}-byte limit")
     out = bytearray()
     p = t.p
     end = len(src)
@@ -161,24 +182,40 @@ def snappy_decompress(src: bytes) -> bytes:
             chunk = bytes(out[start:])
             reps, rest = divmod(ln, off)
             out += chunk * reps + chunk[:rest]
+        if len(out) > n:
+            raise ParquetError("corrupt Snappy data (more output than declared)")
     if len(out) != n:
         raise ParquetError("corrupt Snappy data (length mismatch)")
     return bytes(out)
 
 
+#: Largest page (after decompression) the reader accepts; the header's declared size is checked against it, and
+#: decompression stops there, so a small "compression bomb" cannot exhaust memory.
+MAX_PAGE_BYTES = 1 << 30
+
+
 def _decompress(codec: int, data: bytes, size: int) -> bytes:
     if codec == 0:
         return data
+    if not 0 <= size <= MAX_PAGE_BYTES:
+        raise ParquetError(f"page declares {size:,} uncompressed bytes (limit {MAX_PAGE_BYTES:,})")
     if codec == 1:
         return snappy_decompress(data)
     if codec == 2:
-        return zlib.decompress(data, 47)  # gzip or zlib header
+        d = zlib.decompressobj(47)  # gzip or zlib header
+        out = d.decompress(data, size + 1)
+        if len(out) > size or d.unconsumed_tail:
+            raise ParquetError("gzip page is larger than its header says")
+        return out
     if codec == 6:
         try:
             from compression import zstd  # type: ignore[import-not-found, unused-ignore]  # Python 3.14+
         except ImportError:
             raise ParquetError("This file uses zstd compression, which needs Python 3.14 or newer.") from None
-        return bytes(zstd.decompress(data))
+        out = zstd.ZstdDecompressor().decompress(data, max_length=size + 1)
+        if len(out) > size:
+            raise ParquetError("zstd page is larger than its header says")
+        return bytes(out)
     names = {3: "LZO", 4: "Brotli", 5: "LZ4", 7: "LZ4_RAW"}
     raise ParquetError(f"{names.get(codec, codec)} compression is not supported.")
 
@@ -216,10 +253,12 @@ def _rle_hybrid(buf: bytes, p: int, end: int, width: int, count: int) -> np.ndar
         header, p = _uleb(buf, p)
         if header & 1:
             n = (header >> 1) * 8
+            if (n * width + 7) // 8 > len(buf) - p:
+                raise ParquetError("corrupt RLE data (bit-packed run past the end of the page)")
             vals = _unpack_bits(buf, p, n, width)
             p += (n * width + 7) // 8
         else:
-            n = header >> 1
+            n = min(header >> 1, count - got)  # a run never needs more than what is left to read
             v = int.from_bytes(buf[p : p + vbytes], "little")
             p += vbytes
             vals = np.full(n, v, dtype=np.int64)
@@ -231,18 +270,26 @@ def _rle_hybrid(buf: bytes, p: int, end: int, width: int, count: int) -> np.ndar
     return res[:count]
 
 
-def _delta_binary(buf: bytes, p: int) -> tuple[np.ndarray, int]:
+def _delta_binary(buf: bytes, p: int, limit: int) -> tuple[np.ndarray, int]:
     block, p = _uleb(buf, p)
     mini, p = _uleb(buf, p)
     total, p = _uleb(buf, p)
+    if total > limit or block > 1 << 16 or mini > block:
+        raise ParquetError("corrupt DELTA_BINARY_PACKED header (more values or a larger block than allowed)")
     first, p = _uleb(buf, p)
     first = (first >> 1) ^ -(first & 1)
     per_mini = block // mini if mini else 0
+    if total > 8 * (len(buf) - p) + 1 and per_mini == 0:  # no miniblocks to hold the values
+        raise ParquetError("corrupt DELTA_BINARY_PACKED header")
+    if total > 1 and (per_mini == 0 or mini == 0):
+        raise ParquetError("corrupt DELTA_BINARY_PACKED header (empty blocks)")
     vals = [first]
     while len(vals) < total:
         md, p = _uleb(buf, p)
         min_delta = (md >> 1) ^ -(md & 1)
         widths = buf[p : p + mini]
+        if len(widths) < mini:
+            raise ParquetError("corrupt DELTA_BINARY_PACKED data (truncated)")
         p += mini
         for w in widths:
             if len(vals) >= total:
@@ -264,6 +311,11 @@ _PLAIN_DTYPE = {1: "<i4", 2: "<i8", 4: "<f4", 5: "<f8"}
 
 
 def _plain(buf: bytes, p: int, end: int, ptype: int, count: int, type_length: int) -> list[Any]:
+    if not isinstance(count, int) or count < 0:
+        raise ParquetError("corrupt value count")
+    width = {0: 0, 1: 4, 2: 8, 3: 12, 4: 4, 5: 8, 6: 4, 7: type_length}.get(ptype, 0)
+    if (count * width if ptype != 0 else (count + 7) // 8) > end - p:  # cannot hold that many values
+        raise ParquetError("corrupt PLAIN data (more values than the page holds)")
     if ptype in _PLAIN_DTYPE:
         dt = np.dtype(_PLAIN_DTYPE[ptype])
         return list(np.frombuffer(buf, dtype=dt, count=count, offset=p).tolist())
@@ -274,10 +326,14 @@ def _plain(buf: bytes, p: int, end: int, ptype: int, count: int, type_length: in
         for _ in range(count):
             n = int.from_bytes(buf[p : p + 4], "little")
             p += 4
+            if p + n > end:
+                raise ParquetError("corrupt PLAIN data (a string runs past the end of the page)")
             out.append(bytes(buf[p : p + n]))
             p += n
         return out
     if ptype == 7:
+        if type_length <= 0:
+            raise ParquetError("corrupt schema (fixed-length type without a length)")
         return [bytes(buf[p + i * type_length : p + (i + 1) * type_length]) for i in range(count)]
     if ptype == 3:  # INT96 (legacy timestamps): 12 raw bytes each
         return [bytes(buf[p + i * 12 : p + (i + 1) * 12]) for i in range(count)]
@@ -300,18 +356,18 @@ def _decode_values(
     if enc == 3 and ptype == 0:  # RLE booleans: 4-byte length prefix
         return [bool(x) for x in _rle_hybrid(buf, p + 4, end, 1, count).tolist()]
     if enc == 5:
-        vals, _ = _delta_binary(buf, p)
+        vals, _ = _delta_binary(buf, p, count)
         return list(vals[:count].tolist())
     if enc == 6:
-        lens, q = _delta_binary(buf, p)
+        lens, q = _delta_binary(buf, p, count)
         out = []
         for n in lens[:count].tolist():
             out.append(bytes(buf[q : q + n]))
             q += n
         return out
     if enc == 7:
-        prefix, q = _delta_binary(buf, p)
-        lens, q = _delta_binary(buf, q)
+        prefix, q = _delta_binary(buf, p, count)
+        lens, q = _delta_binary(buf, q, count)
         out = []
         prev = b""
         for pl, sl in zip(prefix[:count].tolist(), lens[:count].tolist()):
@@ -521,6 +577,16 @@ def _scalar(node: _Node, v: Any) -> Any:
 # ------------------------------------------------------------------------------------------- reading
 
 
+#: Most values one data page may declare (writers use pages of thousands to a million values).
+MAX_PAGE_VALUES = 1 << 24
+
+
+def _page_values(n: Any, left: int) -> int:
+    if not isinstance(n, int) or n < 0 or n > MAX_PAGE_VALUES or n > left:
+        raise ParquetError("corrupt data page header (value count out of range)")
+    return n
+
+
 def _column_chunk(buf: bytes, meta: dict[int, Any], path: list[_Node]) -> tuple[np.ndarray, np.ndarray, list[Any]]:
     leaf = path[-1]
     max_def = sum(1 for n in path if n.repetition != 0)
@@ -546,6 +612,8 @@ def _column_chunk(buf: bytes, meta: dict[int, Any], path: list[_Node]) -> tuple[
         p = t.p
         csize = ph.get(3, 0)
         usize = ph.get(2, 0)
+        if not isinstance(csize, int) or not isinstance(usize, int) or csize < 0 or p + csize > len(buf):
+            raise ParquetError("corrupt page header (page size out of range)")
         page = buf[p : p + csize]
         p += csize
         ptype = ph.get(1)
@@ -556,7 +624,7 @@ def _column_chunk(buf: bytes, meta: dict[int, Any], path: list[_Node]) -> tuple[
             continue
         if ptype == 0:  # data page v1: levels and values all compressed together
             dh = ph.get(5, {})
-            n = dh.get(1, 0)
+            n = _page_values(dh.get(1, 0), total - seen)
             data = _decompress(codec, page, usize)
             q = 0
             if max_rep:
@@ -577,7 +645,7 @@ def _column_chunk(buf: bytes, meta: dict[int, Any], path: list[_Node]) -> tuple[
             )
         elif ptype == 3:  # data page v2: levels uncompressed, values (optionally) compressed
             dh = ph.get(8, {})
-            n = dh.get(1, 0)
+            n = _page_values(dh.get(1, 0), total - seen)
             dlen, rlen = dh.get(5, 0), dh.get(6, 0)
             r_ = _rle_hybrid(page, 0, rlen, rw, n) if max_rep else np.zeros(n, dtype=np.int64)
             d_ = _rle_hybrid(page, rlen, rlen + dlen, dw, n) if max_def else np.full(n, max_def, dtype=np.int64)
@@ -599,11 +667,25 @@ def _column_chunk(buf: bytes, meta: dict[int, Any], path: list[_Node]) -> tuple[
 
 
 def read_parquet(data: bytes, columns: Optional[list[str]] = None) -> list[dict[str, Any]]:
-    """Every row of a Parquet file (bytes) as a dict, optionally only the given top-level ``columns``."""
-    buf = bytes(data)
+    """Every row of a Parquet file (bytes) as a dict, optionally only the given top-level ``columns``.
+
+    The file is treated as untrusted: lengths, counts and sizes are checked against what the file can hold,
+    decompression stops at the declared page size, and any inconsistency raises :class:`ParquetError`."""
+    try:
+        return _read(bytes(data), columns)
+    except ParquetError:
+        raise
+    except (IndexError, KeyError, ValueError, TypeError, struct.error, OverflowError, RecursionError,
+            UnicodeDecodeError, zlib.error, AttributeError) as exc:  # fmt: skip
+        raise ParquetError(f"corrupt Parquet file ({type(exc).__name__}: {str(exc)[:120]})") from None
+
+
+def _read(buf: bytes, columns: Optional[list[str]]) -> list[dict[str, Any]]:
     if len(buf) < 12 or buf[:4] != b"PAR1" or buf[-4:] != b"PAR1":
         raise ParquetError("not a Parquet file (missing PAR1 magic)")
     flen = int.from_bytes(buf[-8:-4], "little")
+    if flen > len(buf) - 12:
+        raise ParquetError("corrupt Parquet footer (metadata longer than the file)")
     if buf[-8 - flen - 4 : -8 - flen] == b"PARE":  # pragma: no cover - encrypted footer
         raise ParquetError("encrypted Parquet files are not supported")
     meta = _Thrift(buf, len(buf) - 8 - flen).struct()
@@ -626,6 +708,8 @@ def read_parquet(data: bytes, columns: Optional[list[str]] = None) -> list[dict[
             rec = _assemble(path, reps, defs, vals)
             name = path[0].name
             by_col[name] = rec if name not in by_col else [_merge(a, b) for a, b in zip(by_col[name], rec)]
+        if not isinstance(nrows, int) or nrows < 0 or any(len(v) != nrows for v in by_col.values()):
+            raise ParquetError("corrupt Parquet row group (row count does not match the column data)")
         for i in range(nrows):
             rows.append({c: _finish(top[c], by_col[c][i]) if c in by_col else None for c in want})
     return rows
