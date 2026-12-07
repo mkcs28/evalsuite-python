@@ -14,11 +14,13 @@ evaluation into one consistent, validated, documented framework.
 > **On an older version? Upgrade once:** `pip install -U evalsuite-python`. From 1.1.2 on, EvalSuite tells you
 > when a newer release is out (`evalsuite upgrade`).
 
-> **Status: stable (2.1.5).** [Example notebooks](notebooks/README.md) (Colab) ·
+> **Status: stable (2.1.6).** [Example notebooks](notebooks/README.md) (Colab) ·
 > [in-browser tools](https://evalsuite-nine.vercel.app/tools) · [changelog](CHANGELOG.md)
 
 **What's new**
 
+- **2.1.6** — bug clean from fuzzing every public function: no hangs on huge resample counts, and every bad
+  option now gets a clear error naming the argument (fuzzing findings 567 → 160, no hangs or crashes left).
 - **2.1.5** — ranks in the Rust core (every rank-based statistic about 4× faster on large data), decision curves
   12× faster than the textbook loop, confidence AUROC 4.8× faster than scikit-learn, faster code complexity.
 - **2.1.4** — one-call LLM evaluation (`evalsuite run gsm8k -m openai:…`, `run_judge`, `run_rubric`), 11 more
@@ -573,7 +575,7 @@ scripts, no external requests).
 ## Evaluation in pull requests
 
 ```yaml
-- uses: mkcs28/evalsuite-python@v2.1.5
+- uses: mkcs28/evalsuite-python@v2.1.6
   with:
     predictions: predictions.csv
     y-true: label

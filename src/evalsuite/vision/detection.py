@@ -29,6 +29,7 @@ from numpy.typing import NDArray
 from .._native import array_view, core
 from ..core.exceptions import InputValidationError
 from ..core.export import PathLike, csv_text, html_document, html_table, save_as
+from ..core.options import as_float
 from ..core.registry import register
 from ..core.result import MetricResult, _fmt, _json_safe, _latex_escape, _latex_table
 from ..core.validation import numeric
@@ -606,6 +607,8 @@ def mean_average_precision(
     max_detections: int = 100,
 ) -> MetricResult:
     """COCO mAP@[.50:.95] by default; ``iou_threshold=0.5`` gives mAP@.50 (the PASCAL VOC-style headline)."""
+    if iou_threshold is not None:
+        iou_threshold = as_float(iou_threshold, "iou_threshold", finite=False)
     thrs = _COCO_IOUS if iou_threshold is None else np.array([_check_iou(iou_threshold)])
     images = _parse(y_true, y_pred, box_format)
     _cats, prec, _rec = _coco_eval(images, thrs, [int(max_detections)], ("all",))
@@ -658,6 +661,7 @@ def average_precision_detection(
     ``interpolation="coco"`` uses 101 recall points (as pycocotools); ``"voc"`` uses every recall change
     (PASCAL VOC 2010 and later). Crowd boxes and areas follow the COCO rules in both cases.
     """
+    iou_threshold = as_float(iou_threshold, "iou_threshold", finite=False)
     t = _check_iou(iou_threshold)
     images = _parse(y_true, y_pred, box_format)
     if interpolation == "coco":
@@ -703,6 +707,7 @@ def detection_pr_curve(
 ) -> dict[int, tuple[NDArray[np.float64], NDArray[np.float64]]]:
     """COCO 101-point interpolated precision-recall curve per class at one IoU threshold:
     ``{class: (recall_points, precision)}``. Classes without ground truth are left out."""
+    iou_threshold = as_float(iou_threshold, "iou_threshold", finite=False)
     t = _check_iou(iou_threshold)
     images = _parse(y_true, y_pred, box_format)
     cats, prec, _ = _coco_eval(images, np.array([t]), [int(max_detections)], ("all",))

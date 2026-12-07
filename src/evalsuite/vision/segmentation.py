@@ -32,6 +32,7 @@ from numpy.typing import NDArray
 from .._native import array_view, core
 from ..core.exceptions import InputValidationError, UndefinedMetricWarning
 from ..core.export import PathLike, csv_text, html_document, html_table, save_as
+from ..core.options import as_float, as_int
 from ..core.registry import register
 from ..core.result import MetricResult, _fmt, _json_safe, _latex_escape, _latex_table
 from ..core.types import ArrayLike
@@ -147,7 +148,19 @@ def _classes(
     include_background: bool,
 ) -> NDArray[np.int64]:
     if labels is not None:
-        cls = np.asarray(labels, dtype=np.int64)
+        try:
+            raw = np.asarray(labels, dtype=np.float64)
+        except (TypeError, ValueError):
+            raise InputValidationError("labels must be a list of class indices (non-negative integers).") from None
+        if (
+            raw.ndim != 1
+            or not np.all(np.isfinite(raw))
+            or np.any(raw < 0)
+            or np.any(raw > 2**31)
+            or np.any(raw != np.round(raw))
+        ):
+            raise InputValidationError("labels must be a list of class indices (non-negative integers).")
+        cls = raw.astype(np.int64)
         if cls.ndim != 1 or cls.size == 0 or np.unique(cls).size != cls.size:
             raise InputValidationError("labels must be a non-empty list of distinct class indices.")
     else:
@@ -187,6 +200,8 @@ def segmentation_confusion(
     ignore_index: Optional[int] = None,
 ) -> NDArray[np.int64]:
     """Pixel confusion matrix summed over all images: rows are true classes, columns predicted classes."""
+    if num_classes is not None:
+        num_classes = as_int(num_classes, "num_classes", minimum=1, maximum=10_000_000)
     pairs = _pairs(y_true, y_pred)
     cls = _classes(pairs, num_classes, None, ignore_index, True)
     k = cls.size
@@ -354,6 +369,8 @@ def dice(
     true pixel count) or ``None`` (per class). See :mod:`evalsuite.vision.segmentation` for ``aggregate``,
     ``empty`` and the input conventions.
     """
+    if num_classes is not None:
+        num_classes = as_int(num_classes, "num_classes", minimum=1, maximum=10_000_000)
     return _overlap(
         "dice",
         "Dice",
@@ -392,6 +409,8 @@ def iou(
     empty: Empty = "ignore",
 ) -> MetricResult:
     """Intersection over union (Jaccard index) per class; same options as :func:`dice`."""
+    if num_classes is not None:
+        num_classes = as_int(num_classes, "num_classes", minimum=1, maximum=10_000_000)
     return _overlap(
         "iou",
         "IoU",
@@ -427,6 +446,8 @@ def miou(
     include_background: bool = True,
 ) -> MetricResult:
     """Mean IoU: :func:`iou` with ``average="macro"`` and ``aggregate="dataset"``."""
+    if num_classes is not None:
+        num_classes = as_int(num_classes, "num_classes", minimum=1, maximum=10_000_000)
     r = iou(
         y_true,
         y_pred,
@@ -478,6 +499,8 @@ def mean_pixel_accuracy(
     ignore_index: Optional[int] = None,
 ) -> MetricResult:
     """Mean of per-class pixel accuracy over classes present in ``y_true``."""
+    if num_classes is not None:
+        num_classes = as_int(num_classes, "num_classes", minimum=1, maximum=10_000_000)
     pairs = _pairs(y_true, y_pred)
     cls = _classes(pairs, num_classes, None, ignore_index, True)
     tp, _fp, fn = _per_image_counts(pairs, cls, ignore_index)
@@ -685,6 +708,9 @@ def hausdorff_distance(
     ``spacing`` gives the physical size of a pixel/voxel along each axis. The background class is excluded
     by default. A class present in only one mask gives ``inf`` (with a warning).
     """
+    percentile = as_float(percentile, "percentile", finite=False)
+    if num_classes is not None:
+        num_classes = as_int(num_classes, "num_classes", minimum=1, maximum=10_000_000)
     return _surface_metric(
         "hd",
         y_true,
@@ -725,6 +751,8 @@ def average_surface_distance(
     average: Optional[Literal["macro"]] = "macro",
 ) -> MetricResult:
     """Average symmetric surface distance (ASSD), per image, averaged over images then classes."""
+    if num_classes is not None:
+        num_classes = as_int(num_classes, "num_classes", minimum=1, maximum=10_000_000)
     return _surface_metric(
         "assd",
         y_true,
@@ -777,6 +805,9 @@ def boundary_iou(
 ) -> MetricResult:
     """Boundary IoU (Cheng et al. 2021) per class, with the boundary band width
     d = max(1, round(dilation_ratio × image diagonal)). Counts are summed over images per class."""
+    dilation_ratio = as_float(dilation_ratio, "dilation_ratio", finite=False)
+    if num_classes is not None:
+        num_classes = as_int(num_classes, "num_classes", minimum=1, maximum=10_000_000)
     if not (0 < dilation_ratio < 1):
         raise InputValidationError("dilation_ratio must be between 0 and 1 (0.02 is the paper's default).")
     pairs = _pairs(y_true, y_pred)
@@ -818,6 +849,8 @@ def per_image_scores(
     include_background: bool = True,
 ) -> NDArray[np.float64]:
     """Macro Dice or IoU of each image separately (for paired tests between models over the same images)."""
+    if num_classes is not None:
+        num_classes = as_int(num_classes, "num_classes", minimum=1, maximum=10_000_000)
     pairs = _pairs(y_true, y_pred)
     cls = _classes(pairs, num_classes, None, ignore_index, include_background)
     tp, fp, fn = _per_image_counts(pairs, cls, ignore_index)
@@ -976,6 +1009,9 @@ def segmentation_report(
 ) -> SegmentationReport:
     """Dice, IoU, Boundary IoU, HD95 and ASSD per class plus mIoU, mean Dice, pixel accuracy and mean pixel
     accuracy, in one call. Surface distances are per image (averaged), overlap scores use ``aggregate``."""
+    dilation_ratio = as_float(dilation_ratio, "dilation_ratio", finite=False)
+    if num_classes is not None:
+        num_classes = as_int(num_classes, "num_classes", minimum=1, maximum=10_000_000)
     pairs = _pairs(y_true, y_pred)
     cls = _classes(pairs, num_classes, None, ignore_index, include_background)
     common: dict[str, Any] = {"labels": cls.tolist(), "ignore_index": ignore_index, "include_background": True}

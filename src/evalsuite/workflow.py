@@ -23,6 +23,7 @@ from collections.abc import Mapping, Sequence
 from typing import Any, Optional
 
 from .core.exceptions import InputValidationError, OptionalDependencyError
+from .core.options import as_float
 
 __all__ = [
     "metrics_dict",
@@ -188,6 +189,7 @@ def check_regression(
     or with ``baseline`` (a history entry). A metric regressed when it got worse by more than ``tolerance`` and the
     new confidence interval lies entirely on the worse side of the old estimate. Returns ``{"regressed": [...],
     "improved": [...], "baseline": entry}``."""
+    tolerance = as_float(tolerance, "tolerance", finite=False)
     if baseline is None:
         hist = load_history(model=model, dataset=dataset, path=path)
         if not hist:
@@ -322,6 +324,7 @@ def serve(
     :func:`evalsuite.evaluate` keyword) returning the result as JSON. Binds to localhost by default. With
     ``token`` (or ``$EVALSUITE_TOKEN``), ``/evaluate`` requires ``Authorization: Bearer <token>``; ``timeout``
     limits how long a client may take to send its request."""
+    timeout = as_float(timeout, "timeout", finite=False)
     from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
     token = token or os.environ.get("EVALSUITE_TOKEN") or None

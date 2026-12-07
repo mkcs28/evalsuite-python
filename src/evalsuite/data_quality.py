@@ -28,6 +28,7 @@ from typing import Any, Optional
 import numpy as np
 
 from .core.exceptions import InputValidationError
+from .core.options import as_float
 from .core.validation import numeric
 
 __all__ = [
@@ -257,6 +258,9 @@ def leakage_report(
 ) -> LeakageReport:
     """Check a train / test split for leakage (see the module docstring). ``columns`` restricts the feature
     columns compared (default: all shared columns except ``target`` and ``id_column``)."""
+    near_tol = as_float(near_tol, "near_tol", finite=False)
+    text_threshold = as_float(text_threshold, "text_threshold", finite=False)
+    target_auc = as_float(target_auc, "target_auc", finite=False)
     tr, te = _table(train, "train"), _table(test, "test")
     n_tr, n_te = len(next(iter(tr.values()))), len(next(iter(te.values())))
     shared = [c for c in tr if c in te]
@@ -607,6 +611,7 @@ def label_issues_regression(y: Any, pred: Any, *, threshold: float = 3.5) -> Lab
     """Likely label errors in regression: targets far from an out-of-sample (e.g. cross-validated) prediction,
     by the modified z-score of the residual, |0.6745 (r − median r) / MAD(r)| > ``threshold`` (Iglewicz &
     Hoaglin 1993). ``score`` is the negative modified z-score (lower = more suspicious)."""
+    threshold = as_float(threshold, "threshold", finite=False)
     yv = numeric(y, "y").ravel()
     pv = numeric(pred, "pred").ravel()
     if yv.size != pv.size or yv.size < 3:
@@ -869,6 +874,10 @@ def data_issues(
     z-score |0.6745 (x − median) / MAD| > ``outlier_z`` in any numeric column; Iglewicz & Hoaglin 1993);
     constant columns; columns missing more than ``max_missing``; columns mixing numbers and text; and repeated
     values in ``id_column``."""
+    near_tol = as_float(near_tol, "near_tol", finite=False)
+    text_threshold = as_float(text_threshold, "text_threshold", finite=False)
+    outlier_z = as_float(outlier_z, "outlier_z", finite=False)
+    max_missing = as_float(max_missing, "max_missing", finite=False)
     cols = _table(data, "data")
     n = len(next(iter(cols.values())))
     texts = list(text_columns or [])
@@ -1131,6 +1140,8 @@ def annotator_report(ratings: Any, *, alpha: float = 0.05, level: float = 0.95) 
     one row per item and one column per annotator (missing = not rated), or records with ``item``,
     ``annotator`` and ``label``. Each annotator's label is compared with the most common label among the other
     annotators of that item (items with at least two other ratings and no tie)."""
+    alpha = as_float(alpha, "alpha", finite=False)
+    level = as_float(level, "level", finite=False)
     from . import _stats as stats
     from .stats.effect import adjust_pvalues
     from .stats.intervals import proportion_ci

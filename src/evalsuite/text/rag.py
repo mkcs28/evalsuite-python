@@ -15,6 +15,7 @@ from typing import Any, Optional
 import numpy as np
 
 from ..core.exceptions import InputValidationError
+from ..core.options import as_list
 from ..core.registry import register
 from ..core.result import MetricResult
 from ..core.validation import numeric
@@ -48,10 +49,10 @@ _REF_WILSON = (
 
 
 def _flag_lists(x: Any, name: str) -> list[list[bool]]:
-    rows = list(x) if not isinstance(x, (str, bytes)) else []
+    rows = as_list(x, name) if not isinstance(x, (str, bytes)) else []
     if not rows:
         raise InputValidationError(f"{name} must be a non-empty list with one list of booleans per query.")
-    return [[bool(v) for v in r] for r in rows]
+    return [[bool(v) for v in as_list(r, f"{name}[{i}]")] for i, r in enumerate(rows)]
 
 
 def _finish(
@@ -218,7 +219,7 @@ def failure_attribution(stages: Any, *, stage_names: tuple[str, ...] = _STAGES) 
     """``stages``: the attributed stage of each failed request (``None`` or ``"none"`` for successes, which are
     ignored). Returns the share per stage, aligned with ``labels``."""
     names = tuple(stage_names)
-    vals = [None if s is None else str(s).strip().lower() for s in stages]
+    vals = [None if s is None else str(s).strip().lower() for s in as_list(stages, "stages")]
     failed = [s for s in vals if s not in (None, "none", "success", "")]
     unknown = sorted({s for s in failed if s not in names})
     if unknown:

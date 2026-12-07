@@ -21,6 +21,7 @@ import numpy as np
 from numpy.typing import NDArray
 
 from ..core.exceptions import InputValidationError
+from ..core.options import as_float, make_rng
 from ..core.registry import register
 from ..core.result import MetricResult
 from ..core.validation import numeric
@@ -140,6 +141,8 @@ def bertscore(
     ``reference_weights`` / ``prediction_weights``: optional IDF weight per token (one array per example).
     ``measure``: ``"f1"``, ``"precision"`` or ``"recall"``. ``baseline``: the model's baseline value ``b`` to
     rescale scores as ``(s − b) / (1 − b)`` (``rescale_with_baseline`` in ``bert_score``)."""
+    if baseline is not None:
+        baseline = as_float(baseline, "baseline", finite=False)
     refs = _matrices(reference_embeddings, "reference_embeddings")
     preds = _matrices(prediction_embeddings, "prediction_embeddings")
     if len(refs) != len(preds):
@@ -267,6 +270,8 @@ def moverscore(
         raise InputValidationError("reference_embeddings and prediction_embeddings must have the same length.")
     rw = [None] * len(refs) if reference_weights is None else list(reference_weights)
     pw = [None] * len(preds) if prediction_weights is None else list(prediction_weights)
+    if len(rw) != len(refs) or len(pw) != len(preds):
+        raise InputValidationError("reference_weights and prediction_weights need one entry per text pair.")
     scores = np.empty(len(refs))
     for k, (r, p) in enumerate(zip(refs, preds)):
         wr = _weights(rw[k], r.shape[0], "reference_weights")
@@ -368,6 +373,8 @@ def mauve(
     last-token hidden state of GPT-2 large, as in the paper). ``num_buckets="auto"`` uses n/10 clusters.
     ``smoothed=True`` gives MAUVE* (Krichevsky–Trofimov smoothing, Pillutla et al. 2023). Results depend on the
     clustering; set ``random_state`` and report it."""
+    explained_variance = as_float(explained_variance, "explained_variance", finite=False)
+    scaling_factor = as_float(scaling_factor, "scaling_factor", finite=False)
     p = _vectors(reference_features, "reference_features")
     q = _vectors(generated_features, "generated_features")
     if p.shape[1] != q.shape[1]:
@@ -388,7 +395,7 @@ def mauve(
     ratio = s**2 / np.sum(s**2) if np.sum(s**2) > 0 else np.ones_like(s) / len(s)
     dims = int(np.argmax(np.cumsum(ratio) >= explained_variance)) + 1
     reduced = centred @ vt[:dims].T
-    labels = _kmeans(reduced, k, np.random.default_rng(random_state), int(kmeans_n_init), int(kmeans_max_iter))
+    labels = _kmeans(reduced, k, make_rng(random_state), int(kmeans_n_init), int(kmeans_max_iter))
     q_counts = np.bincount(labels[: len(q)], minlength=k).astype(float)
     p_counts = np.bincount(labels[len(q) :], minlength=k).astype(float)
     if smoothed:

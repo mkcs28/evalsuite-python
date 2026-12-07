@@ -19,6 +19,7 @@ import numpy as np
 from ..classification._common import positive_index
 from ..core.context import ClassificationContext
 from ..core.exceptions import InputValidationError, UndefinedMetricWarning, UnsupportedTaskError
+from ..core.options import as_float
 from ..core.registry import register
 from ..core.result import MetricResult
 from ..core.types import ArrayLike, ZeroDivision
@@ -226,6 +227,7 @@ def diagnostic_odds_ratio(
 ) -> MetricResult:
     """Diagnostic odds ratio. ``correction=0.5`` adds 0.5 to every cell when any cell is zero (Haldane–Anscombe),
     which keeps the estimate finite; the default 0 reports ``inf`` or NaN with a warning instead."""
+    correction = as_float(correction, "correction", finite=False)
     tp, fp, fn, tn = binary_counts(y_true, y_pred, pos_label=pos_label, sample_weight=sample_weight)
     _need_both_classes(tp, fp, fn, tn, "The diagnostic odds ratio")
     if correction < 0:
@@ -354,6 +356,7 @@ def net_benefit(
     sample_weight: Optional[ArrayLike] = None,
 ) -> MetricResult:
     """Net benefit at one threshold probability (treat when predicted risk ≥ threshold)."""
+    threshold = as_float(threshold, "threshold", finite=False)
     y, p, w = _binary_risk(y_true, y_prob, pos_label, sample_weight)
     t = _check_thresholds(threshold)
     if t.size != 1:

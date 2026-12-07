@@ -27,6 +27,7 @@ from typing import Any, Optional, Union
 import numpy as np
 
 from .core.exceptions import InputValidationError, OptionalDependencyError
+from .core.options import as_float, as_list
 
 __all__ = ["auto_report", "AutoReport", "detect_columns"]
 
@@ -47,7 +48,7 @@ def _find(cols: Sequence[str], names: Sequence[str]) -> Optional[str]:
 
 def detect_columns(columns: Sequence[str]) -> dict[str, Any]:
     """Guess which column plays which role (see the module docstring)."""
-    cols = [str(c) for c in columns]
+    cols = [str(c) for c in as_list(columns, "columns")]
     found: dict[str, Any] = {
         "target": _find(cols, _TARGET),
         "pred": _find(cols, _PRED),
@@ -65,7 +66,7 @@ def detect_models(columns: Sequence[str]) -> dict[str, dict[str, str]]:
     """Model prediction columns for a comparison: ``pred_<model>`` / ``<model>_pred`` (labels or values) and
     ``prob_<model>`` / ``<model>_prob`` (probabilities). Returns ``{"pred": {model: column}, "prob": {...}}``."""
     out: dict[str, dict[str, str]] = {"pred": {}, "prob": {}}
-    for c in (str(x) for x in columns):
+    for c in (str(x) for x in as_list(columns, "columns")):
         for role, words in (("pred", "pred|prediction|yhat"), ("prob", "prob|proba|risk|score")):
             m = re.fullmatch(rf"(?i)(?:{words})[_:\-](.+)", c) or re.fullmatch(rf"(?i)(.+?)[_:\-](?:{words})", c)
             if m and m.group(1).lower() not in ("y", "true", "label", "class"):
@@ -191,6 +192,7 @@ def auto_report(
     path as ``data``, the report is written next to it as ``<name>.report.html`` unless ``path`` is given.
     ``interactive`` (default) adds sortable tables, a row filter, a section menu, metric definitions on hover and
     a light / dark switch (one self-contained file); ``False`` gives the plain static page."""
+    threshold = as_float(threshold, "threshold", finite=False)
     import evalsuite as es
 
     df = _load(data)

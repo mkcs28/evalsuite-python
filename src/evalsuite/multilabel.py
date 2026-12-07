@@ -26,6 +26,7 @@ from typing import Any, Optional
 import numpy as np
 
 from .core.exceptions import InputValidationError
+from .core.options import MAX_DRAWS, as_float, as_int, make_rng
 
 __all__ = [
     "MultilabelReport",
@@ -250,6 +251,9 @@ def multilabel_report(
 ) -> MultilabelReport:
     """Multi-label evaluation (see the module docstring). Give ``y_pred`` (0/1), ``y_score`` (probabilities or
     scores; predictions are then ``y_score >= threshold`` unless ``y_pred`` is given), or both."""
+    threshold = as_float(threshold, "threshold", finite=False)
+    level = as_float(level, "level", finite=False)
+    n_resamples = as_int(n_resamples, "n_resamples", minimum=1, maximum=MAX_DRAWS)
     Y = _matrix(y_true, "y_true", binary=True)
     if y_pred is None and y_score is None:
         raise InputValidationError("Give y_pred, y_score or both.")
@@ -268,7 +272,7 @@ def multilabel_report(
         raise InputValidationError(f"{len(names)} label names for {L} columns.")
 
     point = {k: float(v[0]) for k, v in _all_metrics(Y, P, S, np.ones((1, n), dtype=np.int64)).items()}
-    rng = np.random.default_rng(random_state)
+    rng = make_rng(random_state)
     draws: dict[str, list[np.ndarray]] = {k: [] for k in point}
     step = max(1, min(n_resamples, int(2_000_000 // max(1, n))))
     done = 0
@@ -438,6 +442,10 @@ def ranking_report(
     ``qrels`` maps query → {doc: relevance (0 = not relevant)}; each run maps query → ranked list of docs or
     {doc: score}. Queries in ``qrels`` with no relevant document are skipped; a query a run does not answer scores
     0. ``primary`` (ndcg, ap, rr, precision, recall) is the measure tested against ``baseline`` (first run)."""
+    level = as_float(level, "level", finite=False)
+    k = as_int(k, "k", minimum=1, maximum=1_000_000_000)
+    n_resamples = as_int(n_resamples, "n_resamples", minimum=1, maximum=MAX_DRAWS)
+    n_permutations = as_int(n_permutations, "n_permutations", minimum=1, maximum=MAX_DRAWS)
     if k < 1:
         raise InputValidationError("k must be at least 1.")
     if not isinstance(qrels, Mapping) or not isinstance(runs, Mapping):
@@ -461,7 +469,7 @@ def ranking_report(
     for name in names:
         lists = _run_lists(runs[name])
         per[name] = {q: _per_query(rel[q], lists.get(q, []), k) for q in queries}
-    rng = np.random.default_rng(random_state)
+    rng = make_rng(random_state)
     nq = len(queries)
     boot_idx = rng.integers(0, nq, size=(n_resamples, nq))
     rows: list[dict[str, Any]] = []

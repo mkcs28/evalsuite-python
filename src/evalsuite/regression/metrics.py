@@ -14,6 +14,7 @@ from typing import Any, Optional, Union
 import numpy as np
 
 from ..core.exceptions import InputValidationError, MetricInputError, UndefinedMetricWarning
+from ..core.options import as_float
 from ..core.registry import register
 from ..core.result import MetricResult
 from ..core.types import ArrayLike, FloatArray
@@ -538,6 +539,7 @@ def quantile_loss(
     multioutput: Multioutput = "uniform_average",
 ) -> MetricResult:
     """Pinball loss for the ``alpha`` quantile (alpha=0.5 gives half the MAE)."""
+    alpha = as_float(alpha, "alpha", finite=False)
     if not (isinstance(alpha, (int, float)) and 0 < alpha < 1):
         raise InputValidationError("alpha must be strictly between 0 and 1.")
     inp = _inputs(y_true, y_pred, sample_weight)
@@ -566,6 +568,7 @@ def huber_loss(
     multioutput: Multioutput = "uniform_average",
 ) -> MetricResult:
     """Mean Huber loss."""
+    delta = as_float(delta, "delta", finite=False)
     if not (isinstance(delta, (int, float)) and delta > 0):
         raise InputValidationError("delta must be positive.")
     inp = _inputs(y_true, y_pred, sample_weight)
