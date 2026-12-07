@@ -46,7 +46,7 @@ def _ascontiguous(arr: Any, dtype: Any) -> Any:
     import numpy as np
 
     global _ascontiguous
-    _ascontiguous = np.ascontiguousarray  # bind NumPy once (importing evalsuite itself stays NumPy-free)
+    _ascontiguous = np.ascontiguousarray  # type: ignore[assignment]  # bind NumPy once (importing evalsuite itself stays NumPy-free)
     return _ascontiguous(arr, dtype=dtype)
 
 
