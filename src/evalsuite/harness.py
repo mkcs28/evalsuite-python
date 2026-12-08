@@ -16,7 +16,7 @@ from typing import Any, Optional, Union
 import numpy as np
 
 from .core.exceptions import InputValidationError
-from .core.export import ReportMixin
+from .core.export import ReportMixin, json_lines
 from .core.options import MAX_DRAWS, as_float, as_int, make_rng
 
 Records = Union[str, "os.PathLike[str]", Iterable[Mapping[str, Any]], Any]
@@ -30,10 +30,7 @@ def _load(src: Records, name: str) -> list[dict[str, Any]]:
         with open(path, encoding="utf-8") as fh:
             text = fh.read()
         stripped = text.lstrip()
-        if stripped.startswith("["):
-            rows = json.loads(text)
-        else:
-            rows = [json.loads(line) for line in text.splitlines() if line.strip()]
+        rows = json.loads(text) if stripped.startswith("[") else json_lines(text)
     elif hasattr(src, "to_dict") and hasattr(src, "columns"):
         rows = src.to_dict("records")
     else:

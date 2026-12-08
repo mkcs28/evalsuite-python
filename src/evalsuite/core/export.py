@@ -179,3 +179,23 @@ class MarkdownHtmlMixin:
         from ..html_report import _markdown_tables
 
         return _markdown_tables(self.to_markdown(digits=digits))  # type: ignore[attr-defined]
+
+
+def json_lines(text: str) -> list[Any]:
+    """The records of JSON-lines text (blank lines skipped). Uses ``orjson`` when it is installed (about 3×
+    faster on large model-output files) and Python's ``json`` otherwise; a line ``orjson`` declines (``NaN``,
+    integers beyond 64 bits) is parsed by ``json``, so the records are the same either way."""
+    import json
+
+    try:
+        import orjson
+    except ImportError:
+        return [json.loads(line) for line in text.splitlines() if line.strip()]
+    out: list[Any] = []
+    for line in text.splitlines():
+        if line.strip():
+            try:
+                out.append(orjson.loads(line))
+            except orjson.JSONDecodeError:
+                out.append(json.loads(line))
+    return out

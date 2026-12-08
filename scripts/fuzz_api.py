@@ -28,6 +28,7 @@ from pathlib import Path
 from typing import Any
 
 SAMPLES = Path(tempfile.gettempdir()) / "evalsuite_fuzz_samples.pkl"
+SRC = str(Path(__file__).resolve().parents[1] / "src")
 SKIP = {
     "serve",
     "log_to_mlflow",
@@ -221,9 +222,15 @@ def main(argv: list[str]) -> int:
         if callable(getattr(es, n, None)) and not inspect.isclass(getattr(es, n)) and n not in SKIP
     ]
     failures = warned = 0
+    scratch = tempfile.mkdtemp(prefix="evalsuite-fuzz-")
     for name in names:
-        proc = subprocess.run(
-            [sys.executable, __file__, "--one", name], capture_output=True, text=True, timeout=900, env=os.environ
+        proc = subprocess.run(  # in a scratch folder: mutated path arguments must not litter the checkout
+            [sys.executable, os.path.abspath(__file__), "--one", name],
+            capture_output=True,
+            text=True,
+            timeout=900,
+            env={**os.environ, "PYTHONPATH": os.pathsep.join(filter(None, [SRC, os.environ.get("PYTHONPATH")]))},
+            cwd=scratch,
         )
         if proc.returncode != 0:
             print(f"{name}: process died (exit {proc.returncode})\n{proc.stderr[-2000:]}")
