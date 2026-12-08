@@ -966,15 +966,16 @@ def run_benchmarks(
                 from importlib.metadata import version as _dist_version
 
                 versions[mod] = _dist_version("scikit-learn" if mod == "sklearn" else mod)
-    builders: list[Callable[[int, np.random.Generator], list[Case]]] = {
+    Builder = Callable[[int, np.random.Generator], list[Case]]
+    suites: dict[str, list[Builder]] = {
         "core": [_core_cases],
         "clinical": [_clinical_cases],
         "vision": [_vision_cases],
         "llm": [_llm_cases],
         "llmsys": [_llmsys_cases],
         "all": [_core_cases, _clinical_cases, _vision_cases, _llm_cases, _llmsys_cases],
-        "metrics": [_metric_cases_from_source()] if suite == "metrics" else [],
-    }[suite]
+    }
+    builders = [_metric_cases_from_source()] if suite == "metrics" else suites[suite]
     for n in sizes:
         for build in builders:
             for name, ref_name, es_fn, ref_fn in build(int(n), rng):
