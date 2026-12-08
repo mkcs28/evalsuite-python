@@ -1,24 +1,11 @@
 """Find where a model fails: the subgroups (slices) whose performance is clearly worse than everyone else's.
 
->>> import evalsuite as es
->>> found = es.find_failing_slices(y, pred, features=df[["age", "sex", "site"]])
->>> found.top(5)                 # worst slices with effect sizes, intervals and FDR-adjusted p-values
->>> found.to_html()
-
-Every slice defined by one feature value (numeric features are cut into quantile bins) and, with
-``max_order=2``, every pair of values on two features, is scored by the mean per-example loss inside it against
-everyone outside it (Welch's t-test). p-values are adjusted for the number of slices examined
-(Benjamini–Hochberg by default), so a slice is reported as failing only when the difference is unlikely to be a
-fluke of searching many slices. The per-example loss is: 1 − correct for labels, the Brier score or log loss for
-probabilities, and the absolute or squared error for numbers; or pass your own ``loss`` per example. This is the
-lattice search of SliceLine (Sagadeeva & Boehm, SIGMOD 2021) with a statistical test per slice in place of a
-scoring weight.
+Module notes and examples: docs/modules.md#evalsuiteslices.
 """
 
 from __future__ import annotations
 
 import itertools
-import json
 import math
 from collections.abc import Mapping
 from dataclasses import dataclass
@@ -27,6 +14,7 @@ from typing import Any, Optional
 import numpy as np
 
 from .core.exceptions import InputValidationError
+from .core.export import NanJsonMixin, ReportMixin
 from .core.options import as_float, as_int
 from .core.validation import numeric
 
@@ -123,8 +111,8 @@ def _bins(name: str, v: np.ndarray, n_bins: int, max_levels: int) -> list[tuple[
     return out
 
 
-@dataclass(frozen=True)
-class SliceReport:
+@dataclass(repr=False, frozen=True)
+class SliceReport(NanJsonMixin, ReportMixin):
     """Slices ordered by how much worse their loss is than the rest. Each row: ``slice`` (description), ``n``,
     ``loss`` (mean loss inside), ``rest`` (mean loss outside), ``difference``, ``ci_low`` / ``ci_high`` (Welch
     interval of the difference), ``p_value`` and ``p_adjusted``; ``failing`` marks adjusted p < alpha with a
@@ -160,9 +148,6 @@ class SliceReport:
             )
         return "\n".join(lines)
 
-    def __repr__(self) -> str:
-        return self.summary()
-
     def to_dict(self) -> dict[str, Any]:
         return {
             "loss": self.loss,
@@ -173,9 +158,6 @@ class SliceReport:
             "correction": self.correction,
             "rows": [dict(r) for r in self.rows],
         }
-
-    def to_json(self, *, indent: Optional[int] = 2) -> str:
-        return json.dumps(self.to_dict(), indent=indent)
 
     def to_dataframe(self) -> Any:
         import pandas as pd
@@ -201,10 +183,6 @@ class SliceReport:
         from .html_report import _markdown_tables
 
         return _markdown_tables(self.to_markdown(k))
-
-    def _repr_html_(self) -> str:
-        """Rich display in Jupyter and other notebooks."""
-        return str(self.to_html())
 
 
 def find_failing_slices(

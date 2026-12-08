@@ -1,22 +1,10 @@
 """Forecast evaluation: scaled errors, quantile and interval scores, CRPS, and the Diebold–Mariano test.
 
->>> import evalsuite as es
->>> es.mase(y_test, y_hat, y_train=y_train, m=12)          # < 1: better than the seasonal naive forecast
->>> es.interval_score(y_test, lower, upper, level=0.9)     # width plus penalties for misses
->>> es.crps(y_test, ensemble=samples)                      # or crps(y_test, mean=mu, sd=sigma)
->>> es.diebold_mariano(y_test, y_hat_a, y_hat_b, h=1)      # are A's forecasts more accurate than B's?
->>> es.forecast_report(y_test, {"ets": a, "arima": b}, y_train=y_train, m=12)
-
-Definitions: MASE and RMSSE follow Hyndman & Koehler (2006) and the M5 competition, scaled by the in-sample
-(seasonal) naive forecast; the interval score and MSIS follow Gneiting & Raftery (2007) and the M4 competition;
-CRPS for ensembles uses the energy form (as ``properscoring``) and for normal forecasts the closed form; the
-Diebold–Mariano (1995) test uses the Harvey, Leybourne & Newbold (1997) small-sample correction with a t
-reference distribution.
+Module notes and examples: docs/modules.md#evalsuiteforecasting.
 """
 
 from __future__ import annotations
 
-import json
 import math
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
@@ -26,6 +14,7 @@ import numpy as np
 
 from ._native import core as _core_mod
 from .core.exceptions import InputValidationError
+from .core.export import MarkdownHtmlMixin, NanJsonMixin, ReportMixin
 from .core.options import as_float, as_int
 from .core.result import MetricResult
 from .core.validation import numeric
@@ -342,16 +331,12 @@ def diebold_mariano(
     )
 
 
-@dataclass(frozen=True)
-class ForecastReport:
+@dataclass(repr=False, frozen=True)
+class ForecastReport(NanJsonMixin, MarkdownHtmlMixin, ReportMixin):
     """Accuracy of several forecasts of one series, with Diebold–Mariano tests against a baseline."""
 
     rows: tuple[dict[str, Any], ...]
     settings: Mapping[str, Any]
-
-    def _repr_html_(self) -> str:
-        """Rich display in Jupyter and other notebooks."""
-        return str(self.to_html())
 
     def best(self, metric: str = "mase") -> str:
         key = metric if any(metric in r for r in self.rows) else "mae"
@@ -374,23 +359,11 @@ class ForecastReport:
             )
         return "\n".join(lines)
 
-    def __repr__(self) -> str:
-        return self.summary()
-
     def to_dict(self) -> dict[str, Any]:
         from .core.result import _json_safe
 
         out: dict[str, Any] = _json_safe({"rows": list(self.rows), "settings": dict(self.settings)})
         return out
-
-    def to_json(self, *, indent: Optional[int] = 2) -> str:
-        return json.dumps(self.to_dict(), indent=indent)
-
-    def to_html(self, *, digits: int = 3) -> str:
-        """The Markdown tables as an HTML fragment (escaped), e.g. for :func:`evalsuite.html_report`."""
-        from .html_report import _markdown_tables
-
-        return _markdown_tables(self.to_markdown(digits=digits))
 
     def to_markdown(self, *, digits: int = 3) -> str:
         d = digits

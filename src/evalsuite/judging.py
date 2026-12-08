@@ -1,22 +1,6 @@
 """LLM-as-judge evaluation in one report: who wins, and whether the judge can be trusted.
 
-``judge_report(records)`` takes pairwise judgements (one record per comparison) and returns:
-
-* **Win rates** of every model with Wilson intervals, the pairwise win matrix and Bradley–Terry ratings with
-  bootstrap intervals (comparisons resampled).
-* **Position bias**: how often the verdict survives swapping the order (``verdict_swapped``), and whether the
-  inconsistent verdicts favour the response shown first (two-sided binomial test).
-* **Length bias**: how often the longer response wins decisive comparisons (binomial test against 0.5).
-* **Self-preference**: when the judge is itself one of the models (``judge``), how much more often it picks its
-  own outputs than other judges or humans do on the same comparisons.
-* **Agreement with humans** (``human`` verdicts): raw agreement (Wilson) and Cohen's kappa (bootstrap interval).
-
-``rubric_report(records)`` summarises rubric scores (one record per item × criterion × model, optionally per
-rater): the mean per model and criterion with t intervals, inter-rater reliability (Krippendorff's alpha) and
-correlation with human scores.
-
-Every bias is reported with its test and is flagged only when significant, so a report does not cry wolf on
-small samples.
+Module notes and examples: docs/modules.md#evalsuitejudging.
 """
 
 from __future__ import annotations
@@ -33,6 +17,7 @@ import numpy as np
 
 from . import _stats as stats
 from .core.exceptions import InputValidationError
+from .core.export import MarkdownHtmlMixin, NanJsonMixin, ReportMixin
 from .core.options import MAX_DRAWS, as_float, as_int, make_rng
 
 __all__ = ["JudgeReport", "RubricReport", "judge_report", "rubric_report"]
@@ -93,18 +78,14 @@ def _binom(k: int, n: int) -> float:
     return float(stats.binomtest(k, n, 0.5).pvalue) if n else math.nan
 
 
-@dataclass(frozen=True, eq=False)
-class JudgeReport:
+@dataclass(repr=False, frozen=True, eq=False)
+class JudgeReport(MarkdownHtmlMixin, ReportMixin):
     """Result of :func:`judge_report`."""
 
     models: tuple[dict[str, Any], ...]
     win_matrix: Mapping[str, Mapping[str, float]]
     checks: Mapping[str, Mapping[str, Any]]
     settings: Mapping[str, Any]
-
-    def _repr_html_(self) -> str:
-        """Rich display in Jupyter and other notebooks."""
-        return str(self.to_html())
 
     def summary(self, *, digits: int = 3) -> str:
         d = digits
@@ -123,9 +104,6 @@ class JudgeReport:
             lines.append(f"  {c['label']}: {c['text']}{flag}")
         return "\n".join(lines)
 
-    def __repr__(self) -> str:
-        return self.summary()
-
     def to_dict(self) -> dict[str, Any]:
         from .core.result import _json_safe
 
@@ -138,15 +116,6 @@ class JudgeReport:
             }
         )
         return out
-
-    def to_json(self, *, indent: Optional[int] = 2) -> str:
-        return json.dumps(self.to_dict(), indent=indent, allow_nan=False)
-
-    def to_html(self, *, digits: int = 3) -> str:
-        """The Markdown tables as an HTML fragment (escaped), e.g. for :func:`evalsuite.html_report`."""
-        from .html_report import _markdown_tables
-
-        return _markdown_tables(self.to_markdown(digits=digits))
 
     def to_markdown(self, *, digits: int = 3) -> str:
         d = digits
@@ -398,18 +367,14 @@ def judge_report(
     )
 
 
-@dataclass(frozen=True, eq=False)
-class RubricReport:
+@dataclass(repr=False, frozen=True, eq=False)
+class RubricReport(MarkdownHtmlMixin, NanJsonMixin, ReportMixin):
     """Result of :func:`rubric_report`."""
 
     scores: tuple[dict[str, Any], ...]
     reliability: Mapping[str, Any]
     human: Mapping[str, Any]
     settings: Mapping[str, Any]
-
-    def _repr_html_(self) -> str:
-        """Rich display in Jupyter and other notebooks."""
-        return str(self.to_html())
 
     def summary(self, *, digits: int = 3) -> str:
         d = digits
@@ -430,18 +395,6 @@ class RubricReport:
                 f"({self.human['low']:.{d}f}–{self.human['high']:.{d}f}), n={self.human['n']}"
             )
         return "\n".join(lines)
-
-    def __repr__(self) -> str:
-        return self.summary()
-
-    def to_html(self, *, digits: int = 3) -> str:
-        """The Markdown tables as an HTML fragment (escaped), e.g. for :func:`evalsuite.html_report`."""
-        from .html_report import _markdown_tables
-
-        return _markdown_tables(self.to_markdown(digits=digits))
-
-    def to_json(self, *, indent: Optional[int] = 2) -> str:
-        return json.dumps(self.to_dict(), indent=indent)
 
     def to_markdown(self, *, digits: int = 3) -> str:
         d = digits

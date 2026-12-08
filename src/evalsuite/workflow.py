@@ -1,16 +1,7 @@
 """Workflow integrations: log results to MLflow or Weights & Biases, keep a history of evaluations and flag
 regressions, and serve EvalSuite over HTTP.
 
->>> import evalsuite as es
->>> es.log_to_mlflow(result)                 # inside an active MLflow run (or pass run_id=)
->>> es.log_to_wandb(result)                  # inside wandb.init()
->>> es.record_history(result, model="v3", dataset="test-2024")   # appends to .evalsuite/history.jsonl
->>> es.check_regression(result, model="v3", dataset="test-2024") # against the latest recorded result
->>> # shell: evalsuite history list | evalsuite serve --port 8000
-
-Logging writes each metric's value and interval bounds as scalar metrics (``accuracy``, ``accuracy_ci_low``,
-…), the full result as JSON, and its HTML table, so dashboards show intervals rather than bare numbers. The
-history is a plain JSON-lines file (one evaluation per line) that can live in the repository next to the code.
+Module notes and examples: docs/modules.md#evalsuiteworkflow.
 """
 
 from __future__ import annotations

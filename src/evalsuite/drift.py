@@ -1,24 +1,10 @@
 """Data drift between a reference set (training or validation data) and current data, feature by feature.
 
->>> import evalsuite as es
->>> rep = es.drift_report(train_df, live_df)              # DataFrames, dicts of columns or 2-D arrays
->>> rep.drifted()                                         # features that changed significantly and materially
->>> print(rep.summary()); rep.to_html()
-
-Numeric features: two-sample Kolmogorov–Smirnov test, population stability index (PSI, reference-quantile bins)
-and Wasserstein distance in reference standard deviations. Categorical features (strings, booleans, or
-``categorical=[...]``): chi-square test of homogeneity, PSI over categories and Jensen–Shannon distance.
-Missing-value rates are compared with a two-proportion z-test. P-values are Holm-adjusted across features. A
-feature is flagged when its adjusted p-value is below ``alpha`` *and* the shift is material (PSI ≥
-``psi_threshold`` or distance ≥ ``distance_threshold``: 0.1 reference SDs, or a Jensen–Shannon distance of 0.1),
-so a large data set does not flag trivial shifts; a significant change of at least one point in the missing-value
-rate is flagged too. Model scores and labels can be checked the
-same way (``es.drift_report({"score": ref_scores}, {"score": live_scores})``).
+Module notes and examples: docs/modules.md#evalsuitedrift.
 """
 
 from __future__ import annotations
 
-import json
 import math
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
@@ -27,6 +13,7 @@ from typing import Any, Optional
 import numpy as np
 
 from .core.exceptions import InputValidationError
+from .core.export import NanJsonMixin, ReportMixin
 from .core.options import as_float, as_int
 from .core.validation import labels_of
 
@@ -140,17 +127,13 @@ def _two_prop_p(x1: int, n1: int, x2: int, n2: int) -> float:
     return float(2 * stats.norm.sf(abs(z)))
 
 
-@dataclass(frozen=True)
-class DriftReport:
+@dataclass(repr=False, frozen=True)
+class DriftReport(NanJsonMixin, ReportMixin):
     """Per-feature drift results. ``features`` rows carry the test, statistic, raw and Holm-adjusted p-values,
     PSI, a distance, missing-rate change and whether the feature drifted."""
 
     features: tuple[dict[str, Any], ...]
     settings: Mapping[str, Any]
-
-    def _repr_html_(self) -> str:
-        """Rich display in Jupyter and other notebooks."""
-        return str(self.to_html())
 
     def drifted(self) -> list[str]:
         """Names of the drifted features, largest PSI first."""
@@ -190,17 +173,11 @@ class DriftReport:
             )
         return "\n".join(lines)
 
-    def __repr__(self) -> str:
-        return self.summary()
-
     def to_dict(self) -> dict[str, Any]:
         from .core.result import _json_safe
 
         out: dict[str, Any] = _json_safe({"features": list(self.features), "settings": dict(self.settings)})
         return out
-
-    def to_json(self, *, indent: Optional[int] = 2) -> str:
-        return json.dumps(self.to_dict(), indent=indent)
 
     def to_dataframe(self) -> Any:
         import pandas as pd

@@ -1,17 +1,6 @@
 """Keypoint (pose) evaluation with Object Keypoint Similarity, as the COCO keypoint benchmark.
 
->>> import evalsuite as es
->>> y_true = [{"keypoints": [[[x, y, v], ...]], "area": [a]}, ...]       # per image: G × K × 3, v > 0 visible
->>> y_pred = [{"keypoints": [[[x, y], ...]], "scores": [s]}, ...]        # per image: D × K × 2 (or × 3)
->>> es.keypoint_oks(true_keypoints, predicted_keypoints, area=areas)   # one image: a D × G matrix
->>> es.keypoint_ap(y_true, y_pred)       # AP@[.50:.95], AP50, AP75, AP medium / large, AR — pycocotools numbers
-
-OKS (Ronchi & Perona 2017; COCO): OKS = Σᵢ exp(−dᵢ² / (2 s² kᵢ²)) δ(vᵢ > 0) / Σᵢ δ(vᵢ > 0), with dᵢ the distance
-between predicted and true keypoint i, s² the object's area and kᵢ = 2σᵢ (COCO's per-keypoint σ by default, for
-the 17 COCO person keypoints). Ground truths with no visible keypoint score detections by their distance to a
-box twice the object's size, and are ignored when matching, as in pycocotools. Matching and averaging reuse the
-COCO detection evaluation (OKS in place of IoU; thresholds 0.50:0.05:0.95; at most 20 detections per image;
-"all", "medium" and "large" areas), so the results agree with ``COCOeval(iouType="keypoints")``.
+Module notes and examples: docs/modules.md#evalsuitevisionkeypoints.
 """
 
 from __future__ import annotations
@@ -25,6 +14,7 @@ import numpy as np
 from numpy.typing import NDArray
 
 from ..core.exceptions import InputValidationError
+from ..core.export import ReportMixin
 from ..core.validation import numeric
 from .detection import _COCO_IOUS, _REC_THRS, _evaluate_images, _mean_valid, _Pair
 
@@ -131,8 +121,8 @@ def keypoint_oks(
     return _oks(gt, dt, a, _gt_boxes(gt, boxes), _sigmas(sigmas, gt.shape[1]))
 
 
-@dataclass(frozen=True)
-class KeypointReport:
+@dataclass(repr=False, frozen=True)
+class KeypointReport(ReportMixin):
     """COCO keypoint results: ``values`` holds ``ap``, ``ap_50``, ``ap_75``, ``ap_medium``, ``ap_large``, ``ar``,
     ``ar_50``, ``ar_75``, ``ar_medium`` and ``ar_large``."""
 
@@ -151,9 +141,6 @@ class KeypointReport:
             f"AP(L) {v['ap_large']:.3f}; AR {v['ar']:.3f}"
         )
 
-    def __repr__(self) -> str:
-        return self.summary()
-
     def to_dict(self) -> dict[str, Any]:
         return {"values": dict(self.values), "n_images": self.n_images, "n_objects": self.n_objects}
 
@@ -168,10 +155,6 @@ class KeypointReport:
         from ..html_report import _markdown_tables
 
         return _markdown_tables(self.to_markdown())
-
-    def _repr_html_(self) -> str:
-        """Rich display in Jupyter and other notebooks."""
-        return str(self.to_html())
 
 
 def keypoint_ap(

@@ -1,9 +1,6 @@
 """A SciPy-compatible subset of ``scipy.stats`` written from the formulas, so EvalSuite needs no SciPy.
 
-Only what EvalSuite uses is here, with SciPy's names, arguments and defaults, so ``from . import _stats as
-stats`` is a drop-in replacement. Each function follows SciPy's algorithm (the same exact / asymptotic choices,
-tie corrections and tolerances), so results agree with SciPy to rounding; ``tests/test_scratch_stats.py``
-checks every one against SciPy over many inputs. SciPy is BSD-licensed; algorithms ported from it are noted.
+Module notes and examples: docs/modules.md#evalsuite_stats.
 """
 
 from __future__ import annotations

@@ -1,21 +1,10 @@
 """Bayesian comparison of two models: the probability that one is better, not a p-value.
 
->>> import evalsuite as es
->>> b = es.bayes_compare(y_true, pred_a, pred_b, metric="accuracy", rope=0.01)
->>> b.p_a_better, b.p_rope, b.p_b_better         # probabilities that sum to 1
->>> b.summary()                                   # "A is better with probability 0.97 ..."
->>> es.bayes_correlated_ttest(cv_scores_a, cv_scores_b, test_fraction=0.2, rope=0.01)
-
-``bayes_compare`` puts a Bayesian bootstrap (Rubin 1981: flat Dirichlet weights over the test examples) on the
-paired test set and returns the posterior of the metric difference, its credible interval and the
-probabilities of A better, practically equivalent (inside the region of practical equivalence, ROPE) and B
-better. ``bayes_correlated_ttest`` is the correlated Bayesian t-test of Benavoli et al. (2017) for scores from
-k-fold cross-validation, where training sets overlap.
+Module notes and examples: docs/modules.md#evalsuitebayes.
 """
 
 from __future__ import annotations
 
-import json
 import math
 from collections.abc import Callable
 from dataclasses import dataclass, field
@@ -24,14 +13,15 @@ from typing import Any, Optional, Union
 import numpy as np
 
 from .core.exceptions import EvalSuiteError, InputValidationError
+from .core.export import MarkdownHtmlMixin, NanJsonMixin, ReportMixin
 from .core.options import MAX_DRAWS, as_float, as_int, make_rng
 from .core.validation import numeric
 
 __all__ = ["BayesComparison", "bayes_compare", "bayes_correlated_ttest"]
 
 
-@dataclass(frozen=True)
-class BayesComparison:
+@dataclass(repr=False, frozen=True)
+class BayesComparison(NanJsonMixin, MarkdownHtmlMixin, ReportMixin):
     """Posterior of ``metric(A) − metric(B)`` and the decision probabilities."""
 
     metric: str
@@ -56,10 +46,6 @@ class BayesComparison:
         if callable(self._draws):
             object.__setattr__(self, "_draws", np.asarray(self._draws()))
         return np.asarray(self._draws)
-
-    def _repr_html_(self) -> str:
-        """Rich display in Jupyter and other notebooks."""
-        return str(self.to_html())
 
     @property
     def p_rope_or_better(self) -> float:
@@ -92,9 +78,6 @@ class BayesComparison:
             ]
         )
 
-    def __repr__(self) -> str:
-        return self.summary()
-
     def to_dict(self) -> dict[str, Any]:
         from .core.result import _json_safe
 
@@ -102,15 +85,6 @@ class BayesComparison:
             {k: v for k, v in self.__dict__.items() if k != "_draws"} | {"decision": self.decision()}
         )
         return out
-
-    def to_json(self, *, indent: Optional[int] = 2) -> str:
-        return json.dumps(self.to_dict(), indent=indent)
-
-    def to_html(self, *, digits: int = 3) -> str:
-        """The Markdown tables as an HTML fragment (escaped), e.g. for :func:`evalsuite.html_report`."""
-        from .html_report import _markdown_tables
-
-        return _markdown_tables(self.to_markdown(digits=digits))
 
     def to_markdown(self, *, digits: int = 3) -> str:
         d = digits

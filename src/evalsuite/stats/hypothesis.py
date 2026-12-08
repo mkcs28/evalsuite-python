@@ -1,10 +1,6 @@
 """Hypothesis tests for comparing scores, groups and categorical outcomes.
 
-Each test returns a :class:`TestResult` with the statistic, p-value, an effect size in ``estimate`` (named in
-``params["effect_size"]``) and, where standard, a confidence interval. SciPy is the reference: the common tests
-compute the same statistics directly (one ranking pass, closed-form tails, cached Shapiro–Wilk weights) and are
-tested to match SciPy, falling back to SciPy where it uses a different algorithm (exact permutation tests,
-older Shapiro–Wilk); EvalSuite adds input validation, effect sizes and consistent results.
+Module notes and examples: docs/modules.md#evalsuitestatshypothesis.
 """
 
 from __future__ import annotations

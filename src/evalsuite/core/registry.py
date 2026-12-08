@@ -61,6 +61,16 @@ def _load_all() -> None:
         _loaded = True
 
 
+def registrar(**defaults: Any) -> Callable[..., Callable[[F], F]]:
+    """:func:`register` with keyword defaults shared by a module's metrics (category, task, inputs); any of
+    them can still be given per metric."""
+
+    def reg(**kwargs: Any) -> Callable[[F], F]:
+        return register(**{**defaults, **kwargs})
+
+    return reg
+
+
 def register(
     *,
     category: str,

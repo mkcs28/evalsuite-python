@@ -13,7 +13,7 @@ import numpy as np
 
 from ..core.exceptions import InputValidationError
 from ..core.options import as_float
-from ..core.registry import register
+from ..core.registry import registrar
 from ..core.result import MetricResult
 from ._common import floats, rate, same_length, seq, summary
 
@@ -60,8 +60,10 @@ def _stat_result(
     return MetricResult(metric, name, float(x.mean()), {"unit": unit, **summary(x), **(extra or {})})
 
 
-@register(
-    category=_C,
+_reg = registrar(category=_C, higher_is_better=False)
+
+
+@_reg(
     task="latency",
     name="Time to First Token (TTFT)",
     definition="Time from sending a request to receiving the first output token; mean with p50/p90/p95/p99.",
@@ -69,7 +71,6 @@ def _stat_result(
     range="[0, ∞) s",
     input_requirements=("request_times", "first_token_times"),
     references=(_REF_VLLM, _REF_MLPERF),
-    higher_is_better=False,
 )
 def time_to_first_token(request_times: Any, first_token_times: Any) -> MetricResult:
     return _stat_result(
@@ -80,8 +81,7 @@ def time_to_first_token(request_times: Any, first_token_times: Any) -> MetricRes
     )
 
 
-@register(
-    category=_C,
+@_reg(
     task="latency",
     name="Time per Output Token (TPOT)",
     definition="Mean time between output tokens after the first (inter-token latency), per request: "
@@ -90,7 +90,6 @@ def time_to_first_token(request_times: Any, first_token_times: Any) -> MetricRes
     range="[0, ∞) s",
     input_requirements=("first_token_times", "end_times", "output_tokens"),
     references=(_REF_VLLM, _REF_MLPERF),
-    higher_is_better=False,
 )
 def time_per_output_token(first_token_times: Any, end_times: Any, output_tokens: Any) -> MetricResult:
     d = _durations(first_token_times, end_times, "first_token_times", "end_times")
@@ -104,8 +103,7 @@ def time_per_output_token(first_token_times: Any, end_times: Any, output_tokens:
     )
 
 
-@register(
-    category=_C,
+@_reg(
     task="latency",
     name="p50 / p95 / p99 latency",
     definition="End-to-end request latency percentiles; tail latency (p95, p99) governs user experience at "
@@ -114,7 +112,6 @@ def time_per_output_token(first_token_times: Any, end_times: Any, output_tokens:
     range="[0, ∞)",
     input_requirements=("latencies",),
     references=(_REF_DEAN,),
-    higher_is_better=False,
 )
 def latency_percentiles(latencies: Any, *, unit: str = "s", percentile: float = 95) -> MetricResult:
     percentile = as_float(percentile, "percentile", finite=False)
@@ -126,8 +123,7 @@ def latency_percentiles(latencies: Any, *, unit: str = "s", percentile: float = 
     return MetricResult("latency_percentiles", f"p{percentile:g} latency", value, {"unit": unit, **s})
 
 
-@register(
-    category=_C,
+@_reg(
     task="throughput",
     name="Throughput / tokens per second",
     definition="Output tokens generated per second: system throughput over the measurement window (total tokens / "
@@ -136,6 +132,7 @@ def latency_percentiles(latencies: Any, *, unit: str = "s", percentile: float = 
     range="[0, ∞) tokens/s",
     input_requirements=("output_tokens", "start_times", "end_times"),
     references=(_REF_VLLM, _REF_MLPERF),
+    higher_is_better=True,
 )
 def throughput(output_tokens: Any, start_times: Any, end_times: Any) -> MetricResult:
     n = floats(output_tokens, "output_tokens", lo=0)
@@ -154,8 +151,7 @@ def throughput(output_tokens: Any, start_times: Any, end_times: Any) -> MetricRe
     )
 
 
-@register(
-    category=_C,
+@_reg(
     task="usage",
     name="Input / output token counts",
     definition="Token usage per request: mean input and output tokens (the value is mean total tokens), with "
@@ -164,7 +160,6 @@ def throughput(output_tokens: Any, start_times: Any, end_times: Any) -> MetricRe
     range="[0, ∞)",
     input_requirements=("input_tokens", "output_tokens"),
     references=(_REF_MLPERF,),
-    higher_is_better=False,
 )
 def token_usage(input_tokens: Any, output_tokens: Any) -> MetricResult:
     i = floats(input_tokens, "input_tokens", lo=0)
@@ -178,8 +173,7 @@ def token_usage(input_tokens: Any, output_tokens: Any) -> MetricResult:
     )
 
 
-@register(
-    category=_C,
+@_reg(
     task="cost",
     name="Cost per request / per 1,000 tokens",
     definition="Monetary cost from token counts and per-million-token prices (input and output priced "
@@ -188,7 +182,6 @@ def token_usage(input_tokens: Any, output_tokens: Any) -> MetricResult:
     range="[0, ∞) currency units",
     input_requirements=("input_tokens", "output_tokens", "input_price", "output_price"),
     references=(_REF_LUCCIONI,),
-    higher_is_better=False,
 )
 def inference_cost(
     input_tokens: Any,
@@ -232,8 +225,7 @@ def inference_cost(
     )
 
 
-@register(
-    category=_C,
+@_reg(
     task="resources",
     name="Peak memory / CPU / GPU utilization",
     definition="From periodic resource readings (memory in GB, CPU and GPU utilisation in %), the peak and mean "
@@ -242,7 +234,6 @@ def inference_cost(
     range="[0, ∞)",
     input_requirements=("readings",),
     references=(_REF_MLPERF,),
-    higher_is_better=False,
 )
 def resource_utilization(readings: Mapping[str, Any]) -> MetricResult:
     """``readings``: mapping series name (``"memory_gb"``, ``"gpu_util"``, ``"cpu_util"``...) -> samples."""
@@ -256,8 +247,7 @@ def resource_utilization(readings: Mapping[str, Any]) -> MetricResult:
     return MetricResult("resource_utilization", f"Peak {key}", out[key]["peak"], {"series": out, "primary": key})
 
 
-@register(
-    category=_C,
+@_reg(
     task="energy",
     name="Energy per request",
     definition="Energy consumed per request in watt-hours, from power readings sampled at a fixed interval over "
@@ -266,7 +256,6 @@ def resource_utilization(readings: Mapping[str, Any]) -> MetricResult:
     range="[0, ∞) Wh",
     input_requirements=("power_watts", "interval_s", "n_requests"),
     references=(_REF_LUCCIONI,),
-    higher_is_better=False,
 )
 def energy_per_request(
     power_watts: Any = None,
@@ -299,8 +288,7 @@ def energy_per_request(
     )
 
 
-@register(
-    category=_C,
+@_reg(
     task="throughput",
     name="Requests per second",
     definition="Completed requests per second over the measurement window, from request completion times.",
@@ -308,6 +296,7 @@ def energy_per_request(
     range="[0, ∞)",
     input_requirements=("completion_times",),
     references=(_REF_MLPERF,),
+    higher_is_better=True,
 )
 def requests_per_second(completion_times: Any, *, start_time: Optional[float] = None) -> MetricResult:
     """With ``start_time`` (when the load test began) the rate is n / (t_last − start_time)."""
@@ -327,8 +316,7 @@ def requests_per_second(completion_times: Any, *, start_time: Optional[float] = 
     )
 
 
-@register(
-    category=_C,
+@_reg(
     task="reliability",
     name="Error rate / availability",
     definition="Availability: share of requests served successfully (the value), with the error rate and the "
@@ -337,6 +325,7 @@ def requests_per_second(completion_times: Any, *, start_time: Optional[float] = 
     range="[0, 1]",
     input_requirements=("success",),
     references=(_REF_SRE,),
+    higher_is_better=True,
 )
 def availability(success: Any, *, slo: float = 0.999) -> MetricResult:
     slo = as_float(slo, "slo", finite=False)

@@ -1,9 +1,7 @@
 """Minimal JSON-over-HTTPS client on the standard library (``urllib``), used to call model providers and to
 download benchmark files without third-party SDKs.
 
-Errors keep what the retry policy in ``llm_eval`` needs: ``status_code`` and ``response.headers`` (for
-``Retry-After``). API keys are passed in by the caller from environment variables and are never logged or put in
-error messages.
+Module notes and examples: docs/modules.md#evalsuite_http.
 """
 
 from __future__ import annotations

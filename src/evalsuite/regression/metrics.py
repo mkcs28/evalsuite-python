@@ -15,7 +15,7 @@ import numpy as np
 
 from ..core.exceptions import InputValidationError, MetricInputError, UndefinedMetricWarning
 from ..core.options import as_float
-from ..core.registry import register
+from ..core.registry import registrar
 from ..core.result import MetricResult
 from ..core.types import ArrayLike, FloatArray
 from ..core.validation import check_consistent_length, check_finite, to_numpy, validate_sample_weight
@@ -146,16 +146,16 @@ def _weighted_median(values: FloatArray, w: FloatArray) -> float:
 
 
 # ---- metrics --------------------------------------------------------------------------------------
-@register(
-    category=_R,
-    task="regression",
+_reg = registrar(
+    category=_R, task="regression", input_requirements=("y_true", "y_pred"), range="[0, ∞)", higher_is_better=False
+)
+
+
+@_reg(
     name="Mean absolute error",
     definition="Average absolute difference between predictions and targets, in the target's units.",
     formula="(1/n) Σ |ŷᵢ − yᵢ|",
-    range="[0, ∞)",
-    input_requirements=("y_true", "y_pred"),
     references=(_REF_WILLMOTT,),
-    higher_is_better=False,
 )
 def mae(
     y_true: ArrayLike,
@@ -169,16 +169,11 @@ def mae(
     return _finish(inp.mean(np.abs(inp.error)), inp, multioutput, "mae", "MAE")
 
 
-@register(
-    category=_R,
-    task="regression",
+@_reg(
     name="Mean squared error",
     definition="Average squared difference between predictions and targets; penalises large errors.",
     formula="(1/n) Σ (ŷᵢ − yᵢ)²",
-    range="[0, ∞)",
-    input_requirements=("y_true", "y_pred"),
     references=(_REF_WILLMOTT,),
-    higher_is_better=False,
 )
 def mse(
     y_true: ArrayLike,
@@ -192,19 +187,14 @@ def mse(
     return _finish(inp.mse_per_output, inp, multioutput, "mse", "MSE")
 
 
-@register(
-    category=_R,
-    task="regression",
+@_reg(
     name="Root mean squared error",
     definition="Square root of the mean squared error, in the target's units.",
     formula="√((1/n) Σ (ŷᵢ − yᵢ)²)",
-    range="[0, ∞)",
-    input_requirements=("y_true", "y_pred"),
     references=(
         _REF_WILLMOTT,
         "Chai T, Draxler RR. Root mean square error (RMSE) or mean absolute error (MAE)? Geosci Model Dev. 2014;7:1247-1250.",
     ),
-    higher_is_better=False,
 )
 def rmse(
     y_true: ArrayLike,
@@ -250,16 +240,14 @@ def _r2_per_output(inp: _Inputs) -> FloatArray:
     return out
 
 
-@register(
-    category=_R,
-    task="regression",
+@_reg(
     name="Coefficient of determination (R²)",
     definition="Proportion of the variance in the target explained by the predictions; can be negative for "
     "models worse than predicting the mean.",
     formula="1 − Σ(yᵢ − ŷᵢ)² / Σ(yᵢ − ȳ)²",
     range="(−∞, 1]",
-    input_requirements=("y_true", "y_pred"),
     references=("Kvålseth TO. Cautionary note about R². Am Stat. 1985;39(4):279-285.",),
+    higher_is_better=True,
 )
 def r2(
     y_true: ArrayLike,
@@ -273,15 +261,14 @@ def r2(
     return _finish(_r2_per_output(inp), inp, multioutput, "r2", "R²")
 
 
-@register(
-    category=_R,
-    task="regression",
+@_reg(
     name="Adjusted R²",
     definition="R² penalised for the number of predictors, for comparing models with different numbers of features.",
     formula="1 − (1 − R²)(n − 1)/(n − p − 1)",
     range="(−∞, 1]",
     input_requirements=("y_true", "y_pred", "n_features"),
     references=("Theil H. Economic Forecasts and Policy. North-Holland; 1961.",),
+    higher_is_better=True,
 )
 def adjusted_r2(
     y_true: ArrayLike, y_pred: ArrayLike, *, n_features: int, sample_weight: Optional[ArrayLike] = None
@@ -301,16 +288,12 @@ def adjusted_r2(
     return MetricResult("adjusted_r2", "Adjusted R²", value, {"n_features": int(n_features)})
 
 
-@register(
-    category=_R,
-    task="regression",
+@_reg(
     name="Mean absolute percentage error",
     definition="Average absolute error relative to the true value, as a fraction (multiply by 100 for percent).",
     formula="(1/n) Σ |ŷᵢ − yᵢ| / |yᵢ|",
-    range="[0, ∞)",
     input_requirements=("y_true ≠ 0", "y_pred"),
     references=(_REF_HYNDMAN,),
-    higher_is_better=False,
 )
 def mape(
     y_true: ArrayLike,
@@ -330,20 +313,16 @@ def mape(
     return _finish(inp.mean(np.abs(inp.error) / np.abs(inp.y_true)), inp, multioutput, "mape", "MAPE")
 
 
-@register(
-    category=_R,
-    task="regression",
+@_reg(
     name="Symmetric mean absolute percentage error",
     definition="Absolute error relative to the mean magnitude of target and prediction; a pair that is both "
     "zero contributes 0.",
     formula="(1/n) Σ 2|ŷᵢ − yᵢ| / (|yᵢ| + |ŷᵢ|)",
     range="[0, 2]",
-    input_requirements=("y_true", "y_pred"),
     references=(
         _REF_HYNDMAN,
         "Makridakis S. Accuracy measures: theoretical and practical concerns. Int J Forecast. 1993;9(4):527-529.",
     ),
-    higher_is_better=False,
 )
 def smape(
     y_true: ArrayLike,
@@ -364,16 +343,12 @@ def _check_log_domain(inp: _Inputs, name: str) -> None:
         raise MetricInputError(f"{name} needs non-negative y_true and y_pred (it compares log(1 + y)).")
 
 
-@register(
-    category=_R,
-    task="regression",
+@_reg(
     name="Mean squared logarithmic error",
     definition="Mean squared difference of log(1 + y); emphasises relative error and penalises under-prediction.",
     formula="(1/n) Σ (log(1 + ŷᵢ) − log(1 + yᵢ))²",
-    range="[0, ∞)",
     input_requirements=("y_true ≥ 0", "y_pred ≥ 0"),
     references=(_REF_HYNDMAN,),
-    higher_is_better=False,
 )
 def msle(
     y_true: ArrayLike,
@@ -388,16 +363,12 @@ def msle(
     return _finish(inp.mean((np.log1p(inp.y_pred) - np.log1p(inp.y_true)) ** 2), inp, multioutput, "msle", "MSLE")
 
 
-@register(
-    category=_R,
-    task="regression",
+@_reg(
     name="Root mean squared logarithmic error",
     definition="Square root of the mean squared logarithmic error.",
     formula="√MSLE",
-    range="[0, ∞)",
     input_requirements=("y_true ≥ 0", "y_pred ≥ 0"),
     references=(_REF_HYNDMAN,),
-    higher_is_better=False,
 )
 def rmsle(
     y_true: ArrayLike,
@@ -413,16 +384,11 @@ def rmsle(
     return _finish(per, inp, multioutput, "rmsle", "RMSLE")
 
 
-@register(
-    category=_R,
-    task="regression",
+@_reg(
     name="Median absolute error",
     definition="Median of the absolute errors; robust to outliers.",
     formula="median(|ŷᵢ − yᵢ|)",
-    range="[0, ∞)",
-    input_requirements=("y_true", "y_pred"),
     references=("Rousseeuw PJ, Leroy AM. Robust Regression and Outlier Detection. Wiley; 1987.",),
-    higher_is_better=False,
 )
 def median_absolute_error(
     y_true: ArrayLike,
@@ -441,15 +407,13 @@ def median_absolute_error(
     return _finish(per, inp, multioutput, "median_absolute_error", "Median absolute error")
 
 
-@register(
-    category=_R,
-    task="regression",
+@_reg(
     name="Explained variance",
     definition="Proportion of target variance explained, ignoring systematic bias (unlike R²).",
     formula="1 − Var(y − ŷ) / Var(y)",
     range="(−∞, 1]",
-    input_requirements=("y_true", "y_pred"),
     references=("Draper NR, Smith H. Applied Regression Analysis. 3rd ed. Wiley; 1998.",),
+    higher_is_better=True,
 )
 def explained_variance(
     y_true: ArrayLike,
@@ -477,16 +441,11 @@ def explained_variance(
     return _finish(out, inp, multioutput, "explained_variance", "Explained variance")
 
 
-@register(
-    category=_R,
-    task="regression",
+@_reg(
     name="Maximum error",
     definition="Largest absolute error: the worst case.",
     formula="maxᵢ |ŷᵢ − yᵢ|",
-    range="[0, ∞)",
-    input_requirements=("y_true", "y_pred"),
     references=("Hyndman RJ, Athanasopoulos G. Forecasting: Principles and Practice. 3rd ed. OTexts; 2021.",),
-    higher_is_better=False,
 )
 def max_error(y_true: ArrayLike, y_pred: ArrayLike) -> MetricResult:
     """Maximum absolute error (single output, unweighted)."""
@@ -496,14 +455,11 @@ def max_error(y_true: ArrayLike, y_pred: ArrayLike) -> MetricResult:
     return MetricResult("max_error", "Max error", float(np.abs(inp.error).max()))
 
 
-@register(
-    category=_R,
-    task="regression",
+@_reg(
     name="Mean bias error",
     definition="Average signed error: positive when the model over-predicts on average.",
     formula="(1/n) Σ (ŷᵢ − yᵢ)",
     range="(−∞, ∞) (0 = unbiased)",
-    input_requirements=("y_true", "y_pred"),
     references=(_REF_WILLMOTT,),
     higher_is_better=None,
 )
@@ -519,16 +475,12 @@ def mean_bias_error(
     return _finish(inp.mean(inp.error), inp, multioutput, "mean_bias_error", "Mean bias error")
 
 
-@register(
-    category=_R,
-    task="regression",
+@_reg(
     name="Quantile (pinball) loss",
     definition="Asymmetric absolute loss for evaluating a predicted alpha-quantile.",
     formula="(1/n) Σ max(α(yᵢ − ŷᵢ), (α − 1)(yᵢ − ŷᵢ))",
-    range="[0, ∞)",
     input_requirements=("y_true", "y_pred", "alpha"),
     references=("Koenker R, Bassett G. Regression quantiles. Econometrica. 1978;46(1):33-50.",),
-    higher_is_better=False,
 )
 def quantile_loss(
     y_true: ArrayLike,
@@ -548,16 +500,12 @@ def quantile_loss(
     return _finish(inp.mean(loss), inp, multioutput, "quantile_loss", "Quantile loss", {"alpha": float(alpha)})
 
 
-@register(
-    category=_R,
-    task="regression",
+@_reg(
     name="Huber loss",
     definition="Squared error for small residuals and linear error beyond delta; robust to outliers.",
     formula="½e² if |e| ≤ δ, else δ(|e| − ½δ)",
-    range="[0, ∞)",
     input_requirements=("y_true", "y_pred", "delta"),
     references=("Huber PJ. Robust estimation of a location parameter. Ann Math Stat. 1964;35(1):73-101.",),
-    higher_is_better=False,
 )
 def huber_loss(
     y_true: ArrayLike,
@@ -586,16 +534,11 @@ def _relative(inp: _Inputs, power: int, name: str) -> FloatArray:
     return ratio
 
 
-@register(
-    category=_R,
-    task="regression",
+@_reg(
     name="Relative absolute error",
     definition="Total absolute error relative to that of always predicting the mean; below 1 beats the mean.",
     formula="Σ|ŷᵢ − yᵢ| / Σ|yᵢ − ȳ|",
-    range="[0, ∞)",
-    input_requirements=("y_true", "y_pred"),
     references=("Witten IH, Frank E, Hall MA. Data Mining. 3rd ed. Morgan Kaufmann; 2011.",),
-    higher_is_better=False,
 )
 def rae(
     y_true: ArrayLike,
@@ -609,16 +552,11 @@ def rae(
     return _finish(_relative(inp, 1, "RAE"), inp, multioutput, "rae", "RAE")
 
 
-@register(
-    category=_R,
-    task="regression",
+@_reg(
     name="Relative squared error",
     definition="Total squared error relative to that of always predicting the mean (equals 1 − R²).",
     formula="Σ(ŷᵢ − yᵢ)² / Σ(yᵢ − ȳ)²",
-    range="[0, ∞)",
-    input_requirements=("y_true", "y_pred"),
     references=("Witten IH, Frank E, Hall MA. Data Mining. 3rd ed. Morgan Kaufmann; 2011.",),
-    higher_is_better=False,
 )
 def rse(
     y_true: ArrayLike,

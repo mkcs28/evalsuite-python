@@ -1,18 +1,7 @@
 """Run language models and evaluate LLM systems: cached model calls, agent runs, conversations, quality per cost,
 and benchmark contamination.
 
->>> import evalsuite as es
->>> runs = es.run_model(prompts, "openai:gpt-4o-mini")         # or "anthropic:claude-…", or any callable
->>> es.agent_report(episodes)                                  # success, steps, tool use, cost, with CIs
->>> es.conversation_report(dialogues)                          # per-turn and per-dialogue scores
->>> es.cost_quality_report({"a": runs_a, "b": runs_b})          # quality, cost and latency per model
->>> es.contamination_check(benchmark_items, training_texts)     # n-gram overlap with training data
-
-``run_model`` calls OpenAI, Anthropic, Gemini and OpenAI-compatible servers over plain HTTPS with the standard
-library (no SDKs; keys come from the usual environment variables and are never stored) or any Python callable, with retries, a small thread pool and an
-on-disk cache in EvalSuite's cache folder (``evalsuite cache info``), so re-running an evaluation costs nothing.
-Responses record latency and token counts for cost reports. Intervals in the reports are Wilson intervals for
-rates and cluster-bootstrap percentile intervals (by dialogue / episode) for means.
+Module notes and examples: docs/modules.md#evalsuitellm_eval.
 """
 
 from __future__ import annotations
@@ -35,6 +24,7 @@ from typing import Any, Optional, Union
 import numpy as np
 
 from .core.exceptions import InputValidationError, OptionalDependencyError
+from .core.export import MarkdownHtmlMixin, NanJsonMixin, ReportMixin
 from .core.options import MAX_DRAWS, as_float, as_int, as_list, make_rng
 
 __all__ = [
@@ -431,7 +421,7 @@ def _mean_ci(
     return float(np.quantile(m, a)), float(np.quantile(m, 1 - a))
 
 
-class _Report:
+class _Report(NanJsonMixin, MarkdownHtmlMixin, ReportMixin):
     rows: Any
     settings: Any
 
@@ -440,9 +430,6 @@ class _Report:
 
         out: dict[str, Any] = _json_safe({"rows": list(self.rows), "settings": dict(self.settings)})
         return out
-
-    def to_json(self, *, indent: Optional[int] = 2) -> str:
-        return json.dumps(self.to_dict(), indent=indent)
 
     def to_markdown(self, *, digits: int = 3) -> str:
         d = digits
@@ -463,31 +450,19 @@ class _Report:
             rows.append("| " + " | ".join(cells) + " |")
         return "\n".join(rows) + "\n"
 
-    def to_html(self, *, digits: int = 3) -> str:
-        from .html_report import _markdown_tables
-
-        return _markdown_tables(self.to_markdown(digits=digits))
-
     def summary(self, *, digits: int = 3) -> str:
         return self.to_markdown(digits=digits)
-
-    def __repr__(self) -> str:
-        return self.summary()
 
 
 # ------------------------------------------------------------------------------------------------ agents
 
 
 @dataclass(frozen=True, repr=False)
-class AgentReport(_Report):
+class AgentReport(_Report, ReportMixin):
     """Agent evaluation per system: success rate, steps, tool use, cost and latency with intervals."""
 
     rows: tuple[dict[str, Any], ...]
     settings: Mapping[str, Any]
-
-    def _repr_html_(self) -> str:
-        """Rich display in Jupyter and other notebooks."""
-        return str(self.to_html())
 
     def summary(self, *, digits: int = 3) -> str:
         d = digits
@@ -581,16 +556,12 @@ def _two_prop_p(p1: float, n1: int, p2: float, n2: int) -> float:
 
 
 @dataclass(frozen=True, repr=False)
-class ConversationReport(_Report):
+class ConversationReport(_Report, ReportMixin):
     """Per-turn and per-dialogue scores with dialogue-level (cluster) bootstrap intervals."""
 
     rows: tuple[dict[str, Any], ...]
     by_turn: tuple[dict[str, Any], ...]
     settings: Mapping[str, Any]
-
-    def _repr_html_(self) -> str:
-        """Rich display in Jupyter and other notebooks."""
-        return str(self.to_html())
 
     def summary(self, *, digits: int = 3) -> str:
         d = digits
@@ -689,15 +660,11 @@ def conversation_report(
 
 
 @dataclass(frozen=True, repr=False)
-class CostQualityReport(_Report):
+class CostQualityReport(_Report, ReportMixin):
     """Quality, cost and latency per model, and quality per unit cost."""
 
     rows: tuple[dict[str, Any], ...]
     settings: Mapping[str, Any]
-
-    def _repr_html_(self) -> str:
-        """Rich display in Jupyter and other notebooks."""
-        return str(self.to_html())
 
     def pareto(self) -> list[str]:
         """Models not beaten on both quality and cost by another model."""
@@ -768,15 +735,11 @@ def cost_quality_report(
 
 
 @dataclass(frozen=True, repr=False)
-class ContaminationReport(_Report):
+class ContaminationReport(_Report, ReportMixin):
     """Benchmark items whose text overlaps a training corpus."""
 
     rows: tuple[dict[str, Any], ...]
     settings: Mapping[str, Any]
-
-    def _repr_html_(self) -> str:
-        """Rich display in Jupyter and other notebooks."""
-        return str(self.to_html())
 
     @property
     def contaminated(self) -> list[Any]:

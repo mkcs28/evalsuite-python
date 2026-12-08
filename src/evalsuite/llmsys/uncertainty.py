@@ -1,11 +1,6 @@
 """Calibration and uncertainty for LLM answers (v0.5.0).
 
-Inputs are, per question, whether the answer was correct and the model's confidence in it (a verbalised
-probability, a token probability or a self-consistency share). ECE, MCE, the Brier score and log loss are the
-existing ``es.expected_calibration_error``, ``es.maximum_calibration_error``, ``es.brier_score`` and
-``es.log_loss`` applied to (correct, confidence); abstention quality is ``es.abstention_accuracy``. This module
-adds adaptive calibration error and selective prediction: risk-coverage curves, AURC, risk at a coverage and
-coverage at a risk, and confidence-accuracy correlation.
+Module notes and examples: docs/modules.md#evalsuitellmsysuncertainty.
 """
 
 from __future__ import annotations
@@ -16,7 +11,7 @@ import numpy as np
 
 from ..core.exceptions import InputValidationError
 from ..core.options import as_float, as_int
-from ..core.registry import register
+from ..core.registry import registrar
 from ..core.result import MetricResult
 from ._common import bools, floats, same_length
 
@@ -66,17 +61,22 @@ def risk_coverage_curve(correct: Any, confidence: Any) -> tuple[np.ndarray, np.n
     return k[last] / c.size, risk[last], ps[last]
 
 
-@register(
+_reg = registrar(
     category=_C,
+    task="selective-prediction",
+    input_requirements=("correct", "confidence"),
+    range="[0, 1]",
+    higher_is_better=False,
+)
+
+
+@_reg(
     task="calibration",
     name="Adaptive calibration error (ACE)",
     definition="Calibration error with equal-mass bins: the unweighted mean |accuracy − confidence| over R bins "
     "that each hold the same number of predictions, so sparse high-confidence regions do not hide errors.",
     formula="ACE = (1/R) Σ_r |acc(r) − conf(r)|, bins of equal count",
-    range="[0, 1]",
-    input_requirements=("correct", "confidence"),
     references=(_REF_NIXON,),
-    higher_is_better=False,
 )
 def adaptive_calibration_error(correct: Any, confidence: Any, *, n_bins: int = 15) -> MetricResult:
     n_bins = as_int(n_bins, "n_bins", minimum=1, maximum=1_000_000)
@@ -91,17 +91,12 @@ def adaptive_calibration_error(correct: Any, confidence: Any, *, n_bins: int = 1
     )
 
 
-@register(
-    category=_C,
-    task="selective-prediction",
+@_reg(
     name="Selective risk",
     definition="Error rate on the questions the model answers when it abstains on the least confident ones so "
     "that a given share (coverage) is answered.",
     formula="risk(c) = errors among the ⌈c·n⌉ most confident / ⌈c·n⌉",
-    range="[0, 1]",
-    input_requirements=("correct", "confidence"),
     references=(_REF_ELYANIV, _REF_GEIFMAN),
-    higher_is_better=False,
 )
 def selective_risk(correct: Any, confidence: Any, *, coverage: float = 0.8) -> MetricResult:
     coverage = as_float(coverage, "coverage", finite=False)
@@ -119,17 +114,12 @@ def selective_risk(correct: Any, confidence: Any, *, coverage: float = 0.8) -> M
     )
 
 
-@register(
-    category=_C,
-    task="selective-prediction",
+@_reg(
     name="Area under the risk-coverage curve (AURC)",
     definition="Mean selective risk over all coverages when questions are answered in order of decreasing "
     "confidence; lower means confidence ranks errors last. E-AURC subtracts the AURC of a perfect ranking.",
     formula="AURC = (1/n) Σ_k risk(k/n); E-AURC = AURC − AURC*",
-    range="[0, 1]",
-    input_requirements=("correct", "confidence"),
     references=(_REF_GEIFMAN,),
-    higher_is_better=False,
 )
 def aurc(correct: Any, confidence: Any) -> MetricResult:
     c, p = _inputs(correct, confidence)
@@ -143,17 +133,12 @@ def aurc(correct: Any, confidence: Any) -> MetricResult:
     return MetricResult("aurc", "AURC", value, {"e_aurc": value - opt, "optimal_aurc": opt, "n": n})
 
 
-@register(
-    category=_C,
-    task="selective-prediction",
+@_reg(
     name="Risk at fixed coverage",
     definition="Selective risk at the target coverage, read from the risk-coverage curve at the smallest "
     "confidence threshold whose coverage reaches the target (ties are answered together).",
     formula="risk at the first curve point with coverage ≥ target",
-    range="[0, 1]",
-    input_requirements=("correct", "confidence"),
     references=(_REF_ELYANIV, _REF_GEIFMAN),
-    higher_is_better=False,
 )
 def risk_at_coverage(correct: Any, confidence: Any, *, coverage: float = 0.8) -> MetricResult:
     coverage = as_float(coverage, "coverage", finite=False)
@@ -169,16 +154,13 @@ def risk_at_coverage(correct: Any, confidence: Any, *, coverage: float = 0.8) ->
     )
 
 
-@register(
-    category=_C,
-    task="selective-prediction",
+@_reg(
     name="Coverage at fixed risk",
     definition="The largest share of questions the model can answer (abstaining on the rest by confidence) while "
     "keeping the selective error rate at or below the target risk.",
     formula="max coverage over curve points with risk ≤ target",
-    range="[0, 1]",
-    input_requirements=("correct", "confidence"),
     references=(_REF_ELYANIV, _REF_GEIFMAN),
+    higher_is_better=True,
 )
 def coverage_at_risk(correct: Any, confidence: Any, *, risk: float = 0.05) -> MetricResult:
     risk = as_float(risk, "risk", finite=False)
@@ -197,16 +179,15 @@ def coverage_at_risk(correct: Any, confidence: Any, *, risk: float = 0.05) -> Me
     )
 
 
-@register(
-    category=_C,
+@_reg(
     task="calibration",
     name="Confidence–accuracy correlation",
     definition="How well confidence discriminates correct from incorrect answers: the AUROC of confidence for "
     "correctness (P(true) discrimination, Kadavath et al.), with the point-biserial and Spearman correlations.",
     formula="AUROC = P(conf_correct > conf_wrong) + ½ P(tie)",
     range="[0, 1] (0.5 = no signal)",
-    input_requirements=("correct", "confidence"),
     references=(_REF_KADAVATH,),
+    higher_is_better=True,
 )
 def confidence_accuracy_correlation(correct: Any, confidence: Any) -> MetricResult:
     from .. import _stats as stats

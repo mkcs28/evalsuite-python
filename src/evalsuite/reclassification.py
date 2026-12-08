@@ -1,25 +1,12 @@
 """Clinical model updates: does a new risk model reclassify patients better, and does a model transport to a new
 site?
 
->>> import evalsuite as es
->>> es.reclassification(y, p_old, p_new, cutoffs=[0.05, 0.2])   # NRI (categorical and continuous) and IDI
->>> es.external_validation(y_dev, p_dev, y_ext, p_ext)          # development vs external site, and recalibration
-
-Net reclassification improvement (Pencina et al., Stat Med 2008): among events, the share moved to a higher risk
-category minus the share moved lower; among non-events, the share moved lower minus higher; the NRI is their sum.
-The continuous (category-free) NRI counts any increase or decrease (Pencina et al. 2011). The integrated
-discrimination improvement (IDI) is the gain in mean predicted risk among events minus that among non-events.
-P-values use Pencina's asymptotic z tests; intervals are percentile bootstrap (paired, stratified by outcome).
-
-``external_validation`` reports discrimination (DeLong CIs and the unpaired difference), calibration-in-the-large,
-calibration slope, observed / expected ratio and Brier score at both sites, and how much intercept-only and
-logistic recalibration on the external data would recover (Steyerberg, Clinical Prediction Models, ch. 19).
+Module notes and examples: docs/modules.md#evalsuitereclassification.
 """
 
 from __future__ import annotations
 
 # ruff: noqa: E501  (long f-strings of report text)
-import json
 import math
 from collections.abc import Sequence
 from dataclasses import dataclass
@@ -28,6 +15,7 @@ from typing import Any, Optional
 import numpy as np
 
 from .core.exceptions import InputValidationError
+from .core.export import MarkdownHtmlMixin, NanJsonMixin, ReportMixin
 from .core.options import MAX_DRAWS, as_float, as_int, make_rng
 from .core.validation import numeric
 
@@ -86,17 +74,13 @@ def _idi(y: np.ndarray, old: np.ndarray, new: np.ndarray) -> float:
     return float((new[e].mean() - old[e].mean()) - (new[ne].mean() - old[ne].mean()))
 
 
-@dataclass(frozen=True)
-class ReclassificationResult:
+@dataclass(repr=False, frozen=True)
+class ReclassificationResult(NanJsonMixin, MarkdownHtmlMixin, ReportMixin):
     """NRI (categorical and continuous) and IDI with p-values and bootstrap intervals."""
 
     rows: tuple[dict[str, Any], ...]
     table: Optional[dict[str, Any]]
     settings: dict[str, Any]
-
-    def _repr_html_(self) -> str:
-        """Rich display in Jupyter and other notebooks."""
-        return str(self.to_html())
 
     def __getitem__(self, name: str) -> dict[str, Any]:
         for r in self.rows:
@@ -117,17 +101,11 @@ class ReclassificationResult:
             )
         return "\n".join(lines)
 
-    def __repr__(self) -> str:
-        return self.summary()
-
     def to_dict(self) -> dict[str, Any]:
         from .core.result import _json_safe
 
         out: dict[str, Any] = _json_safe({"rows": list(self.rows), "table": self.table, "settings": self.settings})
         return out
-
-    def to_json(self, *, indent: Optional[int] = 2) -> str:
-        return json.dumps(self.to_dict(), indent=indent)
 
     def to_markdown(self, *, digits: int = 3) -> str:
         d = digits
@@ -145,11 +123,6 @@ class ReclassificationResult:
                 for lab, line in zip(t["labels"], t[grp]):
                     rows.append(f"| {lab} | " + " | ".join(str(v) for v in line) + " |")
         return "\n".join(rows) + "\n"
-
-    def to_html(self, *, digits: int = 3) -> str:
-        from .html_report import _markdown_tables
-
-        return _markdown_tables(self.to_markdown(digits=digits))
 
 
 def reclassification(
@@ -237,17 +210,13 @@ def reclassification(
 # ---------------------------------------------------------------------------------------- external validation
 
 
-@dataclass(frozen=True)
-class ExternalValidation:
+@dataclass(repr=False, frozen=True)
+class ExternalValidation(NanJsonMixin, MarkdownHtmlMixin, ReportMixin):
     """Performance at the development and the external site, and what recalibration would recover."""
 
     rows: tuple[dict[str, Any], ...]
     recalibration: dict[str, Any]
     settings: dict[str, Any]
-
-    def _repr_html_(self) -> str:
-        """Rich display in Jupyter and other notebooks."""
-        return str(self.to_html())
 
     def summary(self, *, digits: int = 3) -> str:
         d = digits
@@ -271,9 +240,6 @@ class ExternalValidation:
             )
         return "\n".join(lines)
 
-    def __repr__(self) -> str:
-        return self.summary()
-
     def to_dict(self) -> dict[str, Any]:
         from .core.result import _json_safe
 
@@ -282,19 +248,11 @@ class ExternalValidation:
         )
         return out
 
-    def to_json(self, *, indent: Optional[int] = 2) -> str:
-        return json.dumps(self.to_dict(), indent=indent)
-
     def to_markdown(self, *, digits: int = 3) -> str:
         d = digits
         rows = ["| Measure | Development | External |", "| --- | --- | --- |"]
         rows += [f"| {r['name']} | {_fmt(r['dev'], d)} | {_fmt(r['ext'], d)} |" for r in self.rows]
         return "\n".join(rows) + "\n"
-
-    def to_html(self, *, digits: int = 3) -> str:
-        from .html_report import _markdown_tables
-
-        return _markdown_tables(self.to_markdown(digits=digits))
 
 
 def _fmt(v: Any, d: int) -> str:

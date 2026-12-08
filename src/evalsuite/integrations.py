@@ -1,14 +1,6 @@
 """Use EvalSuite inside the tools you already train and track with.
 
-* :func:`sklearn_scorer`: any EvalSuite metric as a scikit-learn scorer (``cross_val_score``,
-  ``GridSearchCV``), with the right direction and probability handling.
-* :func:`hf_compute_metrics`: a ``compute_metrics`` function for the Hugging Face ``Trainer``.
-* :func:`lightning_callback` / :func:`keras_callback`: evaluate on a validation set at the end of every epoch
-  and log the metrics (with confidence intervals) to the framework's logger.
-* :func:`log_mlflow` / :func:`log_wandb`: log an :func:`evalsuite.evaluate` result, intervals and baseline
-  tests included, plus the full JSON report as an artifact.
-
-None of these frameworks is a dependency: each is imported only when its helper is used.
+Module notes and examples: docs/modules.md#evalsuiteintegrations.
 """
 
 from __future__ import annotations

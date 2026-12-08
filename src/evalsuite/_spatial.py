@@ -1,10 +1,6 @@
 """Nearest neighbours, fixed-radius pairs, binary erosion and exact optimal transport, written from scratch.
 
-``nearest`` and ``pairs_within`` are the reference for the compiled k-d tree (``rust/evalsuite-core/src/
-kdtree.rs``): squared distances are summed over the axes in order and rooted at the end, ties in the nearest
-search go to the smallest index, and pairs are ``i < j`` with distance <= r. The compiled core is used when it is
-available; both give identical results. ``transport_cost`` solves the transportation problem exactly
-(successive shortest paths with potentials), which is what earth mover's distance needs.
+Module notes and examples: docs/modules.md#evalsuite_spatial.
 """
 
 from __future__ import annotations

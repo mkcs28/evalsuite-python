@@ -1,24 +1,11 @@
 """Data quality before evaluation: leakage between splits, likely label errors, and a summary card of a data set.
 
->>> import evalsuite as es
->>> es.leakage_report(train_df, test_df, target="label", id_column="patient_id")
->>> es.label_issues(y, pred_probs)            # likely mislabelled examples (confident learning)
->>> es.dataset_card(test_df, target="label", groups=["sex", "site"])
-
-``leakage_report`` finds test rows that also appear in training (exact duplicates after normalising numbers and
-text), near-duplicates (numeric rows within ``near_tol`` standardised units of a training row; texts whose
-word-shingle Jaccard similarity is at least ``text_threshold``, found with MinHash), shared identifiers (the same
-patient or document in both splits) and features that predict the target almost perfectly (a sign that the
-answer leaked into the inputs). ``label_issues`` implements confident learning (Northcutt, Jiang & Chuang 2021):
-an example is flagged when its out-of-sample probability for another class clears that class's average
-self-confidence threshold. ``dataset_card`` summarises size, missing values, class balance, feature types,
-subgroup counts and duplicates.
+Module notes and examples: docs/modules.md#evalsuitedata_quality.
 """
 
 from __future__ import annotations
 
 import hashlib
-import json
 import math
 import re
 from collections.abc import Mapping, Sequence
@@ -28,6 +15,7 @@ from typing import Any, Optional
 import numpy as np
 
 from .core.exceptions import InputValidationError
+from .core.export import MarkdownHtmlMixin, NanJsonMixin, ReportMixin
 from .core.options import as_float
 from .core.validation import labels_of, numeric
 
@@ -180,16 +168,12 @@ def _near_text(train: np.ndarray, test: np.ndarray, threshold: float, k: int) ->
     return out
 
 
-@dataclass(frozen=True)
-class LeakageReport:
+@dataclass(repr=False, frozen=True)
+class LeakageReport(NanJsonMixin, MarkdownHtmlMixin, ReportMixin):
     """Overlap between a training and a test set. ``findings`` lists each check with the affected test rows."""
 
     findings: tuple[dict[str, Any], ...]
     settings: Mapping[str, Any]
-
-    def _repr_html_(self) -> str:
-        """Rich display in Jupyter and other notebooks."""
-        return str(self.to_html())
 
     @property
     def leaked_rows(self) -> list[int]:
@@ -218,9 +202,6 @@ class LeakageReport:
                 lines.append(f"  {f['kind']:<22} {f['count']:>6}  {f['detail']}")
         return "\n".join(lines)
 
-    def __repr__(self) -> str:
-        return self.summary()
-
     def to_dict(self) -> dict[str, Any]:
         from .core.result import _json_safe
 
@@ -229,18 +210,10 @@ class LeakageReport:
         )
         return out
 
-    def to_json(self, *, indent: Optional[int] = 2) -> str:
-        return json.dumps(self.to_dict(), indent=indent)
-
     def to_markdown(self, *, digits: int = 3) -> str:
         rows = ["| Check | Count | Detail |", "| --- | ---: | --- |"]
         rows += [f"| {f['kind']} | {f['count']} | {f['detail']} |" for f in self.findings]
         return "\n".join(rows) + "\n"
-
-    def to_html(self, *, digits: int = 3) -> str:
-        from .html_report import _markdown_tables
-
-        return _markdown_tables(self.to_markdown(digits=digits))
 
 
 def leakage_report(
@@ -399,8 +372,8 @@ def leakage_report(
 # ------------------------------------------------------------------------------------------------ label issues
 
 
-@dataclass(frozen=True)
-class LabelIssues:
+@dataclass(repr=False, frozen=True)
+class LabelIssues(NanJsonMixin, MarkdownHtmlMixin, ReportMixin):
     """Examples whose given label looks wrong, ranked by how unlikely the label is under the model."""
 
     indices: np.ndarray
@@ -412,10 +385,6 @@ class LabelIssues:
     confident_joint: np.ndarray
     n: int
 
-    def _repr_html_(self) -> str:
-        """Rich display in Jupyter and other notebooks."""
-        return str(self.to_html())
-
     def summary(self) -> str:
         lines = [
             f"Label issues (confident learning): {self.indices.size} of {self.n} examples "
@@ -424,9 +393,6 @@ class LabelIssues:
         for i, g, s, c in list(zip(self.indices, self.given, self.suggested, self.self_confidence))[:10]:
             lines.append(f"  row {int(i):<7} labelled {g!s:<10} looks like {s!s:<10} (p(label)={c:.3f})")
         return "\n".join(lines)
-
-    def __repr__(self) -> str:
-        return self.summary()
 
     def to_dict(self) -> dict[str, Any]:
         from .core.result import _json_safe
@@ -445,9 +411,6 @@ class LabelIssues:
         )
         return out
 
-    def to_json(self, *, indent: Optional[int] = 2) -> str:
-        return json.dumps(self.to_dict(), indent=indent)
-
     def to_markdown(self, *, digits: int = 3) -> str:
         rows = ["| Row | Given | Suggested | p(given label) |", "| ---: | --- | --- | ---: |"]
         rows += [
@@ -455,11 +418,6 @@ class LabelIssues:
             for i, g, s, c in zip(self.indices, self.given, self.suggested, self.self_confidence)
         ]
         return "\n".join(rows) + "\n"
-
-    def to_html(self, *, digits: int = 3) -> str:
-        from .html_report import _markdown_tables
-
-        return _markdown_tables(self.to_markdown(digits=digits))
 
 
 def label_issues(y: Any, pred_probs: Any, *, classes: Any = None) -> LabelIssues:
@@ -510,8 +468,8 @@ def _confident_learning_flags(yi: np.ndarray, p: np.ndarray) -> np.ndarray:
     return np.asarray((n_conf > 0) & (pred != yi) & (argmax != yi))
 
 
-@dataclass(frozen=True)
-class LabelIssueRows:
+@dataclass(repr=False, frozen=True)
+class LabelIssueRows(NanJsonMixin, MarkdownHtmlMixin, ReportMixin):
     """Rows with a suspicious label: ``indices`` (most suspicious first), a ``score`` per row (lower = more
     suspicious) and a plain ``detail`` per row."""
 
@@ -522,10 +480,6 @@ class LabelIssueRows:
     n: int
     method: str
 
-    def _repr_html_(self) -> str:
-        """Rich display in Jupyter and other notebooks."""
-        return str(self.to_html())
-
     def summary(self) -> str:
         lines = [
             f"Label issues ({self.kind}, {self.method}): {self.indices.size} of {self.n} examples "
@@ -534,9 +488,6 @@ class LabelIssueRows:
         for i, d in list(zip(self.indices, self.details))[:10]:
             lines.append(f"  row {int(i):<7} {d}")
         return "\n".join(lines)
-
-    def __repr__(self) -> str:
-        return self.summary()
 
     def to_dict(self) -> dict[str, Any]:
         from .core.result import _json_safe
@@ -553,20 +504,12 @@ class LabelIssueRows:
         )
         return out
 
-    def to_json(self, *, indent: Optional[int] = 2) -> str:
-        return json.dumps(self.to_dict(), indent=indent)
-
     def to_markdown(self, *, digits: int = 3) -> str:
         rows = ["| Row | Score | Detail |", "| ---: | ---: | --- |"]
         rows += [
             f"| {int(i)} | {s:.{digits}g} | {d} |" for i, s, d in zip(self.indices, self.scores, self.details)
         ]
         return "\n".join(rows) + "\n"
-
-    def to_html(self, *, digits: int = 3) -> str:
-        from .html_report import _markdown_tables
-
-        return _markdown_tables(self.to_markdown(digits=digits))
 
 
 def label_issues_multilabel(y: Any, pred_probs: Any, *, labels: Optional[Sequence[Any]] = None) -> LabelIssueRows:
@@ -635,8 +578,8 @@ def label_issues_regression(y: Any, pred: Any, *, threshold: float = 3.5) -> Lab
 # -------------------------------------------------------------------------------------------------- data cards
 
 
-@dataclass(frozen=True)
-class DatasetCard:
+@dataclass(repr=False, frozen=True)
+class DatasetCard(NanJsonMixin, MarkdownHtmlMixin, ReportMixin):
     """A summary of a data set for a paper's methods section or a model card."""
 
     n: int
@@ -644,10 +587,6 @@ class DatasetCard:
     target: Optional[dict[str, Any]]
     groups: dict[str, dict[str, int]]
     duplicates: int
-
-    def _repr_html_(self) -> str:
-        """Rich display in Jupyter and other notebooks."""
-        return str(self.to_html())
 
     def summary(self) -> str:
         lines = [f"Data set: {self.n} rows, {len(self.columns)} columns, {self.duplicates} duplicate rows"]
@@ -661,9 +600,6 @@ class DatasetCard:
             extra = f"mean {c['mean']:.3g}, SD {c['sd']:.3g}" if "mean" in c else f"{c['unique']} distinct"
             lines.append(f"  {c['name']:<20} {c['type']:<11} missing {c['missing']:.1%}  {extra}")
         return "\n".join(lines)
-
-    def __repr__(self) -> str:
-        return self.summary()
 
     def to_dict(self) -> dict[str, Any]:
         from .core.result import _json_safe
@@ -679,9 +615,6 @@ class DatasetCard:
         )
         return out
 
-    def to_json(self, *, indent: Optional[int] = 2) -> str:
-        return json.dumps(self.to_dict(), indent=indent)
-
     def to_markdown(self, *, digits: int = 3) -> str:
         rows = ["| Column | Type | Missing | Summary |", "| --- | --- | ---: | --- |"]
         for c in self.columns:
@@ -691,11 +624,6 @@ class DatasetCard:
             rows += ["", "| Target class | Count | Share |", "| --- | ---: | ---: |"]
             rows += [f"| {k} | {v} | {v / self.n:.1%} |" for k, v in self.target["counts"].items()]
         return "\n".join(rows) + "\n"
-
-    def to_html(self, *, digits: int = 3) -> str:
-        from .html_report import _markdown_tables
-
-        return _markdown_tables(self.to_markdown(digits=digits))
 
 
 def dataset_card(
@@ -799,18 +727,14 @@ def _near_text_within(
     return count, sorted(rows), sorted(examples)
 
 
-@dataclass(frozen=True)
-class DataIssues:
+@dataclass(repr=False, frozen=True)
+class DataIssues(NanJsonMixin, ReportMixin):
     """Problems inside one data set. ``findings``: one entry per check with ``kind``, ``count``, ``detail`` and
     the affected ``rows`` (and ``pairs`` / ``groups`` / ``columns`` where relevant)."""
 
     findings: tuple[dict[str, Any], ...]
     n: int
     settings: Mapping[str, Any]
-
-    def _repr_html_(self) -> str:
-        """Rich display in Jupyter and other notebooks."""
-        return str(self.to_html())
 
     @property
     def clean(self) -> bool:
@@ -831,9 +755,6 @@ class DataIssues:
             lines.append(f"  {mark} {f['kind']:<28} {f['count']:>6}  {f['detail']}")
         return "\n".join(lines)
 
-    def __repr__(self) -> str:
-        return self.summary()
-
     def to_dict(self) -> dict[str, Any]:
         from .core.result import _json_safe
 
@@ -841,9 +762,6 @@ class DataIssues:
             {"n": self.n, "findings": list(self.findings), "settings": dict(self.settings)}
         )
         return out
-
-    def to_json(self, *, indent: Optional[int] = 2) -> str:
-        return json.dumps(self.to_dict(), indent=indent)
 
     def to_markdown(self) -> str:
         rows = ["| Check | Count | Detail |", "| --- | ---: | --- |"]
@@ -1060,8 +978,8 @@ def data_issues(
 # ----------------------------------------------------------------------------------------------- annotators
 
 
-@dataclass(frozen=True)
-class AnnotatorReport:
+@dataclass(repr=False, frozen=True)
+class AnnotatorReport(NanJsonMixin, MarkdownHtmlMixin, ReportMixin):
     """Quality of each annotator. ``rows``: per annotator the number of items, agreement with the majority of
     the other annotators (leave-one-out) with a Wilson interval, Cohen's kappa against that consensus, and
     whether the annotator agrees clearly less than the rest (``flagged``; Holm-adjusted two-proportion test).
@@ -1072,10 +990,6 @@ class AnnotatorReport:
     n_items: int
     n_annotators: int
     level: float
-
-    def _repr_html_(self) -> str:
-        """Rich display in Jupyter and other notebooks."""
-        return str(self.to_html())
 
     @property
     def flagged(self) -> list[Any]:
@@ -1094,9 +1008,6 @@ class AnnotatorReport:
             )
         return "\n".join(lines)
 
-    def __repr__(self) -> str:
-        return self.summary()
-
     def to_dict(self) -> dict[str, Any]:
         from .core.result import _json_safe
 
@@ -1110,9 +1021,6 @@ class AnnotatorReport:
             }
         )
         return out
-
-    def to_json(self, *, indent: Optional[int] = 2) -> str:
-        return json.dumps(self.to_dict(), indent=indent)
 
     def to_markdown(self, *, digits: int = 3) -> str:
         d = digits
@@ -1128,11 +1036,6 @@ class AnnotatorReport:
             for r in self.rows
         ]
         return "\n".join(rows) + "\n"
-
-    def to_html(self, *, digits: int = 3) -> str:
-        from .html_report import _markdown_tables
-
-        return _markdown_tables(self.to_markdown(digits=digits))
 
 
 def annotator_report(ratings: Any, *, alpha: float = 0.05, level: float = 0.95) -> AnnotatorReport:

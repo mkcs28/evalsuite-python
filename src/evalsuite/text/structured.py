@@ -1,9 +1,8 @@
-"""Instruction following and structured output: JSON validity and JSON Schema compliance, XML validity,
-required-field accuracy, tool-call selection and arguments, API-call success, format compliance, constraint
+"""Instruction following and structured output: JSON validity and JSON Schema compliance, XML validity, required-
+field accuracy, tool-call selection and arguments, API-call success, format compliance, constraint
 satisfaction, multi-turn instruction retention and unwanted extra content.
 
-JSON Schema validation is built in (the common Draft 2020-12 keywords listed in ``SUPPORTED_KEYWORDS``), so no
-extra dependency is needed; unknown keywords raise an error instead of being ignored silently.
+Module notes and examples: docs/modules.md#evalsuitetextstructured.
 """
 
 from __future__ import annotations
@@ -19,7 +18,7 @@ import numpy as np
 
 from ..core.exceptions import InputValidationError
 from ..core.options import as_list
-from ..core.registry import register
+from ..core.registry import registrar
 from ..core.result import MetricResult
 from ..core.validation import items_of
 from ._common import per_item
@@ -126,14 +125,15 @@ def _try_json(text: str, mode: str) -> tuple[bool, Any]:
         return False, None
 
 
-@register(
-    category=_C,
+_reg = registrar(category=_C, range="[0, 1]")
+
+
+@_reg(
     task="structured-output",
     name="JSON validity",
     definition="Share of outputs that parse as JSON (the whole output, or the fenced / embedded JSON in lenient "
     "modes).",
     formula="parseable outputs / outputs",
-    range="[0, 1]",
     input_requirements=("outputs",),
     references=("Bray T. The JavaScript Object Notation (JSON) data interchange format. RFC 8259. 2017.",),
 )
@@ -345,14 +345,12 @@ def validate_json_schema(instance: Any, schema: Mapping[str, Any]) -> list[str]:
     return _errors(instance, schema, schema, "$")
 
 
-@register(
-    category=_C,
+@_reg(
     task="structured-output",
     name="JSON Schema compliance",
     definition="Share of outputs that parse as JSON and validate against a JSON Schema (types, required and "
     "additional properties, enums, ranges, patterns, arrays, combinators, local $ref).",
     formula="outputs valid against the schema / outputs",
-    range="[0, 1]",
     input_requirements=("outputs", "schema"),
     references=(_REF_JSONSCHEMA,),
 )
@@ -379,14 +377,12 @@ def json_schema_compliance(
     return _rate("json_schema_compliance", "JSON Schema compliance", ok, {"mode": mode, "errors": errors}, average)
 
 
-@register(
-    category=_C,
+@_reg(
     task="structured-output",
     name="XML validity",
     definition="Share of outputs that are well-formed XML (one root element); document type declarations are "
     "rejected so that untrusted output cannot trigger entity expansion.",
     formula="well-formed outputs / outputs",
-    range="[0, 1]",
     input_requirements=("outputs",),
     references=(_REF_XML,),
 )
@@ -421,14 +417,12 @@ def _get(obj: Any, path: str) -> tuple[bool, Any]:
     return True, node
 
 
-@register(
-    category=_C,
+@_reg(
     task="structured-output",
     name="Required-field accuracy",
     definition="Share of expected fields (dotted paths) present in the parsed output with the expected value, "
     "pooled over all examples; a missing field or unparseable output counts as wrong.",
     formula="correct fields / expected fields",
-    range="[0, 1]",
     input_requirements=("expected", "outputs"),
     references=(_REF_BFCL,),
 )
@@ -501,14 +495,12 @@ def _pair_calls(exp: list[list[dict[str, Any]]], pred: list[list[dict[str, Any]]
         raise InputValidationError("expected_calls and predicted_calls must be non-empty and the same length.")
 
 
-@register(
-    category=_C,
+@_reg(
     task="tool-use",
     name="Tool-selection accuracy",
     definition="Share of examples whose predicted tool calls name exactly the expected tools (as a multiset; "
     "order ignored unless ordered=True).",
     formula="mean[tools(predicted) = tools(expected)]",
-    range="[0, 1]",
     input_requirements=("expected_calls", "predicted_calls"),
     references=(_REF_BFCL,),
 )
@@ -527,14 +519,12 @@ def tool_selection_accuracy(
     return _rate("tool_selection_accuracy", "Tool-selection accuracy", ok, {"ordered": ordered}, average)
 
 
-@register(
-    category=_C,
+@_reg(
     task="tool-use",
     name="Tool-argument accuracy",
     definition="Share of expected tool calls reproduced with the right tool and exactly the expected arguments "
     "(JSON equality after optional normalisation); calls are matched by tool name in order.",
     formula="expected calls matched with equal arguments / expected calls",
-    range="[0, 1]",
     input_requirements=("expected_calls", "predicted_calls"),
     references=(_REF_BFCL,),
 )
@@ -565,14 +555,12 @@ def tool_argument_accuracy(expected_calls: Any, predicted_calls: Any, *, normali
     )
 
 
-@register(
-    category=_C,
+@_reg(
     task="tool-use",
     name="Tool-call precision, recall and F1",
     definition="Matching of predicted to expected calls (same tool, and same arguments unless "
     "match='name'), pooled over examples: precision over predicted calls, recall over expected calls.",
     formula="F1 = 2PR/(P+R), P = matched/predicted, R = matched/expected",
-    range="[0, 1]",
     input_requirements=("expected_calls", "predicted_calls"),
     references=(_REF_BFCL,),
 )
@@ -616,14 +604,12 @@ def tool_call_f1(expected_calls: Any, predicted_calls: Any, *, match: str = "arg
     )
 
 
-@register(
-    category=_C,
+@_reg(
     task="tool-use",
     name="API-call success rate",
     definition="Share of tool or API calls that completed successfully (status flags, HTTP status codes below "
     "400, or exceptions recorded as failures).",
     formula="successful calls / calls",
-    range="[0, 1]",
     input_requirements=("results",),
     references=(_REF_BFCL,),
 )
@@ -662,14 +648,12 @@ def _check_matrix(checks: Any, name: str) -> list[list[bool]]:
     return out
 
 
-@register(
-    category=_C,
+@_reg(
     task="instruction-following",
     name="Instruction compliance rate",
     definition="Share of outputs that satisfy every instruction checked for them (IFEval prompt-level strict "
     "accuracy).",
     formula="outputs with all checks passed / outputs",
-    range="[0, 1]",
     input_requirements=("checks",),
     references=(_REF_IFEVAL,),
 )
@@ -680,14 +664,12 @@ def instruction_compliance_rate(checks: Any) -> MetricResult:
     return _rate("instruction_compliance_rate", "Instruction compliance rate", [all(r) for r in m])
 
 
-@register(
-    category=_C,
+@_reg(
     task="instruction-following",
     name="Constraint satisfaction rate",
     definition="Share of individual constraints satisfied, pooled over all outputs (IFEval instruction-level "
     "accuracy).",
     formula="satisfied constraints / constraints",
-    range="[0, 1]",
     input_requirements=("checks",),
     references=(_REF_IFEVAL,),
 )
@@ -704,14 +686,12 @@ def constraint_satisfaction_rate(checks: Any) -> MetricResult:
     )
 
 
-@register(
-    category=_C,
+@_reg(
     task="instruction-following",
     name="Format compliance",
     definition="Share of outputs that fully match a required format, given as a regular expression (for "
     "example a refusal template or an answer line such as 'Answer: <letter>').",
     formula="outputs matching the format / outputs",
-    range="[0, 1]",
     input_requirements=("outputs", "pattern"),
     references=(_REF_IFEVAL,),
 )
@@ -740,14 +720,12 @@ def format_compliance(
     )
 
 
-@register(
-    category=_C,
+@_reg(
     task="instruction-following",
     name="Multi-turn instruction retention",
     definition="Share of later turns in which instructions given earlier in the conversation are still "
     "satisfied, pooled over conversations.",
     formula="later-turn checks passed / later-turn checks",
-    range="[0, 1]",
     input_requirements=("turn_checks",),
     references=(_REF_MULTI,),
 )
@@ -771,14 +749,12 @@ def instruction_retention(turn_checks: Any) -> MetricResult:
     )
 
 
-@register(
-    category=_C,
+@_reg(
     task="structured-output",
     name="Unwanted extra-content rate",
     definition="Share of outputs that contain text beyond the requested payload, e.g. prose or code fences "
     "around JSON that should stand alone.",
     formula="outputs with extra content / outputs",
-    range="[0, 1]",
     input_requirements=("outputs",),
     references=(_REF_IFEVAL,),
     higher_is_better=False,

@@ -14,11 +14,14 @@ evaluation into one consistent, validated, documented framework.
 > **On an older version? Upgrade once:** `pip install -U evalsuite-python`. From 1.1.2 on, EvalSuite tells you
 > when a newer release is out (`evalsuite upgrade`).
 
-> **Status: stable (2.1.9).** [Example notebooks](https://github.com/mkcs28/evalsuite-python/blob/main/notebooks/README.md) (Colab) ·
+> **Status: stable (2.2.0).** [Example notebooks](https://github.com/mkcs28/evalsuite-python/blob/main/notebooks/README.md) (Colab) ·
 > [in-browser tools](https://evalsuite-nine.vercel.app/tools) · [changelog](https://github.com/mkcs28/evalsuite-python/blob/main/CHANGELOG.md)
 
 **What's new**
 
+- **2.2.0** — about 3,600 fewer lines with the same API and identical results; BLEU / ROUGE bootstrap
+  70–120× faster; Cliff's delta and surface distances faster; notes on small test sets and rare classes in
+  `evaluate()`; housekeeping after upgrades.
 - **2.1.9** — Python 3.10+ and NumPy 2.0+; `import evalsuite` in about 10 ms; bootstrap intervals for
   regression metrics, Cohen's kappa, log loss and Brier score 3–30× faster (identical intervals); did-you-mean
   hints for misspelled options; results can be pickled and rebuilt from JSON.
@@ -585,7 +588,7 @@ scripts, no external requests).
 ## Evaluation in pull requests
 
 ```yaml
-- uses: mkcs28/evalsuite-python@v2.1.9
+- uses: mkcs28/evalsuite-python@v2.2.0
   with:
     predictions: predictions.csv
     y-true: label

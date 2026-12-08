@@ -1,13 +1,11 @@
-"""Calibration of predicted probabilities: maximum calibration error, calibration slope and intercept
-(logistic recalibration) and the Hosmer–Lemeshow goodness-of-fit test.
+"""Calibration of predicted probabilities: maximum calibration error, calibration slope and intercept (logistic
+recalibration) and the Hosmer–Lemeshow goodness-of-fit test.
 
-The calibration curve, expected calibration error and Brier score live in :mod:`evalsuite.classification`
-and are re-exported here for convenience.
+Module notes and examples: docs/modules.md#evalsuitecalibration.
 """
 
 from __future__ import annotations
 
-import json
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Any, Literal, Optional, cast
@@ -24,10 +22,10 @@ from .classification.metrics import (
     expected_calibration_error,
 )
 from .core.exceptions import EvalSuiteError, InputValidationError, StatisticalTestError, UnsupportedTaskError
-from .core.export import PathLike, csv_text, html_document, html_table, save_as
+from .core.export import PathLike, SavingReportMixin, csv_text, html_document, html_table, write_text
 from .core.frozen import FrozenMapping
 from .core.options import MAX_DRAWS, as_float, as_int, make_rng
-from .core.registry import register
+from .core.registry import registrar
 from .core.result import MetricResult, _fmt, _json_safe, _latex_escape, _latex_table
 from .core.types import ArrayLike
 from .stats.results import TestResult
@@ -74,14 +72,14 @@ def _binary(
     return y, np.asarray(ctx.y_prob, dtype=np.float64), np.asarray(ctx.weights, dtype=np.float64)
 
 
-@register(
-    category=_C,
-    task="binary",
+_reg = registrar(category=_C, task="binary", input_requirements=("y_true", "y_prob"))
+
+
+@_reg(
     name="Maximum calibration error",
     definition="Largest gap between observed frequency and mean predicted probability over probability bins.",
     formula="MCE = max_b |acc_b − conf_b|",
     range="[0, 1]",
-    input_requirements=("y_true", "y_prob"),
     references=(_REF_NAEINI,),
     higher_is_better=False,
 )
@@ -155,15 +153,12 @@ def _need_both(y: NDArray[np.float64], what: str) -> None:
         raise InputValidationError(f"{what} needs both outcomes (0 and 1) in y_true.")
 
 
-@register(
-    category=_C,
-    task="binary",
+@_reg(
     name="Calibration slope",
     definition="Slope b of the logistic recalibration model logit P(y=1) = a + b · logit(p). 1 is ideal; below "
     "1 means predictions are too extreme (overfitting), above 1 too moderate.",
     formula="logit P(y=1) = a + b · logit(p̂)",
     range="(−∞, ∞), ideal 1",
-    input_requirements=("y_true", "y_prob"),
     references=(_REF_COX, _REF_VC),
     higher_is_better=None,
 )
@@ -181,15 +176,12 @@ def calibration_slope(
     return MetricResult("calibration_slope", "Calibration slope", float(b), {"intercept": float(a)})
 
 
-@register(
-    category=_C,
-    task="binary",
+@_reg(
     name="Calibration intercept",
     definition="Calibration-in-the-large: intercept a of logit P(y=1) = a + logit(p) with the slope fixed at 1. "
     "0 is ideal; negative means risks are overestimated on average, positive underestimated.",
     formula="logit P(y=1) = a + logit(p̂)  (offset)",
     range="(−∞, ∞), ideal 0",
-    input_requirements=("y_true", "y_prob"),
     references=(_REF_COX, _REF_VC),
     higher_is_better=None,
 )
@@ -264,8 +256,8 @@ _REPORT_ROWS = (
 )
 
 
-@dataclass(frozen=True, eq=False)
-class CalibrationReport:
+@dataclass(repr=False, frozen=True, eq=False)
+class CalibrationReport(SavingReportMixin):
     """Calibration of one model's predicted risks: Brier score, ECE, MCE, intercept, slope and Hosmer–Lemeshow,
     plus the binned calibration curve (``curve``: prob_true, prob_pred, bin_weight)."""
 
@@ -273,10 +265,6 @@ class CalibrationReport:
     curve: Any
     params: Any = field(default_factory=dict)
     intervals: Any = field(default_factory=dict)
-
-    def _repr_html_(self) -> str:
-        """Rich display in Jupyter and other notebooks."""
-        return str(self.to_html())
 
     def __post_init__(self) -> None:
         object.__setattr__(self, "values", FrozenMapping(dict(self.values)))
@@ -308,9 +296,6 @@ class CalibrationReport:
             lines.append(f"  {label:<{width}}  {self._cell(k, digits)}   (ideal {ideal})")
         return "\n".join(lines)
 
-    def __repr__(self) -> str:
-        return self.summary()
-
     def to_dict(self) -> dict[str, Any]:
         prob_true, prob_pred, weight = self.curve
         return cast(
@@ -324,9 +309,6 @@ class CalibrationReport:
                 }
             ),
         )
-
-    def to_json(self, *, indent: Optional[int] = 2) -> str:
-        return json.dumps(self.to_dict(), indent=indent, allow_nan=False)
 
     def to_dataframe(self) -> pd.DataFrame:
         import pandas as pd
@@ -345,10 +327,7 @@ class CalibrationReport:
 
     def to_csv(self, path: Optional[PathLike] = None) -> str:
         text = csv_text(["measure", "value"], [[k, float(v)] for k, v in self.values.items()])
-        if path is not None:
-            with open(path, "w", encoding="utf-8", newline="") as fh:
-                fh.write(text)
-        return text
+        return write_text(text, path)
 
     def to_html(self, *, digits: int = 4, full: bool = True) -> str:
         body = html_table(["Measure", "Value", "Ideal"], self._rows(digits), caption="Calibration")
@@ -360,19 +339,6 @@ class CalibrationReport:
             numeric=[True, True, True],
         )
         return html_document("EvalSuite calibration", body) if full else body
-
-    def save(self, path: PathLike) -> str:
-        return save_as(
-            path,
-            {
-                "json": self.to_json,
-                "csv": self.to_csv,
-                "markdown": self.to_markdown,
-                "latex": self.to_latex,
-                "html": self.to_html,
-                "text": self.summary,
-            },
-        )
 
 
 def calibration_report(

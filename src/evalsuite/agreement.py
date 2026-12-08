@@ -1,26 +1,18 @@
 """Agreement studies: how well raters, instruments or methods agree on the same subjects.
 
->>> import evalsuite as es
->>> icc = es.icc(ratings)                    # subjects × raters matrix → all six ICC forms with CIs
->>> icc["ICC2"].value, icc["ICC2"].low, icc["ICC2"].high
->>> ba = es.bland_altman(method_a, method_b) # bias, limits of agreement (with CIs), proportional bias
->>> ccc = es.lins_ccc(method_a, method_b)    # Lin's concordance correlation with a CI
-
-ICC forms follow Shrout & Fleiss (1979) and McGraw & Wong (1996), with the exact F-based confidence intervals
-(ICC2 by Satterthwaite's approximation), as in pingouin and R's ``psych::ICC``. Bland–Altman limits use the
-Bland & Altman (1999) standard errors; Lin's CCC uses the Fisher-z interval of Lin (1989).
+Module notes and examples: docs/modules.md#evalsuiteagreement.
 """
 
 from __future__ import annotations
 
-import json
 import math
 from dataclasses import dataclass, field
-from typing import Any, Optional
+from typing import Any
 
 import numpy as np
 
 from .core.exceptions import InputValidationError
+from .core.export import MarkdownHtmlMixin, NanJsonMixin, ReportMixin
 from .core.options import as_float
 from .core.validation import numeric
 
@@ -57,8 +49,8 @@ class ICCForm:
     high: float
 
 
-@dataclass(frozen=True)
-class ICCResult:
+@dataclass(repr=False, frozen=True)
+class ICCResult(NanJsonMixin, MarkdownHtmlMixin, ReportMixin):
     """All six ICC forms for a subjects × raters table. Index by form name (``result["ICC2"]``)."""
 
     forms: tuple[ICCForm, ...]
@@ -66,10 +58,6 @@ class ICCResult:
     n_raters: int
     level: float
     anova: dict[str, float] = field(default_factory=dict)
-
-    def _repr_html_(self) -> str:
-        """Rich display in Jupyter and other notebooks."""
-        return str(self.to_html())
 
     def __getitem__(self, name: str) -> ICCForm:
         for f in self.forms:
@@ -92,9 +80,6 @@ class ICCResult:
         lines.append("  Koo & Li (2016): <0.5 poor, 0.5–0.75 moderate, 0.75–0.9 good, >0.9 excellent.")
         return "\n".join(lines)
 
-    def __repr__(self) -> str:
-        return self.summary()
-
     def to_dict(self) -> dict[str, Any]:
         from .core.result import _json_safe
 
@@ -108,15 +93,6 @@ class ICCResult:
             }
         )
         return out
-
-    def to_json(self, *, indent: Optional[int] = 2) -> str:
-        return json.dumps(self.to_dict(), indent=indent)
-
-    def to_html(self, *, digits: int = 3) -> str:
-        """The Markdown tables as an HTML fragment (escaped), e.g. for :func:`evalsuite.html_report`."""
-        from .html_report import _markdown_tables
-
-        return _markdown_tables(self.to_markdown(digits=digits))
 
     def to_markdown(self, *, digits: int = 3) -> str:
         d = digits
@@ -250,8 +226,8 @@ def icc(
     return ICCResult(forms, n, k, lv, anova)
 
 
-@dataclass(frozen=True)
-class BlandAltman:
+@dataclass(repr=False, frozen=True)
+class BlandAltman(NanJsonMixin, MarkdownHtmlMixin, ReportMixin):
     """Bland–Altman analysis of two measurement methods on the same subjects."""
 
     n: int
@@ -271,10 +247,6 @@ class BlandAltman:
     means: np.ndarray = field(repr=False)
     differences: np.ndarray = field(repr=False)
 
-    def _repr_html_(self) -> str:
-        """Rich display in Jupyter and other notebooks."""
-        return str(self.to_html())
-
     def summary(self, *, digits: int = 3) -> str:
         d = digits
         pct = f"{self.level * 100:g}%"
@@ -293,9 +265,6 @@ class BlandAltman:
             ]
         )
 
-    def __repr__(self) -> str:
-        return self.summary()
-
     def to_dict(self) -> dict[str, Any]:
         from .core.result import _json_safe
 
@@ -303,15 +272,6 @@ class BlandAltman:
             {k: v for k, v in self.__dict__.items() if k not in ("means", "differences")}
         )
         return out
-
-    def to_json(self, *, indent: Optional[int] = 2) -> str:
-        return json.dumps(self.to_dict(), indent=indent)
-
-    def to_html(self, *, digits: int = 3) -> str:
-        """The Markdown tables as an HTML fragment (escaped), e.g. for :func:`evalsuite.html_report`."""
-        from .html_report import _markdown_tables
-
-        return _markdown_tables(self.to_markdown(digits=digits))
 
     def to_markdown(self, *, digits: int = 3) -> str:
         d = digits

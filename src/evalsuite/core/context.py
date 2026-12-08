@@ -1,8 +1,6 @@
 """EvaluationContext: validate inputs once and cache shared intermediate results.
 
-Every classification metric derives from per-class counts (TP, FP, FN, TN). The context computes the
-confusion matrix once; ``evaluate()`` passes one context to all requested metrics, so ten metrics cost one
-pass over the data.
+Module notes and examples: docs/modules.md#evalsuitecorecontext.
 """
 
 from __future__ import annotations

@@ -1,19 +1,6 @@
 """Study planning: how many test items are needed for a given precision or to detect a given difference.
 
-* :func:`sample_size_proportion` — items so that a proportion (accuracy, sensitivity, ...) has a confidence
-  interval no wider than ``± half_width``.
-* :func:`sample_size_sensitivity_specificity` — total items (cases and non-cases at a given prevalence) so
-  that sensitivity and / or specificity are estimated within ``± half_width`` (Buderer 1996).
-* :func:`sample_size_two_proportions` — items to detect a difference between two models' accuracies, on the same
-  items (paired, McNemar; Connor 1987) or on separate samples (Fleiss, Levin & Paik 2003).
-* :func:`sample_size_auc` — positives and negatives for an ROC AUC interval of given width, or to show an AUC
-  above a reference value (Hanley & McNeil 1982; Obuchowski 1998).
-* :func:`sample_size_mean_difference` — pairs (or per-group observations) to detect a difference in a mean
-  score or loss (paired or two-sample t approximation).
-* ``power_*`` counterparts give the power achieved with a fixed sample.
-
-All formulas are the standard normal-approximation ones and are documented with their references; sample sizes
-are rounded up.
+Module notes and examples: docs/modules.md#evalsuitestatsplanning.
 """
 
 from __future__ import annotations
@@ -27,6 +14,7 @@ from typing import Any, Optional
 from .. import _stats as optimize
 from .. import _stats as stats
 from ..core.exceptions import InputValidationError
+from ..core.export import ReportMixin
 from ..core.options import as_float
 
 __all__ = [
@@ -42,8 +30,8 @@ __all__ = [
 ]
 
 
-@dataclass(frozen=True)
-class SampleSize:
+@dataclass(repr=False, frozen=True)
+class SampleSize(ReportMixin):
     """A planned sample size with the assumptions behind it."""
 
     n: int
@@ -62,9 +50,6 @@ class SampleSize:
         a = ", ".join(f"{k}={v:g}" if isinstance(v, float) else f"{k}={v}" for k, v in self.assumptions.items())
         extra = "".join(f"\n  {k}: {v}" for k, v in self.details.items())
         return f"n = {self.n} {self.what} ({self.method}; {a}){extra}"
-
-    def __repr__(self) -> str:
-        return self.summary()
 
 
 def _number(name: str, x: Any) -> float:

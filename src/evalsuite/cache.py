@@ -1,17 +1,6 @@
 """EvalSuite's cache folder: where downloaded benchmark data and the update-check record live.
 
->>> import evalsuite as es
->>> es.cache_info()                       # location, size, entries
->>> es.clear_cache(older_than="30d")      # or clear_cache() for everything
-
-The folder is ``$EVALSUITE_CACHE`` if set, else ``$XDG_CACHE_HOME/evalsuite``, ``%LOCALAPPDATA%\\evalsuite`` on
-Windows, or ``~/.cache/evalsuite``. From the command line: ``evalsuite cache info`` and ``evalsuite cache clear``.
-
-Automatic clearing: at most once a day, in the background after import, entries not used for
-``EVALSUITE_CACHE_MAX_AGE`` (default 90 days) are removed, then the least recently used entries until the cache is
-below ``EVALSUITE_CACHE_MAX_SIZE`` (default 2 GB). Set ``EVALSUITE_CACHE_AUTO_CLEAN=0`` to turn it off. Only
-folders EvalSuite created (they carry a marker file) are ever touched, and only whole entries (one data set
-download, one record) are removed, never part of one.
+Module notes and examples: docs/modules.md#evalsuitecache.
 """
 
 from __future__ import annotations
@@ -26,6 +15,7 @@ from pathlib import Path
 from typing import Any, Optional, Union
 
 from .core.exceptions import InputValidationError
+from .core.export import ReportMixin
 
 __all__ = ["CacheInfo", "cache_dir", "cache_info", "clear_cache"]
 
@@ -108,8 +98,8 @@ def _entries(root: Path) -> list[tuple[Path, int, float]]:
     return out
 
 
-@dataclass(frozen=True)
-class CacheInfo:
+@dataclass(repr=False, frozen=True)
+class CacheInfo(ReportMixin):
     """What the cache holds."""
 
     path: str
@@ -136,9 +126,6 @@ class CacheInfo:
         for e in sorted(self.entries, key=lambda e: -e["size_bytes"])[:15]:
             lines.append(f"  {_human(e['size_bytes']):>9}  {e['days_unused']:6.1f} days unused  {e['name']}")
         return "\n".join(lines)
-
-    def __repr__(self) -> str:
-        return self.summary()
 
 
 def _human(n: float) -> str:

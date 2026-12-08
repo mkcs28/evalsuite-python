@@ -1,22 +1,10 @@
 """Multi-label classification and ranked retrieval / recommendation reports, with confidence intervals.
 
->>> import evalsuite as es
->>> es.multilabel_report(Y_true, Y_pred, Y_score)        # n × labels 0/1 matrices (+ scores for ranking metrics)
->>> es.ranking_report(qrels, {"bm25": run_a, "dense": run_b}, k=10)
-
-``multilabel_report``: subset accuracy, Hamming loss, micro / macro / sample-averaged precision, recall and F1,
-Jaccard, and with scores label-ranking average precision, coverage error, ranking loss and micro / macro ROC AUC
-(definitions as scikit-learn), each with a percentile bootstrap interval over examples, plus a per-label table.
-
-``ranking_report``: per-query nDCG@k, AP@k, reciprocal rank, precision@k and recall@k (trec_eval conventions:
-linear gains, log2 discount, AP and recall over all relevant documents in the judgements), averaged over queries
-with bootstrap intervals, and paired randomization tests (Smucker, Allan & Carterette 2007) of every system
-against a baseline with Holm adjustment.
+Module notes and examples: docs/modules.md#evalsuitemultilabel.
 """
 
 from __future__ import annotations
 
-import json
 import math
 import warnings
 from collections.abc import Mapping, Sequence
@@ -26,6 +14,7 @@ from typing import Any, Optional
 import numpy as np
 
 from .core.exceptions import InputValidationError
+from .core.export import MarkdownHtmlMixin, NanJsonMixin, ReportMixin
 from .core.options import MAX_DRAWS, as_float, as_int, make_rng
 
 __all__ = [
@@ -160,17 +149,13 @@ def _all_metrics(Y: np.ndarray, P: np.ndarray, S: Optional[np.ndarray], M: np.nd
     return {k: out[k] for k in order if k in out}
 
 
-@dataclass(frozen=True)
-class MultilabelReport:
+@dataclass(repr=False, frozen=True)
+class MultilabelReport(NanJsonMixin, MarkdownHtmlMixin, ReportMixin):
     """Multi-label metrics with bootstrap intervals (``metrics[name] = {value, low, high}``) and per-label rows."""
 
     metrics: dict[str, dict[str, float]]
     labels: tuple[dict[str, Any], ...]
     settings: Mapping[str, Any]
-
-    def _repr_html_(self) -> str:
-        """Rich display in Jupyter and other notebooks."""
-        return str(self.to_html())
 
     def __getitem__(self, name: str) -> float:
         return float(self.metrics[name]["value"])
@@ -187,9 +172,6 @@ class MultilabelReport:
             lines.append(f"  Undefined on these data (left out): {', '.join(s['undefined'])}")
         return "\n".join(lines)
 
-    def __repr__(self) -> str:
-        return self.summary()
-
     def to_dict(self) -> dict[str, Any]:
         from .core.result import _json_safe
 
@@ -197,15 +179,6 @@ class MultilabelReport:
             {"metrics": self.metrics, "labels": list(self.labels), "settings": dict(self.settings)}
         )
         return out
-
-    def to_json(self, *, indent: Optional[int] = 2) -> str:
-        return json.dumps(self.to_dict(), indent=indent)
-
-    def to_html(self, *, digits: int = 3) -> str:
-        """The Markdown tables as an HTML fragment (escaped), e.g. for :func:`evalsuite.html_report`."""
-        from .html_report import _markdown_tables
-
-        return _markdown_tables(self.to_markdown(digits=digits))
 
     def to_markdown(self, *, digits: int = 3) -> str:
         d = digits
@@ -355,17 +328,13 @@ def _per_query(rel: Mapping[str, float], ranked: list[str], k: int) -> dict[str,
     }
 
 
-@dataclass(frozen=True)
-class RankingReport:
+@dataclass(repr=False, frozen=True)
+class RankingReport(NanJsonMixin, MarkdownHtmlMixin, ReportMixin):
     """Retrieval / recommendation metrics per system with intervals and tests against a baseline."""
 
     systems: tuple[dict[str, Any], ...]
     per_query: Mapping[str, Mapping[str, Mapping[str, float]]]
     settings: Mapping[str, Any]
-
-    def _repr_html_(self) -> str:
-        """Rich display in Jupyter and other notebooks."""
-        return str(self.to_html())
 
     def best(self, metric: str = "ndcg") -> str:
         return str(max(self.systems, key=lambda s: s[metric]["value"])["system"])
@@ -388,23 +357,11 @@ class RankingReport:
             lines.append(line)
         return "\n".join(lines)
 
-    def __repr__(self) -> str:
-        return self.summary()
-
     def to_dict(self) -> dict[str, Any]:
         from .core.result import _json_safe
 
         out: dict[str, Any] = _json_safe({"systems": list(self.systems), "settings": dict(self.settings)})
         return out
-
-    def to_json(self, *, indent: Optional[int] = 2) -> str:
-        return json.dumps(self.to_dict(), indent=indent)
-
-    def to_html(self, *, digits: int = 3) -> str:
-        """The Markdown tables as an HTML fragment (escaped), e.g. for :func:`evalsuite.html_report`."""
-        from .html_report import _markdown_tables
-
-        return _markdown_tables(self.to_markdown(digits=digits))
 
     def to_markdown(self, *, digits: int = 3) -> str:
         d = digits

@@ -1,39 +1,27 @@
-"""Semantic segmentation metrics: overlap (Dice, IoU, pixel accuracy) and boundary/surface metrics
-(Boundary IoU, Hausdorff distance, HD95, average symmetric surface distance).
+"""Semantic segmentation metrics: overlap (Dice, IoU, pixel accuracy) and boundary/surface metrics (Boundary IoU,
+Hausdorff distance, HD95, average symmetric surface distance).
 
-Input conventions (stated once, applied everywhere):
-
-* ``y_true`` and ``y_pred`` are integer label masks with the same shape. A 2-D array is one image. For
-  three or more dimensions the **first axis indexes images** (``(N, H, W)`` or ``(N, D, H, W)``); pass a
-  single 3-D volume as ``volume[None]``. A list of arrays allows images of different sizes.
-* Boolean masks are treated as labels {0, 1}.
-* ``ignore_index`` pixels are excluded from every count (for example 255 for "void").
-* ``aggregate="dataset"`` (default) sums pixel counts over all images before computing each class's score
-  (the standard for semantic segmentation benchmarks); ``"image"`` computes the score per image and averages
-  the images (the usual convention in medical imaging).
-* A class absent from both the truth and the prediction has an undefined score. It is NaN per class and is
-  left out of the macro average (``empty="ignore"``); ``empty=1.0`` counts it as perfect instead.
+Module notes and examples: docs/modules.md#evalsuitevisionsegmentation.
 """
 
 from __future__ import annotations
 
 import functools
-import json
 import math
 import warnings
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
-from typing import TYPE_CHECKING, Any, Literal, Optional, Union, cast
+from typing import TYPE_CHECKING, Any, Literal, Optional, Protocol, Union, cast
 
 import numpy as np
 from numpy.typing import NDArray
 
 from .._native import array_view, core
 from ..core.exceptions import InputValidationError, UndefinedMetricWarning
-from ..core.export import PathLike, csv_text, html_document, html_table, save_as
+from ..core.export import PathLike, SavingReportMixin, csv_text, html_document, html_table, write_text
 from ..core.frozen import FrozenMapping
 from ..core.options import as_float, as_int
-from ..core.registry import register
+from ..core.registry import registrar
 from ..core.result import MetricResult, _fmt, _json_safe, _latex_escape, _latex_table
 from ..core.types import ArrayLike
 
@@ -345,101 +333,98 @@ def _overlap(
     return MetricResult(kind, name, value, params)
 
 
-@register(
-    category=_C,
-    task="segmentation",
+_reg = registrar(
+    category=_C, task="segmentation", input_requirements=("y_true mask", "y_pred mask"), range="[0, 1]"
+)
+
+
+class _OverlapMetric(Protocol):
+    def __call__(
+        self,
+        y_true: Masks,
+        y_pred: Masks,
+        *,
+        num_classes: Optional[int] = None,
+        labels: Optional[Sequence[int]] = None,
+        ignore_index: Optional[int] = None,
+        average: Average = "macro",
+        aggregate: Aggregate = "dataset",
+        include_background: bool = True,
+        empty: Empty = "ignore",
+    ) -> MetricResult: ...
+
+
+def _overlap_metric(metric: Literal["dice", "iou"], name: str, doc: str) -> _OverlapMetric:
+    """Dice and IoU: one signature and one body."""
+
+    def fn(
+        y_true: Masks,
+        y_pred: Masks,
+        *,
+        num_classes: Optional[int] = None,
+        labels: Optional[Sequence[int]] = None,
+        ignore_index: Optional[int] = None,
+        average: Average = "macro",
+        aggregate: Aggregate = "dataset",
+        include_background: bool = True,
+        empty: Empty = "ignore",
+    ) -> MetricResult:
+        if num_classes is not None:
+            num_classes = as_int(num_classes, "num_classes", minimum=1, maximum=10_000_000)
+        return _overlap(
+            metric,
+            name,
+            y_true,
+            y_pred,
+            num_classes=num_classes,
+            labels=labels,
+            ignore_index=ignore_index,
+            average=average,
+            aggregate=aggregate,
+            include_background=include_background,
+            empty=empty,
+        )
+
+    fn.__name__ = fn.__qualname__ = metric
+    fn.__doc__ = doc
+    return fn
+
+
+dice = _reg(
     name="Dice coefficient",
     definition="Overlap between predicted and true region of a class: twice the intersection over the sum of "
     "the two areas (identical to the F1 score on pixels).",
     formula="Dice = 2|A ∩ B| / (|A| + |B|) = 2TP / (2TP + FP + FN)",
-    range="[0, 1]",
-    input_requirements=("y_true mask", "y_pred mask"),
     references=(_REF_DICE, _REF_MAIER),
-)
-def dice(
-    y_true: Masks,
-    y_pred: Masks,
-    *,
-    num_classes: Optional[int] = None,
-    labels: Optional[Sequence[int]] = None,
-    ignore_index: Optional[int] = None,
-    average: Average = "macro",
-    aggregate: Aggregate = "dataset",
-    include_background: bool = True,
-    empty: Empty = "ignore",
-) -> MetricResult:
-    """Dice coefficient (Sørensen–Dice) per class.
+)(
+    _overlap_metric(
+        "dice",
+        "Dice",
+        """Dice coefficient (Sørensen–Dice) per class.
 
     ``average``: ``"macro"`` (mean over classes, default), ``"micro"`` (pooled pixels), ``"weighted"`` (by
     true pixel count) or ``None`` (per class). See :mod:`evalsuite.vision.segmentation` for ``aggregate``,
     ``empty`` and the input conventions.
-    """
-    if num_classes is not None:
-        num_classes = as_int(num_classes, "num_classes", minimum=1, maximum=10_000_000)
-    return _overlap(
-        "dice",
-        "Dice",
-        y_true,
-        y_pred,
-        num_classes=num_classes,
-        labels=labels,
-        ignore_index=ignore_index,
-        average=average,
-        aggregate=aggregate,
-        include_background=include_background,
-        empty=empty,
+    """,
     )
-
-
-@register(
-    category=_C,
-    task="segmentation",
+)
+iou = _reg(
     name="Intersection over union (Jaccard)",
     definition="Overlap between predicted and true region of a class: intersection over union.",
     formula="IoU = |A ∩ B| / |A ∪ B| = TP / (TP + FP + FN)",
-    range="[0, 1]",
-    input_requirements=("y_true mask", "y_pred mask"),
     references=(_REF_JACCARD, _REF_VOC),
-)
-def iou(
-    y_true: Masks,
-    y_pred: Masks,
-    *,
-    num_classes: Optional[int] = None,
-    labels: Optional[Sequence[int]] = None,
-    ignore_index: Optional[int] = None,
-    average: Average = "macro",
-    aggregate: Aggregate = "dataset",
-    include_background: bool = True,
-    empty: Empty = "ignore",
-) -> MetricResult:
-    """Intersection over union (Jaccard index) per class; same options as :func:`dice`."""
-    if num_classes is not None:
-        num_classes = as_int(num_classes, "num_classes", minimum=1, maximum=10_000_000)
-    return _overlap(
-        "iou",
-        "IoU",
-        y_true,
-        y_pred,
-        num_classes=num_classes,
-        labels=labels,
-        ignore_index=ignore_index,
-        average=average,
-        aggregate=aggregate,
-        include_background=include_background,
-        empty=empty,
+)(
+    _overlap_metric(
+        "iou", "IoU", "Intersection over union (Jaccard index) per class; same options as :func:`dice`."
     )
+)
 
 
-@register(
-    category=_C,
-    task="segmentation",
+@_reg(
     name="Mean intersection over union (mIoU)",
     definition="IoU of each class from pixel counts summed over the dataset, averaged over the classes that "
     "occur: the standard semantic segmentation benchmark score.",
     formula="mIoU = (1/K) Σ_k TP_k / (TP_k + FP_k + FN_k)",
-    range="[0, 1]",
-    input_requirements=("y_true mask", "y_pred mask"),
     references=(_REF_VOC, _REF_LONG),
 )
 def miou(
@@ -463,14 +448,10 @@ def miou(
     return MetricResult("miou", "mIoU", float(r), r.params)
 
 
-@register(
-    category=_C,
-    task="segmentation",
+@_reg(
     name="Pixel accuracy",
     definition="Proportion of (non-ignored) pixels whose class is predicted correctly.",
     formula="Σ_k TP_k / N_pixels",
-    range="[0, 1]",
-    input_requirements=("y_true mask", "y_pred mask"),
     references=(_REF_LONG,),
 )
 def pixel_accuracy(y_true: Masks, y_pred: Masks, *, ignore_index: Optional[int] = None) -> MetricResult:
@@ -485,15 +466,11 @@ def pixel_accuracy(y_true: Masks, y_pred: Masks, *, ignore_index: Optional[int] 
     return MetricResult("pixel_accuracy", "Pixel accuracy", correct / total, {"ignore_index": ignore_index})
 
 
-@register(
-    category=_C,
-    task="segmentation",
+@_reg(
     name="Mean pixel accuracy",
     definition="Per-class pixel recall (correct pixels of the class over its true pixels), averaged over the "
     "classes that occur in the truth.",
     formula="(1/K) Σ_k TP_k / (TP_k + FN_k)",
-    range="[0, 1]",
-    input_requirements=("y_true mask", "y_pred mask"),
     references=(_REF_LONG,),
 )
 def mean_pixel_accuracy(
@@ -682,15 +659,12 @@ def _surface_metric(
     return MetricResult(metric, name, float(finite.mean()), params)
 
 
-@register(
-    category=_C,
-    task="segmentation",
+@_reg(
     name="Hausdorff distance",
     definition="Largest distance from a point on one boundary to the nearest point on the other (in pixels, "
     "or physical units with spacing); percentile=95 gives the robust HD95.",
     formula="HD = max(max_{a∈∂A} d(a, ∂B), max_{b∈∂B} d(b, ∂A))",
     range="[0, ∞)",
-    input_requirements=("y_true mask", "y_pred mask"),
     references=(_REF_HD, _REF_MAIER),
     higher_is_better=False,
 )
@@ -732,15 +706,12 @@ def hausdorff_distance(
     )
 
 
-@register(
-    category=_C,
-    task="segmentation",
+@_reg(
     name="Average symmetric surface distance",
     definition="Mean distance from every boundary point of each mask to the nearest boundary point of the "
     "other, pooled over both directions.",
     formula="ASSD = (Σ_{a∈∂A} d(a, ∂B) + Σ_{b∈∂B} d(b, ∂A)) / (|∂A| + |∂B|)",
     range="[0, ∞)",
-    input_requirements=("y_true mask", "y_pred mask"),
     references=(_REF_MAIER,),
     higher_is_better=False,
 )
@@ -785,15 +756,11 @@ def _boundary_region(mask: NDArray[np.bool_], d: int) -> NDArray[np.bool_]:
     return out
 
 
-@register(
-    category=_C,
-    task="segmentation",
+@_reg(
     name="Boundary IoU",
     definition="IoU computed only on the pixels within distance d of each mask's contour, so it is sensitive "
     "to boundary quality and fair across object sizes; d is a fraction of the image diagonal.",
     formula="BIoU = |(G_d ∩ G) ∩ (P_d ∩ P)| / |(G_d ∩ G) ∪ (P_d ∩ P)|",
-    range="[0, 1]",
-    input_requirements=("y_true mask", "y_pred mask"),
     references=(_REF_BIOU,),
 )
 def boundary_iou(
@@ -868,18 +835,14 @@ def per_image_scores(
 _REPORT_COLUMNS = ("dice", "iou", "boundary_iou", "hd95", "assd")
 
 
-@dataclass(frozen=True, eq=False)
-class SegmentationReport:
+@dataclass(repr=False, frozen=True, eq=False)
+class SegmentationReport(SavingReportMixin):
     """Every segmentation measure in one object: dataset-level summary values plus a per-class table
     (Dice, IoU, Boundary IoU, HD95, ASSD and pixel support)."""
 
     values: Any
     rows: tuple[Any, ...]
     params: Any = field(default_factory=dict)
-
-    def _repr_html_(self) -> str:
-        """Rich display in Jupyter and other notebooks."""
-        return str(self.to_html())
 
     def __post_init__(self) -> None:
         object.__setattr__(self, "values", FrozenMapping(dict(self.values)))
@@ -926,9 +889,6 @@ class SegmentationReport:
         ]
         return "\n".join(lines)
 
-    def __repr__(self) -> str:
-        return self.summary()
-
     def to_dict(self) -> dict[str, Any]:
         return cast(
             "dict[str, Any]",
@@ -940,9 +900,6 @@ class SegmentationReport:
                 }
             ),
         )
-
-    def to_json(self, *, indent: Optional[int] = 2) -> str:
-        return json.dumps(self.to_dict(), indent=indent, allow_nan=False)
 
     def to_dataframe(self) -> pd.DataFrame:
         import pandas as pd
@@ -967,10 +924,7 @@ class SegmentationReport:
     def to_csv(self, path: Optional[PathLike] = None) -> str:
         cols = ["class", "name", *_REPORT_COLUMNS, "support"]
         text = csv_text(cols, [[r[c] for c in cols] for r in self.rows])
-        if path is not None:
-            with open(path, "w", encoding="utf-8", newline="") as fh:
-                fh.write(text)
-        return text
+        return write_text(text, path)
 
     def to_html(self, *, digits: int = 4, full: bool = True) -> str:
         summary = [
@@ -985,19 +939,6 @@ class SegmentationReport:
         html = html_table(["Measure", "Value"], summary, caption="Summary")
         html += "\n" + html_table(header, body, caption="Per class")
         return html_document("EvalSuite segmentation evaluation", html) if full else html
-
-    def save(self, path: PathLike) -> str:
-        return save_as(
-            path,
-            {
-                "json": self.to_json,
-                "csv": self.to_csv,
-                "markdown": self.to_markdown,
-                "latex": self.to_latex,
-                "html": self.to_html,
-                "text": self.summary,
-            },
-        )
 
 
 def segmentation_report(

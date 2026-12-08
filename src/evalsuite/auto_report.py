@@ -1,18 +1,6 @@
 """One call (or one command) from a table of predictions to a full HTML evaluation report.
 
->>> import evalsuite as es
->>> es.auto_report("predictions.csv")                 # works out the columns and the task
->>> es.auto_report(df, target="label", prob="risk", groups=["sex"], path="report.html")
-
-From the shell: ``evalsuite report predictions.csv`` writes ``report.html`` next to the data.
-
-Columns are recognised by name (case-insensitive): the outcome (``y_true``, ``label``, ``target``, ``outcome``,
-``truth``, ``actual``, ``y``), predicted labels or values (``y_pred``, ``pred``, ``prediction``, ``predicted``),
-predicted probabilities (``y_prob``, ``prob``, ``proba``, ``probability``, ``risk``, ``score``, or one
-``prob_<class>`` column per class), subgroups (``sex``, ``gender``, ``age_group``, ``race``, ``ethnicity``,
-``site``, ``group``) and clusters (``patient_id``, ``subject_id``, ``cluster``). Anything detected wrongly can be
-given explicitly. The task follows from the outcome: two classes → binary (discrimination, calibration, TRIPOD+AI
-card, fairness when groups exist), more classes → multiclass, otherwise regression.
+Module notes and examples: docs/modules.md#evalsuiteauto_report.
 """
 
 from __future__ import annotations
@@ -27,6 +15,7 @@ from typing import Any, Optional, Union
 import numpy as np
 
 from .core.exceptions import InputValidationError, OptionalDependencyError
+from .core.export import ReportMixin
 from .core.options import as_float, as_list
 from .core.validation import labels_of
 
@@ -76,8 +65,8 @@ def detect_models(columns: Sequence[str]) -> dict[str, dict[str, str]]:
     return out
 
 
-@dataclass(frozen=True)
-class AutoReport:
+@dataclass(repr=False, frozen=True)
+class AutoReport(ReportMixin):
     """The detected set-up, the results that went into the report, and the report's HTML."""
 
     task: str
@@ -96,9 +85,6 @@ class AutoReport:
         if self.path:
             lines.append(f"  Written to {self.path}")
         return "\n".join(lines)
-
-    def __repr__(self) -> str:
-        return self.summary()
 
     def to_dict(self) -> dict[str, Any]:
         def conv(v: Any) -> Any:

@@ -74,9 +74,9 @@ def cliffs_delta(a: ArrayLike, b: ArrayLike) -> float:
     questions. Psychol Bull. 1993;114(3):494-509.
     """
     x, y = _samples(a, b)
-    ys = np.sort(y)
-    less = np.searchsorted(ys, x, side="left")  # y values below each x
-    greater = y.shape[0] - np.searchsorted(ys, x, side="right")  # y values above each x
+    ys, xs = np.sort(y), np.sort(x)  # sorted queries make the searches cache-friendly (same counts)
+    less = np.searchsorted(ys, xs, side="left")  # y values below each x
+    greater = y.shape[0] - np.searchsorted(ys, xs, side="right")  # y values above each x
     return float((less.sum() - greater.sum()) / (x.shape[0] * y.shape[0]))
 
 

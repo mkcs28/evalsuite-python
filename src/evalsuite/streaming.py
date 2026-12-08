@@ -1,23 +1,10 @@
 """Evaluate data too large for memory, chunk by chunk.
 
->>> import evalsuite as es
->>> acc = es.StreamingClassification()                  # or StreamingRegression()
->>> for chunk in pd.read_csv("huge.csv", chunksize=1_000_000):
-...     acc.update(chunk["label"], chunk["pred"], y_prob=chunk["risk"])
->>> acc.result()                                        # metrics with intervals, like es.evaluate
->>> es.stream_evaluate(pd.read_csv("huge.csv", chunksize=10**6), y_true="label", y_pred="pred", y_prob="risk")
-
-Only small running totals are kept: the confusion matrix; for probabilities, the count of positives and
-negatives at each distinct score (exact ROC AUC, average precision, Brier score and log loss; memory grows with
-the number of *distinct* scores, so round scores, e.g. to 4 decimals with ``score_decimals=4``, for billions of
-rows); for regression, running sums. Totals from separate workers combine with ``merge``. Results equal those of
-:func:`evalsuite.evaluate` on all the data at once (up to floating-point summation order); intervals are the
-analytic ones (Wilson for proportions, Hanley–McNeil for ROC AUC, normal for mean errors).
+Module notes and examples: docs/modules.md#evalsuitestreaming.
 """
 
 from __future__ import annotations
 
-import json
 import math
 from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
@@ -26,14 +13,15 @@ from typing import Any, Optional
 import numpy as np
 
 from .core.exceptions import InputValidationError
+from .core.export import NanJsonMixin, ReportMixin
 from .core.options import as_float
 from .core.validation import numeric
 
 __all__ = ["StreamingClassification", "StreamingRegression", "StreamingResult", "stream_evaluate"]
 
 
-@dataclass(frozen=True)
-class StreamingResult:
+@dataclass(repr=False, frozen=True)
+class StreamingResult(NanJsonMixin, ReportMixin):
     """Metrics from a streaming evaluation: ``metrics`` maps name -> {"value", "low", "high"}."""
 
     task: str
@@ -56,9 +44,6 @@ class StreamingResult:
             lines.append(f"  {k:<20} {m['value']:.4f}{ci}" if m["value"] is not None else f"  {k:<20} —")
         return "\n".join(lines)
 
-    def __repr__(self) -> str:
-        return self.summary()
-
     def to_dict(self) -> dict[str, Any]:
         return {
             "task": self.task,
@@ -66,9 +51,6 @@ class StreamingResult:
             "level": self.level,
             "metrics": {k: dict(v) for k, v in self.metrics.items()},
         }
-
-    def to_json(self, *, indent: Optional[int] = 2) -> str:
-        return json.dumps(self.to_dict(), indent=indent)
 
     def to_markdown(self) -> str:
         rows = ["| Metric | Value | CI |", "| --- | ---: | --- |"]
@@ -84,10 +66,6 @@ class StreamingResult:
         from .html_report import _markdown_tables
 
         return _markdown_tables(self.to_markdown())
-
-    def _repr_html_(self) -> str:
-        """Rich display in Jupyter and other notebooks."""
-        return str(self.to_html())
 
 
 def _z(level: float) -> float:

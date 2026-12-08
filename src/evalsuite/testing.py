@@ -1,16 +1,6 @@
 """Model tests: assert that a metric clears a bar, optionally by its confidence interval.
 
->>> import evalsuite as es
->>> result = es.evaluate(y, pred, y_prob=prob)
->>> es.assert_metric(result, "roc_auc", ">=", 0.80)                    # the estimate
->>> es.assert_metric(result, "roc_auc", ">=", 0.80, using="ci_low")    # the whole interval clears the bar
->>> es.assert_no_regression(result, model="v3")                        # against the recorded history
-
-With pytest, the ``assert_metric`` fixture is the same function (the plugin loads automatically when EvalSuite
-is installed), and failures show the value, interval and bar:
-
-    def test_model_quality(assert_metric):
-        assert_metric(es.evaluate(y, pred, y_prob=prob), "roc_auc", ">=", 0.80, using="ci_low")
+Module notes and examples: docs/modules.md#evalsuitetesting.
 """
 
 from __future__ import annotations
@@ -20,6 +10,7 @@ import operator
 from collections.abc import Callable
 from typing import Any, Optional
 
+from .core.exceptions import InputValidationError
 from .core.options import as_float
 
 __all__ = ["assert_metric", "assert_no_regression", "MetricAssertionError"]
@@ -55,9 +46,9 @@ def assert_metric(
     bar = as_float(bar, "bar", finite=False)
     tolerance = as_float(tolerance, "tolerance", finite=False)
     if op not in _OPS:
-        raise ValueError(f"op must be one of {', '.join(_OPS)}; got {op!r}.")
+        raise InputValidationError(f"op must be one of {', '.join(_OPS)}; got {op!r}.")
     if using not in ("value", "ci_low", "ci_high"):
-        raise ValueError("using must be 'value', 'ci_low' or 'ci_high'.")
+        raise InputValidationError("using must be 'value', 'ci_low' or 'ci_high'.")
     value, low, high = _lookup(result, metric)
     x = {"value": value, "ci_low": low, "ci_high": high}[using]
     if x is None:

@@ -1,17 +1,6 @@
 """Object detection metrics: box IoU, average precision per class and COCO-style mean average precision.
 
-The COCO protocol (Lin et al. 2014) is implemented exactly as in the reference ``pycocotools`` evaluator:
-greedy matching of score-sorted detections to the best-overlapping unmatched ground truth, crowd regions
-that may absorb several detections, area ranges, a maximum number of detections per image, and
-101-point interpolated precision. The test suite checks every number against ``pycocotools``.
-
-Input format (one entry per image, in the same order for truth and predictions)::
-
-    y_true = [{"boxes": [[x1, y1, x2, y2], ...], "labels": [3, ...]}, ...]          # optional "iscrowd", "area"
-    y_pred = [{"boxes": [[x1, y1, x2, y2], ...], "labels": [3, ...], "scores": [0.9, ...]}, ...]
-
-``box_format`` is ``"xyxy"`` (default), ``"xywh"`` (COCO) or ``"cxcywh"`` (YOLO-style centres).
-:func:`from_coco` converts COCO-format ground truth and result files to this format.
+Module notes and examples: docs/modules.md#evalsuitevisiondetection.
 """
 
 from __future__ import annotations
@@ -27,10 +16,10 @@ from numpy.typing import NDArray
 
 from .._native import array_view, core
 from ..core.exceptions import InputValidationError
-from ..core.export import PathLike, csv_text, html_document, html_table, save_as
+from ..core.export import PathLike, SavingReportMixin, csv_text, html_document, html_table, write_text
 from ..core.frozen import FrozenMapping
 from ..core.options import as_float
-from ..core.registry import register
+from ..core.registry import registrar
 from ..core.result import MetricResult, _fmt, _json_safe, _latex_escape, _latex_table
 from ..core.validation import numeric
 
@@ -117,13 +106,13 @@ def _iou_matrix(
         return np.where(union > 0, inter / np.where(union > 0, union, 1), 0.0)
 
 
-@register(
-    category=_C,
-    task="detection",
+_reg = registrar(category=_C, task="detection", range="[0, 1]")
+
+
+@_reg(
     name="Box IoU",
     definition="Overlap of two bounding boxes: area of intersection over area of union.",
     formula="IoU(A, B) = area(A ∩ B) / area(A ∪ B)",
-    range="[0, 1]",
     input_requirements=("boxes_a (n, 4)", "boxes_b (m, 4)"),
     references=(_REF_VOC, _REF_COCO),
 )
@@ -420,18 +409,14 @@ _SUMMARY = (
 )
 
 
-@dataclass(frozen=True, eq=False)
-class DetectionReport:
+@dataclass(repr=False, frozen=True, eq=False)
+class DetectionReport(SavingReportMixin):
     """COCO summary (mAP@[.50:.95], mAP@.50, mAP@.75, by object size, and mean average recall) plus AP per
     class. ``report["map"]`` is the headline number; NaN marks a value with no ground truth to score."""
 
     values: Any
     per_class: Any
     params: Any = field(default_factory=dict)
-
-    def _repr_html_(self) -> str:
-        """Rich display in Jupyter and other notebooks."""
-        return str(self.to_html())
 
     def __post_init__(self) -> None:
         object.__setattr__(self, "values", FrozenMapping(dict(self.values)))
@@ -461,9 +446,6 @@ class DetectionReport:
         )
         return "\n".join(lines)
 
-    def __repr__(self) -> str:
-        return self.summary()
-
     def to_dict(self) -> dict[str, Any]:
         return cast(
             "dict[str, Any]",
@@ -475,9 +457,6 @@ class DetectionReport:
                 }
             ),
         )
-
-    def to_json(self, *, indent: Optional[int] = 2) -> str:
-        return json.dumps(self.to_dict(), indent=indent, allow_nan=False)
 
     def to_dataframe(self) -> pd.DataFrame:
         import pandas as pd
@@ -504,10 +483,7 @@ class DetectionReport:
         rows: list[list[Any]] = [[k, "", float(v)] for k, v in self.values.items()]
         rows += [["ap", c, float(v)] for c, v in self.per_class.items()]
         text = csv_text(["measure", "class", "value"], rows)
-        if path is not None:
-            with open(path, "w", encoding="utf-8", newline="") as fh:
-                fh.write(text)
-        return text
+        return write_text(text, path)
 
     def to_html(self, *, digits: int = 3, full: bool = True) -> str:
         body = html_table(["Measure", "Value"], self._rows(digits), caption="COCO summary")
@@ -517,19 +493,6 @@ class DetectionReport:
             caption="Average precision per class",
         )
         return html_document("EvalSuite detection evaluation", body) if full else body
-
-    def save(self, path: PathLike) -> str:
-        return save_as(
-            path,
-            {
-                "json": self.to_json,
-                "csv": self.to_csv,
-                "markdown": self.to_markdown,
-                "latex": self.to_latex,
-                "html": self.to_html,
-                "text": self.summary,
-            },
-        )
 
 
 Detections = Sequence[Mapping[str, Any]]
@@ -587,14 +550,11 @@ def detection_report(
     )
 
 
-@register(
-    category=_C,
-    task="detection",
+@_reg(
     name="Mean average precision (COCO mAP)",
     definition="Average precision (area under the 101-point interpolated precision-recall curve) averaged over "
     "classes and over IoU thresholds 0.50:0.05:0.95, as in the COCO benchmark.",
     formula="mAP = (1/|T|·|K|) Σ_t Σ_k AP_k(t)",
-    range="[0, 1]",
     input_requirements=("y_true boxes and labels per image", "y_pred boxes, labels and scores per image"),
     references=(_REF_COCO, _REF_PADILLA),
 )
@@ -636,13 +596,10 @@ def _voc_ap(rc: NDArray[np.float64], pr: NDArray[np.float64]) -> float:
     return float(np.sum((mrec[i + 1] - mrec[i]) * mpre[i + 1]))
 
 
-@register(
-    category=_C,
-    task="detection",
+@_reg(
     name="Average precision (per class)",
     definition="Area under the precision-recall curve of one class's detections at a fixed IoU threshold.",
     formula="AP = Σ_i (r_{i+1} − r_i) · p_interp(r_{i+1})",
-    range="[0, 1]",
     input_requirements=("y_true boxes and labels per image", "y_pred boxes, labels and scores per image"),
     references=(_REF_VOC, _REF_COCO),
 )

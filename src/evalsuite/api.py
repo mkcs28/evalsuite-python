@@ -296,6 +296,9 @@ def _evaluate_classification(
             raise InputValidationError(f"Metric '{name}' needs y_pred (predicted labels).")
         out[name] = fn(ctx)
     cm = None if ctx.target_type == "multilabel" or y_pred is None else ctx.confusion_matrix
+    support = None
+    if cm is not None and sample_weight is None:  # true examples per class, from the matrix already computed
+        support = dict(zip(ctx.labels.tolist(), np.asarray(cm).sum(axis=1).astype(int).tolist()))
     return EvaluationResult(
         task="classification",
         metrics=out,
@@ -303,8 +306,32 @@ def _evaluate_classification(
         target_type=ctx.target_type,
         labels=tuple(ctx.labels.tolist()),
         confusion_matrix=cm,
-        metadata=_metadata(average=average, zero_division=zero_division, weighted=sample_weight is not None),
+        metadata=_metadata(
+            average=average,
+            zero_division=zero_division,
+            weighted=sample_weight is not None,
+            notes=_notes(ctx.n, out, support),
+        ),
     )
+
+
+def _notes(n: int, metrics: dict[str, MetricResult], support: Optional[dict[Any, int]] = None) -> tuple[str, ...]:
+    """Plain-language cautions about results that are easy to over-read: a small test set, rare classes and
+    undefined metrics. Shown under the summary and kept in ``metadata["notes"]``; the numbers are unchanged."""
+    notes = []
+    if n < 30:
+        notes.append(f"Small test set (n={n}): intervals are wide, so small differences are not meaningful.")
+    rare = [f"{k!r} ({v})" for k, v in (support or {}).items() if 0 < v < 5]
+    if rare and n >= 2:
+        notes.append(f"Few true examples for {', '.join(rare[:5])}: per-class scores for these are unreliable.")
+    undefined = [
+        m.name
+        for m in metrics.values()
+        if not isinstance(m.value, np.ndarray) and isinstance(m.value, float) and m.value != m.value
+    ]
+    if undefined:
+        notes.append(f"Undefined on this data (NaN): {', '.join(undefined)}.")
+    return tuple(notes)
 
 
 def _evaluate_regression(
@@ -334,7 +361,9 @@ def _evaluate_regression(
         metrics=out,
         n_samples=yt.shape[0],
         target_type="continuous",
-        metadata=_metadata(weighted=sample_weight is not None, outputs=yt.shape[1] if multi else 1),
+        metadata=_metadata(
+            weighted=sample_weight is not None, outputs=yt.shape[1] if multi else 1, notes=_notes(yt.shape[0], out)
+        ),
     )
 
 

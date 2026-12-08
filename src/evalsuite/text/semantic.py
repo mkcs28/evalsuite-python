@@ -1,15 +1,7 @@
-"""Embedding-based text metrics: BERTScore, embedding similarity and distance, MoverScore, MAUVE, and an
-adapter for learned metrics (COMET, BLEURT, BARTScore, AlignScore, ...).
+"""Embedding-based text metrics: BERTScore, embedding similarity and distance, MoverScore, MAUVE, and an adapter
+for learned metrics (COMET, BLEURT, BARTScore, AlignScore, ...).
 
-EvalSuite does not download or run language models. These functions take the embeddings or scores your own
-model produces, so any encoder can be used and results stay reproducible:
-
-- ``bertscore`` takes contextual token embeddings (one ``(tokens, dim)`` array per text);
-- ``embedding_similarity`` takes one sentence embedding per text;
-- ``moverscore`` takes token embeddings and optional IDF weights;
-- ``mauve`` takes one feature vector per text for the reference and the generated sets;
-- ``model_score`` wraps any scorer callable (a COMET or BLEURT model, a judge) so its scores get the same
-  intervals, comparisons and reports as every other metric.
+Module notes and examples: docs/modules.md#evalsuitetextsemantic.
 """
 
 from __future__ import annotations
@@ -23,7 +15,7 @@ from numpy.typing import NDArray
 
 from ..core.exceptions import InputValidationError
 from ..core.options import as_float, make_rng
-from ..core.registry import register
+from ..core.registry import registrar
 from ..core.result import MetricResult
 from ..core.validation import numeric
 from ._common import per_item
@@ -113,9 +105,12 @@ def _finish(
 
 
 # ---------------------------------------------------------------- BERTScore
-@register(
-    category=_C,
-    task="semantic-similarity",
+_reg = registrar(
+    category=_C, task="semantic-similarity", input_requirements=("reference_embeddings", "prediction_embeddings")
+)
+
+
+@_reg(
     name="BERTScore",
     definition="Greedy matching of contextual token embeddings by cosine similarity: precision averages, over "
     "prediction tokens, the best similarity to any reference token; recall does the reverse; F1 combines them. "
@@ -123,7 +118,6 @@ def _finish(
     formula="P = Σ_j w_j max_i cos(r_i, p_j) / Σ_j w_j;  R = Σ_i w_i max_j cos(r_i, p_j) / Σ_i w_i;  "
     "F1 = 2PR/(P+R)",
     range="[-1, 1] ([0, 1] in practice)",
-    input_requirements=("reference_embeddings", "prediction_embeddings"),
     references=(_REF_BERTSCORE,),
 )
 @per_item
@@ -182,15 +176,12 @@ def bertscore(
 
 
 # ---------------------------------------------------------------- sentence embeddings
-@register(
-    category=_C,
-    task="semantic-similarity",
+@_reg(
     name="Embedding similarity",
     definition="Similarity or distance between the sentence embedding of each prediction and of its reference: "
     "cosine similarity, or Euclidean / Manhattan distance. Values depend on the embedding model.",
     formula="cos = a·b / (‖a‖‖b‖);  euclidean = ‖a − b‖₂;  manhattan = ‖a − b‖₁",
     range="cosine [-1, 1]; distances [0, ∞)",
-    input_requirements=("reference_embeddings", "prediction_embeddings"),
     references=("Reimers N, Gurevych I. Sentence-BERT. EMNLP-IJCNLP. 2019:3982-3992.",),
 )
 @per_item
@@ -243,15 +234,12 @@ def _emd(
     return transport_cost(a, b, cost)
 
 
-@register(
-    category=_C,
-    task="semantic-similarity",
+@_reg(
     name="MoverScore",
     definition="One minus the earth mover's distance between the IDF-weighted token embeddings of prediction "
     "and reference, with Euclidean transport cost between L2-normalised embeddings (MoverScore v2 style).",
     formula="1 − EMD(w_ref, w_pred; ‖r̂_i − p̂_j‖₂)",
     range="(−∞, 1]",
-    input_requirements=("reference_embeddings", "prediction_embeddings"),
     references=(_REF_MOVER,),
 )
 @per_item
@@ -350,8 +338,7 @@ def _kmeans(
     return best_labels
 
 
-@register(
-    category=_C,
+@_reg(
     task="generation",
     name="MAUVE",
     definition="Gap between the distribution of generated text and of human text: both sets of feature vectors "
@@ -428,8 +415,7 @@ def mauve(
 
 
 # ---------------------------------------------------------------- learned-metric adapter
-@register(
-    category=_C,
+@_reg(
     task="learned-metric",
     name="Model-based score (COMET, BLEURT, BARTScore, AlignScore, ...)",
     definition="Scores from any learned evaluation model or judge you supply, per example, so they get the same "

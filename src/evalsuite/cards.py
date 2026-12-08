@@ -1,17 +1,6 @@
 """Reporting standards: the evaluation sections that journals and model cards ask for, generated from data.
 
-``report_card(y_true, y_prob, standard="tripod-ai")`` computes what TRIPOD+AI (Collins et al., BMJ 2024) asks a
-prediction-model paper to report about performance (sample size and outcome events; discrimination; calibration
-in the large, slope and plot-free summaries; classification at a threshold; clinical utility by net benefit;
-performance in subgroups) with confidence intervals, writes it up as a results paragraph and a table, and lists
-which checklist items are covered and which need your own text. ``standard="stard"`` (STARD 2015, diagnostic
-accuracy studies), ``standard="consort-ai"`` (CONSORT-AI, trials of AI interventions), ``standard="tripod-llm"``
-(TRIPOD-LLM, studies of large language models) and ``standard="decide-ai"`` (DECIDE-AI, early clinical
-evaluation) fill in those checklists' results items the same way. ``standard="model-card"`` produces the sections of
-a model card (Mitchell et al., FAT* 2019) with the quantitative analyses filled in and the narrative sections
-taken from ``context``.
-
-Export with ``to_markdown()``, ``to_latex()``, ``to_html()`` or ``to_docx(path)`` (python-docx).
+Module notes and examples: docs/modules.md#evalsuitecards.
 """
 
 from __future__ import annotations
@@ -27,6 +16,7 @@ from typing import Any, Optional
 import numpy as np
 
 from .core.exceptions import EvalSuiteError, InputValidationError, OptionalDependencyError
+from .core.export import ReportMixin
 from .core.options import MAX_DRAWS, as_float, as_int
 from .core.validation import check_finite, numeric
 
@@ -124,8 +114,8 @@ def _ci(est: float, lo: float, hi: float, d: int) -> str:
     return f"{est:.{d}f} ({lo:.{d}f}–{hi:.{d}f})"
 
 
-@dataclass(frozen=True, eq=False)
-class ReportCard:
+@dataclass(repr=False, frozen=True, eq=False)
+class ReportCard(ReportMixin):
     """Computed performance results plus the text of a reporting-standard section."""
 
     standard: str
@@ -136,10 +126,6 @@ class ReportCard:
     settings: Mapping[str, Any] = field(default_factory=dict)
 
     # ----------------------------------------------------------------------------------------------- text
-
-    def _repr_html_(self) -> str:
-        """Rich display in Jupyter and other notebooks."""
-        return str(self.to_html())
 
     def paragraph(self, *, digits: int = 3) -> str:
         """A results paragraph in the style of a methods/results section."""
@@ -196,9 +182,6 @@ class ReportCard:
             mark = "x" if item["covered"] else " "
             lines.append(f"  [{mark}] {item['item']}: {item['text']}")
         return "\n".join(lines)
-
-    def __repr__(self) -> str:
-        return self.summary()
 
     # -------------------------------------------------------------------------------------------- exports
 

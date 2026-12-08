@@ -1,17 +1,6 @@
 """Run a whole evaluation in one call: load a benchmark, prompt the models, score, rank.
 
->>> import evalsuite as es
->>> board = es.run_benchmark("gsm8k", ["openai:gpt-4o-mini", "anthropic:claude-haiku-4-5"], limit=200)
->>> print(board.summary())
-
-and the same with a model as the judge:
-
->>> rep = es.run_judge(prompts, {"model-a": outs_a, "model-b": outs_b}, judge="openai:gpt-4o")
->>> rub = es.run_rubric(prompts, {"model-a": outs_a}, {"helpful": "Is it helpful?"}, judge="openai:gpt-4o")
-
-Everything goes through :func:`run_model` (plain HTTPS, keys from environment variables, on-disk cache, retries),
-so a second run costs nothing. Pairwise judgements are asked in both orders, which is what lets
-:func:`judge_report` measure position bias; rubric scores are parsed from the judge's reply.
+Module notes and examples: docs/modules.md#evalsuitellm_runner.
 """
 
 from __future__ import annotations

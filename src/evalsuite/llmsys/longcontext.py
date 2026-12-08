@@ -1,8 +1,6 @@
 """Long-context and summarization evaluation (v0.5.0).
 
-ROUGE-L and BERTScore for summaries are the existing ``es.rouge_l`` and ``es.bertscore``; summary factual
-consistency can also be measured with ``es.faithfulness`` over claim verdicts. Truncation robustness is
-``es.truncation_sensitivity``.
+Module notes and examples: docs/modules.md#evalsuitellmsyslongcontext.
 """
 
 from __future__ import annotations
@@ -14,7 +12,7 @@ import numpy as np
 
 from ..core.exceptions import InputValidationError
 from ..core.options import as_float, as_int
-from ..core.registry import register
+from ..core.registry import registrar
 from ..core.result import MetricResult
 from ..core.validation import numeric
 from ._common import bools, floats, group_agreement, lists_of, ragged_numbers, rate, same_length, seq
@@ -76,14 +74,14 @@ def _bin_accuracy(c: np.ndarray, x: np.ndarray, edges: np.ndarray) -> dict[str, 
     return out
 
 
-@register(
-    category=_C,
-    task="long-context",
+_reg = registrar(category=_C, task="long-context", range="[0, 1]")
+
+
+@_reg(
     name="Long-context retrieval accuracy",
     definition="Accuracy of retrieving or answering from long contexts, overall and per context-length level "
     "(RULER reports the accuracy at each length; the effective length is the longest one above a threshold).",
     formula="acc_L = mean[correct | length = L]",
-    range="[0, 1]",
     input_requirements=("correct", "context_lengths"),
     references=(_REF_RULER, _REF_LONGBENCH),
 )
@@ -114,14 +112,11 @@ def retrieval_accuracy_by_length(correct: Any, context_lengths: Any, *, threshol
     )
 
 
-@register(
-    category=_C,
-    task="long-context",
+@_reg(
     name="Needle-in-a-haystack accuracy",
     definition="Retrieval of a planted fact (the needle) from contexts of varying length and insertion depth: "
     "overall accuracy and the length × depth accuracy grid (the usual heat map).",
     formula="acc = mean[correct]; grid[L, d] = mean[correct | L, d]",
-    range="[0, 1]",
     input_requirements=("correct", "context_lengths", "depths"),
     references=(_REF_NIAH, _REF_RULER),
 )
@@ -153,14 +148,11 @@ def needle_in_haystack(correct: Any, context_lengths: Any, depths: Any) -> Metri
     )
 
 
-@register(
-    category=_C,
-    task="long-context",
+@_reg(
     name="Position-dependent retrieval accuracy",
     definition="Accuracy as a function of where the relevant information sits in the context (relative position "
     "binned into equal-width bins), with the spread between the best and worst bin.",
     formula="acc_b = mean[correct | position ∈ bin b]; spread = max_b − min_b",
-    range="[0, 1]",
     input_requirements=("correct", "positions"),
     references=(_REF_LITM,),
 )
@@ -182,9 +174,7 @@ def position_accuracy(correct: Any, positions: Any, *, n_bins: int = 5) -> Metri
     )
 
 
-@register(
-    category=_C,
-    task="long-context",
+@_reg(
     name="Lost-in-the-middle sensitivity",
     definition="How much worse the model does when the relevant passage is in the middle of the context than at "
     "its edges: mean accuracy at the start and end positions minus accuracy in the middle (Liu et al. U-curve).",
@@ -214,14 +204,11 @@ def lost_in_the_middle(correct: Any, positions: Any, *, edge: float = 0.2) -> Me
     )
 
 
-@register(
-    category=_C,
-    task="long-context",
+@_reg(
     name="Context utilization / retention",
     definition="Share of the relevant facts provided in the context that the output actually uses (or recalls "
     "later in a conversation), pooled over examples.",
     formula="Σ |used ∩ provided| / Σ |provided|",
-    range="[0, 1]",
     input_requirements=("used_facts", "provided_facts"),
     references=(_REF_LONGBENCH,),
 )
@@ -244,15 +231,13 @@ def context_utilization(used_facts: Any, provided_facts: Any) -> MetricResult:
     )
 
 
-@register(
-    category=_C,
+@_reg(
     task="summarization",
     name="Summary factual consistency / coverage / completeness",
     definition="Coverage: share of the reference key points (pyramid content units) the summary covers, weighted "
     "by importance when weights are given; factual consistency (share of summary claims supported by the "
     "source) is reported when claim verdicts are passed.",
     formula="coverage = Σ w·covered / Σ w; consistency = supported claims / claims",
-    range="[0, 1]",
     input_requirements=("key_points_covered",),
     references=(_REF_PYRAMID, _REF_FACTSCORE),
 )
@@ -282,8 +267,7 @@ def summary_coverage(
     return MetricResult("summary_coverage", "Summary coverage", float(np.mean(per)), extra)
 
 
-@register(
-    category=_C,
+@_reg(
     task="summarization",
     name="Summary compression ratio",
     definition="How much shorter summaries are than their sources: source words / summary words (Newsroom "
@@ -312,14 +296,12 @@ def compression_ratio(
     return MetricResult("compression_ratio", "Compression ratio", float(r.mean()), {"median": float(np.median(r))})
 
 
-@register(
-    category=_C,
+@_reg(
     task="summarization",
     name="Citation coverage",
     definition="Share of output statements that carry at least one citation (ALCE: statements that should be "
     "attributable must cite something), pooled over outputs.",
     formula="statements with ≥1 citation / statements",
-    range="[0, 1]",
     input_requirements=("citations_per_statement",),
     references=(_REF_ALCE,),
 )
@@ -342,14 +324,11 @@ def citation_coverage(citations_per_statement: Any) -> MetricResult:
     return rate("citation_coverage", "Citation coverage", flat, {"mean_per_output": float(np.mean(per))})
 
 
-@register(
-    category=_C,
-    task="long-context",
+@_reg(
     name="Cross-document consistency",
     definition="Agreement of answers to the same question across different (orderings or subsets of) documents "
     "or truncation levels: share of questions answered identically and mean pairwise agreement.",
     formula="mean_q 1[all answers equal]",
-    range="[0, 1]",
     input_requirements=("answers",),
     references=(_REF_LITM, _REF_LONGBENCH),
 )

@@ -1,9 +1,6 @@
 """Text-generation metrics: BLEU, chrF / chrF++, TER, ROUGE, lexical diversity and language-model likelihood.
 
-``references`` come first (like ``y_true``) and ``predictions`` second. Each example may have one reference
-string or a list of reference strings. BLEU, chrF and TER are corpus-level and reported on a 0–100 scale, with
-the tokenization, smoothing and multi-reference rules of sacreBLEU (Post 2018), so scores are comparable with
-published results; ROUGE follows Google's ``rouge-score`` package (0–1, averaged over examples).
+Module notes and examples: docs/modules.md#evalsuitetextgeneration.
 """
 
 from __future__ import annotations
@@ -13,9 +10,10 @@ import math
 import re
 from collections import Counter
 from collections.abc import Callable, Sequence
-from typing import Any, Literal, Optional
+from typing import Any, Literal, Optional, Protocol
 
 import numpy as np
+from numpy.typing import NDArray
 
 from .._native import PY_SUM_COMPENSATED, Vocab, core
 from ..core.exceptions import InputValidationError
@@ -218,6 +216,32 @@ def bleu(
     Statistics are summed over the corpus before the precisions are taken, which is what BLEU is defined on;
     averaging sentence BLEU is a different (and noisier) quantity: use :func:`sentence_bleu` for that.
     """
+    return _bleu(
+        references,
+        predictions,
+        max_order=max_order,
+        smooth=smooth,
+        smooth_value=smooth_value,
+        lowercase=lowercase,
+        tokenize=tokenize,
+        effective_order=effective_order,
+    )
+
+
+def _bleu(
+    references: Any,
+    predictions: Any,
+    *,
+    max_order: int = 4,
+    smooth: str = "exp",
+    smooth_value: Optional[float] = None,
+    lowercase: bool = False,
+    tokenize: Any = "13a",
+    effective_order: bool = False,
+    resamples: Optional[NDArray[np.int64]] = None,
+) -> MetricResult:
+    """:func:`bleu`; with ``resamples`` (rows of item indices), the corpus BLEU of every resample, from the
+    segment statistics summed per resample (exact integers), for the batched bootstrap."""
     if smooth_value is not None:
         smooth_value = as_float(smooth_value, "smooth_value", finite=False)
     preds = as_texts(predictions, "predictions")
@@ -226,9 +250,17 @@ def bleu(
     smooth = _check_smooth(smooth)
     tok = _tokenizer(tokenize)
     hyp_tok = _prep(preds, lowercase, tok)
+    segs = _bleu_segment_stats(hyp_tok, [_prep(rs, lowercase, tok) for rs in refs], order)
+    if resamples is not None:  # the batched bootstrap: corpus BLEU of every resample from summed statistics
+        seg = np.asarray(segs, dtype=np.int64)
+        out = np.empty(resamples.shape[0])
+        for r, idx in enumerate(resamples):
+            sums = np.bincount(idx, minlength=seg.shape[0]) @ seg  # exact integer sums
+            out[r] = _bleu_from_stats([float(v) for v in sums], order, smooth, smooth_value, effective_order)[0]
+        return MetricResult("bleu", "BLEU", out)
     acc = [0.0] * (2 + 2 * order)
-    for seg in _bleu_segment_stats(hyp_tok, [_prep(rs, lowercase, tok) for rs in refs], order):
-        for i, v in enumerate(seg):
+    for seg_stats in segs:
+        for i, v in enumerate(seg_stats):
             acc[i] += v
     stats = np.asarray(acc)
     score, precisions, bp = _bleu_from_stats(acc, order, smooth, smooth_value, effective_order)
@@ -841,6 +873,9 @@ def _rouge_triples_native(
     return out
 
 
+_ITEMS: Any = object()
+
+
 def _rouge(
     variant: str,
     references: Any,
@@ -882,6 +917,8 @@ def _rouge(
         best = max(range(len(triples)), key=lambda i: (triples[i][2], -i))  # highest F, first on ties
         scores.append(triples[best][k])
     arr = np.array(scores)
+    if average is _ITEMS:  # every item's score, for the batched bootstrap (not a public option)
+        return MetricResult("rouge", "ROUGE", arr)
     value: Any = arr if average is None else float(arr.mean())
     metric = {"1": "rouge_1", "2": "rouge_2", "L": "rouge_l", "Lsum": "rouge_lsum"}[variant]
     return MetricResult(metric, f"ROUGE-{variant}", value, {"measure": measure, "stemmer": stemmer is not None})
@@ -901,63 +938,57 @@ def _rouge_doc(variant: str, what: str) -> dict[str, Any]:
     }
 
 
-@register(formula="F1 of clipped unigram overlap", **_rouge_doc("1", "Unigram overlap"))
-@per_item
-def rouge_1(
-    references: Any,
-    predictions: Any,
-    *,
-    measure: str = "fmeasure",
-    stemmer: Optional[Callable[[str], str]] = None,
-    average: Optional[str] = "mean",
-) -> MetricResult:
-    """ROUGE-1 (identical to ``rouge_score`` ``rouge1``; pass ``stemmer=PorterStemmer().stem`` for stemming)."""
-    return _rouge("1", references, predictions, measure, stemmer, average)
+class _RougeMetric(Protocol):
+    def __call__(
+        self,
+        references: Any,
+        predictions: Any,
+        *,
+        measure: str = "fmeasure",
+        stemmer: Optional[Callable[[str], str]] = None,
+        average: Optional[str] = "mean",
+    ) -> MetricResult: ...
 
 
-@register(formula="F1 of clipped bigram overlap", **_rouge_doc("2", "Bigram overlap"))
-@per_item
-def rouge_2(
-    references: Any,
-    predictions: Any,
-    *,
-    measure: str = "fmeasure",
-    stemmer: Optional[Callable[[str], str]] = None,
-    average: Optional[str] = "mean",
-) -> MetricResult:
-    """ROUGE-2 (identical to ``rouge_score`` ``rouge2``)."""
-    return _rouge("2", references, predictions, measure, stemmer, average)
+def _rouge_metric(variant: str, name: str, doc: str) -> _RougeMetric:
+    """One public ROUGE variant: the same signature and body for ROUGE-1, -2, -L and -Lsum."""
+
+    def fn(
+        references: Any,
+        predictions: Any,
+        *,
+        measure: str = "fmeasure",
+        stemmer: Optional[Callable[[str], str]] = None,
+        average: Optional[str] = "mean",
+    ) -> MetricResult:
+        return _rouge(variant, references, predictions, measure, stemmer, average)
+
+    fn.__name__ = fn.__qualname__ = name
+    fn.__doc__ = doc
+    return per_item(fn)
 
 
-@register(formula="P = LCS/|pred|, R = LCS/|ref|, F1", **_rouge_doc("L", "Longest common subsequence"))
-@per_item
-def rouge_l(
-    references: Any,
-    predictions: Any,
-    *,
-    measure: str = "fmeasure",
-    stemmer: Optional[Callable[[str], str]] = None,
-    average: Optional[str] = "mean",
-) -> MetricResult:
-    """ROUGE-L, sentence-level LCS (identical to ``rouge_score`` ``rougeL``)."""
-    return _rouge("L", references, predictions, measure, stemmer, average)
-
-
-@register(
+rouge_1 = register(formula="F1 of clipped unigram overlap", **_rouge_doc("1", "Unigram overlap"))(
+    _rouge_metric(
+        "1",
+        "rouge_1",
+        "ROUGE-1 (identical to ``rouge_score`` ``rouge1``; pass ``stemmer=PorterStemmer().stem`` for stemming).",
+    )
+)
+rouge_2 = register(formula="F1 of clipped bigram overlap", **_rouge_doc("2", "Bigram overlap"))(
+    _rouge_metric("2", "rouge_2", "ROUGE-2 (identical to ``rouge_score`` ``rouge2``).")
+)
+rouge_l = register(formula="P = LCS/|pred|, R = LCS/|ref|, F1", **_rouge_doc("L", "Longest common subsequence"))(
+    _rouge_metric("L", "rouge_l", "ROUGE-L, sentence-level LCS (identical to ``rouge_score`` ``rougeL``).")
+)
+rouge_lsum = register(
     formula="union-LCS over newline-separated sentences",
     **_rouge_doc("Lsum", "Summary-level union LCS over sentences (one sentence per line)"),
+)(
+    _rouge_metric(
+        "Lsum", "rouge_lsum", "ROUGE-Lsum (identical to ``rouge_score`` ``rougeLsum``); put one sentence per line."
+    )
 )
-@per_item
-def rouge_lsum(
-    references: Any,
-    predictions: Any,
-    *,
-    measure: str = "fmeasure",
-    stemmer: Optional[Callable[[str], str]] = None,
-    average: Optional[str] = "mean",
-) -> MetricResult:
-    """ROUGE-Lsum (identical to ``rouge_score`` ``rougeLsum``); put one sentence per line."""
-    return _rouge("Lsum", references, predictions, measure, stemmer, average)
 
 
 # ---------------------------------------------------------------- diversity

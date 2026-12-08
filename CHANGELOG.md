@@ -6,6 +6,52 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [2.2.0] - 2026-12-08
+
+A leaner, cleaner package. Results are unchanged: every public function was replayed on the inputs recorded from
+the test suite (962 calls) before and after each change and gave identical output, and the metric registry is
+identical.
+
+### Changed
+- **About 3,600 fewer lines in the package (44,490 → 40,915, −8%)**, with the same public API:
+  - the per-metric benchmark suite (2,200 lines) moved out of the installed package to
+    `scripts/bench_metrics.py`; `run_benchmarks(suite="metrics")` runs it from a source checkout (or set
+    `EVALSUITE_BENCH_METRICS` to its path);
+  - report output methods (`__repr__`, notebook display, `to_json`, `save`, CSV writing) shared through
+    `ReportMixin`, `SavingReportMixin`, `NanJsonMixin` and `MarkdownHtmlMixin`: 168 copies removed;
+  - metric registrations take per-module defaults (`registrar`): 380 lines;
+  - precision, recall, specificity, NPV, F1 and Jaccard share one implementation, as do ROUGE-1/2/L/Lsum and
+    Dice/IoU (same signatures, names, docstrings and registry entries);
+  - long module docstrings moved to [docs/modules.md](docs/modules.md) (570 lines).
+- `evaluate()` adds plain-language notes under the summary (and in `metadata["notes"]`): a small test set
+  (n < 30), classes with fewer than five true examples, and metrics undefined on the data. The numbers are
+  unchanged.
+
+### Performance
+- **BLEU and ROUGE bootstrap intervals score every text once** and resample per-item statistics: 200 texts,
+  1,000 resamples, BLEU 732 → 10 ms, ROUGE-L 493 → 4 ms (identical intervals).
+- **Cliff's delta 2.7× faster** (sorted queries): 1.3× → 3× SciPy.
+- **Surface distances (HD95, ASSD) up to 3× faster on small images**: a serial path where threads cost more
+  than the work, and the k-d tree is built only when a point has no surface point nearby. 1.3× → 2.4–6× SciPy.
+- Slowest metric against its reference library: 1.34× (was 1.2×); typical 8.3×.
+
+### Added
+- **Housekeeping after an upgrade**, once, in the background on the first import: the previous version's update
+  notice and versioned leftovers in EvalSuite's own cache folder are removed, the version is recorded, and a
+  warning is printed when a second copy of EvalSuite is installed (for example an old editable install). Data
+  sets and cached model answers stay; off with `EVALSUITE_CACHE_AUTO_CLEAN=0`. (`evalsuite cache` already shows
+  and clears the cache.)
+
+### Fixed
+- A number given as a file `path` (`html_report`, `save`, `to_csv`, ...) was taken as an open file descriptor;
+  paths must now be paths.
+- `assert_metric` raises `InputValidationError` (still a `ValueError`) for an unknown `op` / `using`;
+  `html_report` checks that `title` is a string.
+
+### Testing
+- Every `es.` name mentioned in the README and docs must exist, and every Python sketch in them must parse.
+- The API fuzzer found 0 issues across 353 functions, with and without the Rust core.
+
 ## [2.1.9] - 2026-12-07
 
 Housekeeping, faster intervals and friendlier errors. Results are unchanged: every faster path is checked bit for

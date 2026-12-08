@@ -1,15 +1,6 @@
 """Monitoring mode: metrics over a sliding window of live traffic, drift against a reference, and alerts.
 
->>> import evalsuite as es
->>> mon = es.Monitor(window=500, alerts={"accuracy": ("<", 0.8)})
->>> mon.update([1, 0, 1, 1], y_pred=[1, 0, 0, 1])
-[Alert(accuracy=0.75 < 0.8, window n=4)]
-
-Feed batches as labels arrive (``update``); every call returns the alerts that fire on the current window.
-``snapshot()`` evaluates the window with :func:`evalsuite.evaluate` (intervals included), so a dip can be told
-apart from noise. With ``reference_scores`` (e.g. validation-set probabilities), the window's scores are compared
-with the reference distribution for drift: the population stability index (PSI) and the two-sample
-Kolmogorov–Smirnov test, which also work before any label arrives (``observe``).
+Module notes and examples: docs/modules.md#evalsuitemonitor.
 """
 
 from __future__ import annotations

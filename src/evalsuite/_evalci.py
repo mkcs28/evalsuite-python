@@ -1,12 +1,6 @@
 """Confidence intervals and baseline comparisons for :func:`evalsuite.evaluate`.
 
-``ci="analytic"`` (the default) attaches closed-form intervals where a standard one exists and costs
-nothing: Wilson intervals for proportions (accuracy, precision, recall, specificity, NPV), DeLong's interval
-for binary ROC AUC, and Student-t intervals for metrics that are means of per-observation losses (Brier score,
-log loss, MAE, MSE, mean bias error; RMSE from the MSE interval). ``ci="bootstrap"`` uses the paired percentile
-bootstrap of :func:`evalsuite.compare` for every metric. A baseline (``baseline_pred`` / ``baseline_prob``)
-adds paired tests against it: McNemar's test for accuracy, DeLong's test for binary ROC AUC and a paired
-bootstrap test otherwise, with p-values adjusted within each metric (Holm).
+Module notes and examples: docs/modules.md#evalsuite_evalci.
 """
 
 from __future__ import annotations

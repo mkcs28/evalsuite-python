@@ -1,28 +1,11 @@
-"""End-to-end RAG evaluation: retrieval, grounding and answer quality in one report, with every failure traced
-to the stage that caused it.
+"""End-to-end RAG evaluation: retrieval, grounding and answer quality in one report, with every failure traced to
+the stage that caused it.
 
-``rag_report(records, k=5)`` takes one record per question:
-
-* ``retrieved`` — ranked document ids; ``relevant`` — the ids that answer the question (optional);
-* ``answer`` — the system's answer; ``reference`` — the gold answer (a string or a list of acceptable answers);
-* ``grounded`` (true / false) or ``support`` (per-claim 0 / 1 or scores in [0, 1], e.g. from an NLI model or an
-  LLM judge) — whether the answer is supported by the retrieved context (optional).
-
-It reports hit rate, recall and MRR at ``k``, exact match and token F1, the grounded rate, each with an
-interval, and classifies every question:
-
-* ``correct`` — right answer, supported by the context (or no grounding data given);
-* ``retrieval_failure`` — wrong answer and no relevant document in the top ``k``: fix the retriever;
-* ``generation_failure`` — wrong answer although a relevant document was retrieved: fix the prompt / model;
-* ``unsupported_correct`` — right answer that the context does not support (memorised or lucky);
-* ``wrong_unknown_cause`` — wrong answer without relevance labels to tell retrieval from generation.
-
-The breakdown (with Wilson intervals) says where to invest, and ``examples`` lists the ids in each class.
+Module notes and examples: docs/modules.md#evalsuiterag_report.
 """
 
 from __future__ import annotations
 
-import json
 import math
 from collections.abc import Mapping
 from dataclasses import dataclass
@@ -31,6 +14,7 @@ from typing import Any, Optional
 import numpy as np
 
 from .core.exceptions import InputValidationError
+from .core.export import MarkdownHtmlMixin, ReportMixin
 from .core.options import as_float, as_int
 
 __all__ = ["RAGReport", "rag_report"]
@@ -44,18 +28,14 @@ _ADVICE = {
 }
 
 
-@dataclass(frozen=True, eq=False)
-class RAGReport:
+@dataclass(repr=False, frozen=True, eq=False)
+class RAGReport(MarkdownHtmlMixin, ReportMixin):
     """Result of :func:`rag_report`."""
 
     metrics: Mapping[str, Mapping[str, Any]]
     breakdown: Mapping[str, Mapping[str, Any]]
     examples: Mapping[str, tuple[Any, ...]]
     settings: Mapping[str, Any]
-
-    def _repr_html_(self) -> str:
-        """Rich display in Jupyter and other notebooks."""
-        return str(self.to_html())
 
     def summary(self, *, digits: int = 3) -> str:
         d = digits
@@ -75,9 +55,6 @@ class RAGReport:
             lines.append(f"  Biggest problem: {top} → {_ADVICE[top]}")
         return "\n".join(lines)
 
-    def __repr__(self) -> str:
-        return self.summary()
-
     def biggest_problem(self) -> Optional[str]:
         bad = {k: b["count"] for k, b in self.breakdown.items() if k != "correct" and b["count"]}
         return max(bad, key=lambda k: bad[k]) if bad else None
@@ -94,15 +71,6 @@ class RAGReport:
             }
         )
         return out
-
-    def to_json(self, *, indent: Optional[int] = 2) -> str:
-        return json.dumps(self.to_dict(), indent=indent, allow_nan=False)
-
-    def to_html(self, *, digits: int = 3) -> str:
-        """The Markdown tables as an HTML fragment (escaped), e.g. for :func:`evalsuite.html_report`."""
-        from .html_report import _markdown_tables
-
-        return _markdown_tables(self.to_markdown(digits=digits))
 
     def to_markdown(self, *, digits: int = 3) -> str:
         d = digits

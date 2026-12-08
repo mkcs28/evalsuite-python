@@ -86,9 +86,20 @@ def csv_text(header: Sequence[str], rows: Sequence[Sequence[Any]]) -> str:
     return buf.getvalue()
 
 
+def file_path(path: Any, name: str = "path") -> str:
+    """``path`` as a string; an :class:`InputValidationError` for anything that is not a file path (a number
+    would otherwise be taken as an open file descriptor)."""
+    if not isinstance(path, (str, os.PathLike)):
+        raise InputValidationError(f"{name} must be a file path (a string); got {type(path).__name__}.")
+    p = os.fspath(path)
+    if not isinstance(p, str) or not p:
+        raise InputValidationError(f"{name} must be a non-empty file path.")
+    return p
+
+
 def save_as(path: PathLike, writers: dict[str, Callable[[], str]]) -> str:
     """Write the format chosen by the file extension; returns the path written."""
-    p = os.fspath(path)
+    p = file_path(path)
     ext = os.path.splitext(p)[1].lower().lstrip(".")
     aliases = {"tex": "latex", "md": "markdown", "htm": "html", "txt": "text"}
     fmt = aliases.get(ext, ext)
@@ -98,3 +109,73 @@ def save_as(path: PathLike, writers: dict[str, Callable[[], str]]) -> str:
     with open(p, "w", encoding="utf-8", newline="") as fh:
         fh.write(writers[fmt]())
     return p
+
+
+def write_text(text: str, path: Optional[PathLike]) -> str:
+    """Write ``text`` to ``path`` (UTF-8, no newline translation) when a path is given; return the text."""
+    if path is not None:
+        with open(file_path(path), "w", encoding="utf-8", newline="") as fh:
+            fh.write(text)
+    return text
+
+
+class ReportMixin:
+    """The output methods every report shares, built on the report's own ``summary()``, ``to_dict()`` and
+    (for :meth:`save`) ``to_csv()``, ``to_markdown()``, ``to_latex()`` and ``to_html()``."""
+
+    __slots__ = ()
+
+    def __repr__(self) -> str:
+        return str(self.summary())  # type: ignore[attr-defined]
+
+    def _repr_html_(self) -> str:
+        """Rich display in Jupyter and other notebooks."""
+        return str(self.to_html())  # type: ignore[attr-defined]
+
+    def to_json(self, *, indent: Optional[int] = 2) -> str:
+        import json
+
+        return json.dumps(self.to_dict(), indent=indent, allow_nan=False)  # type: ignore[attr-defined]
+
+
+class SavingReportMixin(ReportMixin):
+    """:class:`ReportMixin` plus :meth:`save` in the six standard formats."""
+
+    __slots__ = ()
+
+    def save(self, path: PathLike) -> str:
+        """Write the report to ``path``; the format follows the extension (.json, .csv, .md, .tex, .html, .txt)."""
+        return save_as(
+            path,
+            {
+                "json": self.to_json,
+                "csv": self.to_csv,  # type: ignore[attr-defined]
+                "markdown": self.to_markdown,  # type: ignore[attr-defined]
+                "latex": self.to_latex,  # type: ignore[attr-defined]
+                "html": self.to_html,  # type: ignore[attr-defined]
+                "text": self.summary,  # type: ignore[attr-defined]
+            },
+        )
+
+
+class NanJsonMixin:
+    """``to_json()`` from the report's own ``to_dict()``, keeping NaN as ``NaN``."""
+
+    __slots__ = ()
+
+    def to_json(self, *, indent: Optional[int] = 2) -> str:
+        import json
+
+        return json.dumps(self.to_dict(), indent=indent)  # type: ignore[attr-defined]
+
+
+class MarkdownHtmlMixin:
+    """``to_html()`` rendered from the report's own ``to_markdown()`` tables."""
+
+    __slots__ = ()
+
+    def to_html(self, *, digits: int = 3) -> str:
+        """The Markdown tables as an HTML fragment (escaped), e.g. for :func:`evalsuite.html_report`."""
+        from ..html_report import _markdown_tables
+
+        return _markdown_tables(self.to_markdown(digits=digits))  # type: ignore[attr-defined]

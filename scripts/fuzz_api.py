@@ -43,7 +43,13 @@ SKIP = {
     "load_history",
     "history_diff",
 }  # network, files or long-running services
-ALLOWED = ("RuntimeWarning", "KeyError at core/registry.py", "FileNotFoundError", "JSONDecodeError")
+ALLOWED = (
+    "RuntimeWarning",
+    "KeyError at core/registry.py",
+    "FileNotFoundError",
+    "JSONDecodeError",
+    "MetricAssertionError",
+)
 
 
 class _Recorder:

@@ -1,26 +1,12 @@
 """Comparisons beyond "is there a difference": equivalence and non-inferiority, many models over many data sets,
 and metrics when some labels are missing.
 
->>> import evalsuite as es
->>> es.noninferiority_test("accuracy", y, pred_new, pred_old, margin=0.02)   # is the new model no worse?
->>> es.equivalence_test("roc_auc", y, y_prob_a=pa, y_prob_b=pb, margin=0.01)  # practically the same (TOST)?
->>> nem = es.nemenyi_test(scores)          # datasets × models → average ranks, critical difference, pairwise p
->>> es.plot.critical_difference(nem)       # the critical-difference diagram (Demšar 2006)
->>> es.ipw_metric("accuracy", y, pred, observed=has_label, p_observed=propensity)
->>> es.clustered_comparison(y, {"a": pa, "b": pb}, clusters=patient_id)   # repeated measures: GEE / mixed model
-
-Non-inferiority and equivalence follow the FDA / EMA two one-sided tests (TOST, Schuirmann 1987) on the paired
-bootstrap distribution of metric(A) − metric(B): non-inferior when the lower (1 − 2α) bound exceeds −margin;
-equivalent when the whole (1 − 2α) interval lies inside ±margin. The Nemenyi test (Nemenyi 1963; Demšar, JMLR
-2006) compares every pair of models by average rank across data sets after a Friedman test. ``ipw_metric`` weights
-labelled examples by the inverse probability of having a label (Horvitz–Thompson), which removes the bias of
-evaluating only on cases that happened to be labelled when labelling depends on observed covariates.
+Module notes and examples: docs/modules.md#evalsuitecomparisons.
 """
 
 from __future__ import annotations
 
 import functools
-import json
 import math
 from dataclasses import dataclass
 from typing import Any, Optional, Union, cast
@@ -28,6 +14,7 @@ from typing import Any, Optional, Union, cast
 import numpy as np
 
 from .core.exceptions import InputValidationError
+from .core.export import MarkdownHtmlMixin, NanJsonMixin, ReportMixin
 from .core.options import MAX_DRAWS, as_float, as_int
 from .core.result import MetricResult
 from .core.validation import numeric
@@ -226,8 +213,8 @@ def equivalence_test(
 # ------------------------------------------------------------------------------------------------- Nemenyi
 
 
-@dataclass(frozen=True)
-class NemenyiResult:
+@dataclass(repr=False, frozen=True)
+class NemenyiResult(NanJsonMixin, MarkdownHtmlMixin, ReportMixin):
     """Friedman test, average ranks, critical difference and pairwise Nemenyi p-values."""
 
     models: tuple[str, ...]
@@ -237,10 +224,6 @@ class NemenyiResult:
     friedman: TestResult
     n_datasets: int
     alpha: float
-
-    def _repr_html_(self) -> str:
-        """Rich display in Jupyter and other notebooks."""
-        return str(self.to_html())
 
     def ranking(self) -> list[tuple[str, float]]:
         return sorted(zip(self.models, self.average_ranks), key=lambda x: x[1])
@@ -261,9 +244,6 @@ class NemenyiResult:
         lines += [f"    {m:<20} {r:.{d}f}" for m, r in self.ranking()]
         return "\n".join(lines)
 
-    def __repr__(self) -> str:
-        return self.summary()
-
     def to_dict(self) -> dict[str, Any]:
         from .core.result import _json_safe
 
@@ -280,9 +260,6 @@ class NemenyiResult:
         )
         return out
 
-    def to_json(self, *, indent: Optional[int] = 2) -> str:
-        return json.dumps(self.to_dict(), indent=indent)
-
     def to_markdown(self, *, digits: int = 3) -> str:
         d = digits
         head = "| Model | Avg rank | " + " | ".join(self.models) + " |"
@@ -292,11 +269,6 @@ class NemenyiResult:
             cells = " | ".join("—" if i == j else f"{self.p_values[i, j]:.{d}g}" for j in range(len(self.models)))
             rows.append(f"| {m} | {self.average_ranks[i]:.{d}f} | {cells} |")
         return "\n".join(rows) + f"\n\nCritical difference: {self.critical_difference:.{d}f}\n"
-
-    def to_html(self, *, digits: int = 3) -> str:
-        from .html_report import _markdown_tables
-
-        return _markdown_tables(self.to_markdown(digits=digits))
 
 
 @functools.lru_cache(maxsize=64)
@@ -432,8 +404,8 @@ def ipw_metric(
 # ----------------------------------------------------------------------------------------------- clustered
 
 
-@dataclass(frozen=True)
-class ClusteredComparison:
+@dataclass(repr=False, frozen=True)
+class ClusteredComparison(NanJsonMixin, ReportMixin):
     """Models compared on clustered data (several items per patient, site or reader) with a model that accounts
     for the clustering. ``rows``: one per non-reference model with the estimate against the reference, its
     interval and p-value (Holm-adjusted across models in ``p_adjusted``)."""
@@ -459,9 +431,6 @@ class ClusteredComparison:
             )
         return "\n".join(lines)
 
-    def __repr__(self) -> str:
-        return self.summary()
-
     def to_dict(self) -> dict[str, Any]:
         return {
             "method": self.method,
@@ -473,9 +442,6 @@ class ClusteredComparison:
             "n_clusters": self.n_clusters,
             "level": self.level,
         }
-
-    def to_json(self, *, indent: Optional[int] = 2) -> str:
-        return json.dumps(self.to_dict(), indent=indent)
 
     def to_markdown(self) -> str:
         head = f"| model | {self.effect} | CI low | CI high | p | p (Holm) |\n|---|---|---|---|---|---|"
@@ -490,10 +456,6 @@ class ClusteredComparison:
         from .html_report import _markdown_tables
 
         return _markdown_tables(self.to_markdown())
-
-    def _repr_html_(self) -> str:
-        """Rich display in Jupyter and other notebooks."""
-        return str(self.to_html())
 
 
 def clustered_comparison(

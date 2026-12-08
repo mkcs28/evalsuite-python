@@ -1,24 +1,12 @@
 """Speed and memory benchmarks against reference implementations.
 
-Each case times the fastest of ``repeat`` runs (after one warm-up) and measures peak traced memory with
-``tracemalloc`` (NumPy reports its allocations to it). EvalSuite and the reference compute the same
-quantities on the same data, and the largest absolute difference between their results is reported, so
-speed is never shown for numbers that disagree.
-
-References: scikit-learn for classification and regression (``suite="core"``); scikit-learn, statsmodels
-and SciPy for the v0.2.0 clinical, calibration and statistics functions (``suite="clinical"``);
-scikit-learn, SciPy and pycocotools for segmentation and detection (``suite="vision"``). A case
-whose reference library is not installed is timed for EvalSuite only.
-
-    >>> from evalsuite.benchmarks import run_benchmarks
-    >>> print(run_benchmarks(sizes=(10_000,), repeat=3))  # doctest: +SKIP
+Module notes and examples: docs/modules.md#evalsuitebenchmarks.
 """
 
 from __future__ import annotations
 
 import contextlib
 import importlib
-import json
 import platform
 import re
 import time
@@ -30,8 +18,8 @@ from typing import TYPE_CHECKING, Any, Optional, cast
 
 import numpy as np
 
-from ._bench_metrics import metric_cases
-from .core.exceptions import OptionalDependencyError
+from .core.exceptions import InputValidationError, OptionalDependencyError
+from .core.export import ReportMixin, write_text
 from .core.frozen import FrozenMapping
 from .core.options import make_rng
 from .core.result import _json_safe, _latex_escape, _latex_table
@@ -545,16 +533,52 @@ def _cold_code_complexity(progs: list[str]) -> Any:
     return es.code_complexity(progs)
 
 
+CODE_SAMPLES = (
+    "def add(a, b):\n    return a + b\n",
+    "def total(xs):\n    s = 0\n    for x in xs:\n"
+    "        if x > 0 and x < 10:\n            s += x\n    return s\n",
+    "class Box:\n    def get(self, k):\n        try:\n            return self.d[k]\n"
+    "        except KeyError:\n            return None\n",
+    "def mx(a, b):\n    return a if a > b else b\n",
+)
+
+
+def _metric_cases_from_source() -> Callable[[int, np.random.Generator], list[Case]]:
+    """The per-metric suite (one case per registered metric, against its reference library) lives in the
+    source repository (``scripts/bench_metrics.py``), not in the installed package: it is a development tool,
+    about 2,000 lines that every install would otherwise carry. Set ``EVALSUITE_BENCH_METRICS`` to the file to
+    use it from anywhere."""
+    import importlib.util
+    import os
+
+    here = os.path.dirname(os.path.abspath(__file__))
+    candidates = [
+        os.environ.get("EVALSUITE_BENCH_METRICS", ""),
+        os.path.join(here, "..", "..", "scripts", "bench_metrics.py"),
+    ]
+    for path in candidates:
+        if path and os.path.isfile(path):
+            spec = importlib.util.spec_from_file_location("evalsuite_bench_metrics", path)
+            if spec is None or spec.loader is None:  # pragma: no cover
+                break
+            module = importlib.util.module_from_spec(spec)
+            spec.loader.exec_module(module)
+            cases: Callable[[int, np.random.Generator], list[Case]] = module.metric_cases
+            return cases
+    raise InputValidationError(
+        "suite='metrics' runs from a source checkout of EvalSuite (scripts/bench_metrics.py); "
+        "set EVALSUITE_BENCH_METRICS to that file's path to use it with an installed package."
+    )
+
+
 def _llmsys_cases(n: int, rng: np.random.Generator) -> list[Case]:
     """v0.5.0: LLM systems workloads (code quality, selective prediction, agent tool calls, shift, latency)."""
     import json as _json
 
     import evalsuite as es
 
-    from ._bench_metrics import _CODE_SAMPLES
-
     m = max(10, n // 100)
-    progs = [str(rng.choice(np.array(_CODE_SAMPLES))) for _ in range(max(4, m // 10))]
+    progs = [str(rng.choice(np.array(CODE_SAMPLES))) for _ in range(max(4, m // 10))]
     refs_c = progs
     preds_c = [p.replace("a", "x").replace("s", "t") for p in progs]
     conf = rng.uniform(0, 1, n)
@@ -710,8 +734,8 @@ def _geomean(values: Sequence[float]) -> Optional[float]:
     return float(np.exp(np.mean(np.log(vals)))) if vals else None
 
 
-@dataclass(frozen=True, eq=False)
-class BenchmarkResult:
+@dataclass(repr=False, frozen=True, eq=False)
+class BenchmarkResult(ReportMixin):
     """Rows of timings (milliseconds), peak memory (MiB) and agreement, plus the environment they ran in."""
 
     rows: tuple[Any, ...]
@@ -832,9 +856,6 @@ class BenchmarkResult:
         overall = ["Overall", oline(self._OVERALL_TITLES), *(oline(c) for c in ocells), ""]
         return "\n".join([head, "", *overall, line(self._TITLES), *(line(c) for c in cells), "", note])
 
-    def __repr__(self) -> str:
-        return self.summary()
-
     def to_dict(self) -> dict[str, Any]:
         return cast(
             "dict[str, Any]",
@@ -847,9 +868,6 @@ class BenchmarkResult:
             ),
         )
 
-    def to_json(self, *, indent: Optional[int] = 2) -> str:
-        return json.dumps(self.to_dict(), indent=indent, allow_nan=False)
-
     def to_dataframe(self) -> pd.DataFrame:
         import pandas as pd
 
@@ -861,10 +879,7 @@ class BenchmarkResult:
 
         rows = [[r.get(h) if r.get(h) is not None else float("nan") for h in _HEADER] for r in self.rows]
         text = csv_text(list(_HEADER), rows)
-        if path is not None:
-            with open(path, "w", encoding="utf-8", newline="") as fh:
-                fh.write(text)
-        return text
+        return write_text(text, path)
 
     def to_markdown(self, *, digits: int = 3) -> str:
         lines = [
@@ -905,7 +920,7 @@ def run_benchmarks(
     detection vs scikit-learn, SciPy, pycocotools), ``"llm"`` (v0.4.0 text, retrieval, agreement and structured
     output vs sacreBLEU, rouge-score, NLTK, ranx, krippendorff, jsonschema), ``"all"`` (default: the four
     workload suites) or ``"metrics"`` (one row for every registered metric and statistics function, against a
-    reference library or the textbook formula where one exists; see ``evalsuite._bench_metrics``).
+    reference library or the textbook formula where one exists; from a source checkout: scripts/bench_metrics.py).
     ``compare_sklearn=False`` times EvalSuite alone. Rows keep ``sklearn_ms``/``sklearn_peak_mb`` for rows
     whose reference is scikit-learn, for compatibility with 0.1.x.
     """
@@ -931,15 +946,16 @@ def run_benchmarks(
                 from importlib.metadata import version as _dist_version
 
                 versions[mod] = _dist_version("scikit-learn" if mod == "sklearn" else mod)
-    builders = {
+    Builder = Callable[[int, np.random.Generator], list[Case]]
+    suites: dict[str, list[Builder]] = {
         "core": [_core_cases],
         "clinical": [_clinical_cases],
         "vision": [_vision_cases],
         "llm": [_llm_cases],
         "llmsys": [_llmsys_cases],
         "all": [_core_cases, _clinical_cases, _vision_cases, _llm_cases, _llmsys_cases],
-        "metrics": [metric_cases],
-    }[suite]
+    }
+    builders = [_metric_cases_from_source()] if suite == "metrics" else suites[suite]
     for n in sizes:
         for build in builders:
             for name, ref_name, es_fn, ref_fn in build(int(n), rng):

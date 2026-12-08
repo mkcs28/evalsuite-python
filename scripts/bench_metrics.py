@@ -1,6 +1,7 @@
 """Per-metric benchmark cases: one row for every registered metric and every statistics function.
 
-Used by :func:`evalsuite.benchmarks.run_benchmarks` with ``suite="metrics"``. Each case is named after the
+Used by :func:`evalsuite.benchmarks.run_benchmarks` with ``suite="metrics"`` from a source checkout (this file is
+not part of the installed package). Each case is named after the
 metric's registry id (``classification.f1``, ``text.bleu``, ``statistics.t_test``) and times one call on
 data of the requested size. Where an independent implementation exists it is timed on the same data and the
 largest absolute difference is reported:
@@ -33,6 +34,8 @@ from collections.abc import Callable
 from typing import Any, Optional
 
 import numpy as np
+
+from evalsuite.benchmarks import CODE_SAMPLES as _CODE_SAMPLES
 
 Case = tuple[str, str, Callable[[], Any], Optional[Callable[[], Any]]]
 
@@ -1387,14 +1390,6 @@ def _llm(c: _Cases, n: int, rng: np.random.Generator) -> None:
 
 
 # --------------------------------------------------------------------------------------------- v0.5.0 LLM systems
-_CODE_SAMPLES = (
-    "def add(a, b):\n    return a + b\n",
-    "def total(xs):\n    s = 0\n    for x in xs:\n"
-    "        if x > 0 and x < 10:\n            s += x\n    return s\n",
-    "class Box:\n    def get(self, k):\n        try:\n            return self.d[k]\n"
-    "        except KeyError:\n            return None\n",
-    "def mx(a, b):\n    return a if a > b else b\n",
-)
 
 
 def _llmsys(c: _Cases, n: int, rng: np.random.Generator) -> None:
@@ -1878,7 +1873,7 @@ def _llmsys(c: _Cases, n: int, rng: np.random.Generator) -> None:
         "NumPy formula",
         lambda: float(np.mean(tg / tr)),
     )
-    from .benchmarks import _cold_code_complexity
+    from evalsuite.benchmarks import _cold_code_complexity
 
     srcs = list(_CODE_SAMPLES) * max(1, m // 50)
     radon_metrics = _opt("radon.metrics")
