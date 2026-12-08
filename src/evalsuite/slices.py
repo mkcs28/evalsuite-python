@@ -1,18 +1,6 @@
 """Find where a model fails: the subgroups (slices) whose performance is clearly worse than everyone else's.
 
->>> import evalsuite as es
->>> found = es.find_failing_slices(y, pred, features=df[["age", "sex", "site"]])
->>> found.top(5)                 # worst slices with effect sizes, intervals and FDR-adjusted p-values
->>> found.to_html()
-
-Every slice defined by one feature value (numeric features are cut into quantile bins) and, with
-``max_order=2``, every pair of values on two features, is scored by the mean per-example loss inside it against
-everyone outside it (Welch's t-test). p-values are adjusted for the number of slices examined
-(Benjamini–Hochberg by default), so a slice is reported as failing only when the difference is unlikely to be a
-fluke of searching many slices. The per-example loss is: 1 − correct for labels, the Brier score or log loss for
-probabilities, and the absolute or squared error for numbers; or pass your own ``loss`` per example. This is the
-lattice search of SliceLine (Sagadeeva & Boehm, SIGMOD 2021) with a statistical test per slice in place of a
-scoring weight.
+Module notes and examples: docs/modules.md#evalsuiteslices.
 """
 
 from __future__ import annotations

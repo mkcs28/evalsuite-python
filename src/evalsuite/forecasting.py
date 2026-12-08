@@ -1,17 +1,6 @@
 """Forecast evaluation: scaled errors, quantile and interval scores, CRPS, and the Diebold–Mariano test.
 
->>> import evalsuite as es
->>> es.mase(y_test, y_hat, y_train=y_train, m=12)          # < 1: better than the seasonal naive forecast
->>> es.interval_score(y_test, lower, upper, level=0.9)     # width plus penalties for misses
->>> es.crps(y_test, ensemble=samples)                      # or crps(y_test, mean=mu, sd=sigma)
->>> es.diebold_mariano(y_test, y_hat_a, y_hat_b, h=1)      # are A's forecasts more accurate than B's?
->>> es.forecast_report(y_test, {"ets": a, "arima": b}, y_train=y_train, m=12)
-
-Definitions: MASE and RMSSE follow Hyndman & Koehler (2006) and the M5 competition, scaled by the in-sample
-(seasonal) naive forecast; the interval score and MSIS follow Gneiting & Raftery (2007) and the M4 competition;
-CRPS for ensembles uses the energy form (as ``properscoring``) and for normal forecasts the closed form; the
-Diebold–Mariano (1995) test uses the Harvey, Leybourne & Newbold (1997) small-sample correction with a t
-reference distribution.
+Module notes and examples: docs/modules.md#evalsuiteforecasting.
 """
 
 from __future__ import annotations

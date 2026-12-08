@@ -1,17 +1,6 @@
 """Object detection metrics: box IoU, average precision per class and COCO-style mean average precision.
 
-The COCO protocol (Lin et al. 2014) is implemented exactly as in the reference ``pycocotools`` evaluator:
-greedy matching of score-sorted detections to the best-overlapping unmatched ground truth, crowd regions
-that may absorb several detections, area ranges, a maximum number of detections per image, and
-101-point interpolated precision. The test suite checks every number against ``pycocotools``.
-
-Input format (one entry per image, in the same order for truth and predictions)::
-
-    y_true = [{"boxes": [[x1, y1, x2, y2], ...], "labels": [3, ...]}, ...]          # optional "iscrowd", "area"
-    y_pred = [{"boxes": [[x1, y1, x2, y2], ...], "labels": [3, ...], "scores": [0.9, ...]}, ...]
-
-``box_format`` is ``"xyxy"`` (default), ``"xywh"`` (COCO) or ``"cxcywh"`` (YOLO-style centres).
-:func:`from_coco` converts COCO-format ground truth and result files to this format.
+Module notes and examples: docs/modules.md#evalsuitevisiondetection.
 """
 
 from __future__ import annotations

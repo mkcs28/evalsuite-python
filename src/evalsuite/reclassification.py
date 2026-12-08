@@ -1,19 +1,7 @@
 """Clinical model updates: does a new risk model reclassify patients better, and does a model transport to a new
 site?
 
->>> import evalsuite as es
->>> es.reclassification(y, p_old, p_new, cutoffs=[0.05, 0.2])   # NRI (categorical and continuous) and IDI
->>> es.external_validation(y_dev, p_dev, y_ext, p_ext)          # development vs external site, and recalibration
-
-Net reclassification improvement (Pencina et al., Stat Med 2008): among events, the share moved to a higher risk
-category minus the share moved lower; among non-events, the share moved lower minus higher; the NRI is their sum.
-The continuous (category-free) NRI counts any increase or decrease (Pencina et al. 2011). The integrated
-discrimination improvement (IDI) is the gain in mean predicted risk among events minus that among non-events.
-P-values use Pencina's asymptotic z tests; intervals are percentile bootstrap (paired, stratified by outcome).
-
-``external_validation`` reports discrimination (DeLong CIs and the unpaired difference), calibration-in-the-large,
-calibration slope, observed / expected ratio and Brier score at both sites, and how much intercept-only and
-logistic recalibration on the external data would recover (Steyerberg, Clinical Prediction Models, ch. 19).
+Module notes and examples: docs/modules.md#evalsuitereclassification.
 """
 
 from __future__ import annotations

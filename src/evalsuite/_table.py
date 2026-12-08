@@ -1,9 +1,6 @@
 """A minimal column table and CSV / TSV / JSON / JSON-lines reader, used when pandas is not installed.
 
-Only what ``auto_report`` and the command line need: column names, ``table[name]`` and ``table[[names]]``,
-``to_numpy``, ``isna``, ``astype(str)``, ``loc[mask]`` and ``len``. Column types are inferred as pandas'
-``read_csv`` does for ordinary files: integers (floats when a value is missing), floats, booleans, otherwise
-strings, with pandas' default missing-value markers. With pandas installed, pandas reads the file instead.
+Module notes and examples: docs/modules.md#evalsuite_table.
 """
 
 from __future__ import annotations

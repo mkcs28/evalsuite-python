@@ -1,17 +1,6 @@
 """Reporting standards: the evaluation sections that journals and model cards ask for, generated from data.
 
-``report_card(y_true, y_prob, standard="tripod-ai")`` computes what TRIPOD+AI (Collins et al., BMJ 2024) asks a
-prediction-model paper to report about performance (sample size and outcome events; discrimination; calibration
-in the large, slope and plot-free summaries; classification at a threshold; clinical utility by net benefit;
-performance in subgroups) with confidence intervals, writes it up as a results paragraph and a table, and lists
-which checklist items are covered and which need your own text. ``standard="stard"`` (STARD 2015, diagnostic
-accuracy studies), ``standard="consort-ai"`` (CONSORT-AI, trials of AI interventions), ``standard="tripod-llm"``
-(TRIPOD-LLM, studies of large language models) and ``standard="decide-ai"`` (DECIDE-AI, early clinical
-evaluation) fill in those checklists' results items the same way. ``standard="model-card"`` produces the sections of
-a model card (Mitchell et al., FAT* 2019) with the quantitative analyses filled in and the narrative sections
-taken from ``context``.
-
-Export with ``to_markdown()``, ``to_latex()``, ``to_html()`` or ``to_docx(path)`` (python-docx).
+Module notes and examples: docs/modules.md#evalsuitecards.
 """
 
 from __future__ import annotations

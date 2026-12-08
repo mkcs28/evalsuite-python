@@ -33,6 +33,7 @@ nav:
       - Reporting checklists: guides/checklists.md
       - LLMs and AI systems: guides/llm.md
       - "Workflow: tests, history and CI": guides/workflow.md
+  - Module notes: modules.md
   - Parity with reference libraries: parity.md
   - Deprecation policy: deprecation.md
   - API reference:

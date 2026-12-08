@@ -1,19 +1,6 @@
 """The Porter stemmer (Porter, 1980) with the extensions NLTK applies by default, written for EvalSuite.
 
-METEOR's stem stage matches words by their Porter stems; NLTK's METEOR uses ``PorterStemmer()`` in its default
-``NLTK_EXTENSIONS`` mode, so this follows exactly those rules (checked word for word against NLTK in the test
-suite). The extensions to the 1980 paper are:
-
-- a small table of irregular forms (sky/skies, dying, lying, tying, news, innings, outings, cannings, howe,
-  proceed, exceed, succeed);
-- words of two letters or fewer are returned unchanged;
-- step 1a: four-letter ``-ies`` → ``-ie``; step 1b: ``-ied`` → ``-ie`` (four letters) or ``-i``;
-- step 1c: ``y`` → ``i`` only after a consonant that is not the first letter;
-- step 2: ``-alli`` is reduced first and step 2 repeated; ``bli`` → ``ble`` (not ``abli``); ``fulli`` → ``ful``;
-  ``logi`` → ``log``;
-- the "ends consonant–vowel–consonant" test also accepts a two-letter vowel–consonant word.
-
-Martin Porter's algorithm description: https://tartarus.org/martin/PorterStemmer/
+Module notes and examples: docs/modules.md#evalsuitetext_porter.
 """
 
 from __future__ import annotations

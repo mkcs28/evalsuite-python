@@ -1,15 +1,7 @@
-"""Embedding-based text metrics: BERTScore, embedding similarity and distance, MoverScore, MAUVE, and an
-adapter for learned metrics (COMET, BLEURT, BARTScore, AlignScore, ...).
+"""Embedding-based text metrics: BERTScore, embedding similarity and distance, MoverScore, MAUVE, and an adapter
+for learned metrics (COMET, BLEURT, BARTScore, AlignScore, ...).
 
-EvalSuite does not download or run language models. These functions take the embeddings or scores your own
-model produces, so any encoder can be used and results stay reproducible:
-
-- ``bertscore`` takes contextual token embeddings (one ``(tokens, dim)`` array per text);
-- ``embedding_similarity`` takes one sentence embedding per text;
-- ``moverscore`` takes token embeddings and optional IDF weights;
-- ``mauve`` takes one feature vector per text for the reference and the generated sets;
-- ``model_score`` wraps any scorer callable (a COMET or BLEURT model, a judge) so its scores get the same
-  intervals, comparisons and reports as every other metric.
+Module notes and examples: docs/modules.md#evalsuitetextsemantic.
 """
 
 from __future__ import annotations

@@ -1,11 +1,6 @@
 """SPICE: semantic propositional image caption evaluation (Anderson et al. 2016).
 
-SPICE compares the scene graphs of a candidate caption and its references: the F-score between their semantic
-tuples — objects ``(o,)``, attributes ``(o, a)`` and relations ``(s, r, o)`` — where two tuples match when every
-element matches exactly or as synonyms. The reference implementation parses captions with the Stanford
-Scene Graph Parser (Java); EvalSuite takes the tuples directly, or any ``parser`` callable that turns a caption
-into tuples (the Java parser's output, a Python scene-graph parser, an LLM), so the scoring itself runs without
-Java.
+Module notes and examples: docs/modules.md#evalsuitetextspice.
 """
 
 from __future__ import annotations

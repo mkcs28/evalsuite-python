@@ -1,8 +1,6 @@
 """Ranked-retrieval metrics: Precision@k, Recall@k, Hit rate@k, MRR, MAP and NDCG@k.
 
-``relevant`` holds, per query, the relevant document ids (a set or list) or graded judgements (a mapping
-id -> grade, grade 0 meaning not relevant). ``retrieved`` holds, per query, the ranked list of returned ids,
-best first. Scores are averaged over queries, as in trec_eval and ranx.
+Module notes and examples: docs/modules.md#evalsuitetextretrieval.
 """
 
 from __future__ import annotations

@@ -1,13 +1,6 @@
 """Classification metrics for binary, multiclass and multilabel targets.
 
-Conventions (stated once, applied everywhere):
-
-* ``labels`` order defines per-class outputs and the columns of 2-D ``y_prob``. By default it is the sorted
-  set of labels present in ``y_true`` and ``y_pred``.
-* ``average="auto"`` means ``"binary"`` for binary targets and ``"macro"`` otherwise; the resolved value is
-  recorded in ``result.params["average"]``.
-* Undefined ratios (zero denominators) follow ``zero_division``: ``"warn"`` returns 0 with an
-  :class:`~evalsuite.core.exceptions.UndefinedMetricWarning`; ``np.nan`` propagates NaN.
+Module notes and examples: docs/modules.md#evalsuiteclassificationmetrics.
 """
 
 from __future__ import annotations

@@ -1,17 +1,6 @@
 """Multi-label classification and ranked retrieval / recommendation reports, with confidence intervals.
 
->>> import evalsuite as es
->>> es.multilabel_report(Y_true, Y_pred, Y_score)        # n × labels 0/1 matrices (+ scores for ranking metrics)
->>> es.ranking_report(qrels, {"bm25": run_a, "dense": run_b}, k=10)
-
-``multilabel_report``: subset accuracy, Hamming loss, micro / macro / sample-averaged precision, recall and F1,
-Jaccard, and with scores label-ranking average precision, coverage error, ranking loss and micro / macro ROC AUC
-(definitions as scikit-learn), each with a percentile bootstrap interval over examples, plus a per-label table.
-
-``ranking_report``: per-query nDCG@k, AP@k, reciprocal rank, precision@k and recall@k (trec_eval conventions:
-linear gains, log2 discount, AP and recall over all relevant documents in the judgements), averaged over queries
-with bootstrap intervals, and paired randomization tests (Smucker, Allan & Carterette 2007) of every system
-against a baseline with Holm adjustment.
+Module notes and examples: docs/modules.md#evalsuitemultilabel.
 """
 
 from __future__ import annotations

@@ -1,9 +1,6 @@
 """Safety, security and responsible AI (v0.5.0).
 
-The verdicts these functions aggregate (harmful or not, refused or not, attack succeeded or not, toxicity
-scores, policy labels) come from your own classifier, LLM judge or human annotation; EvalSuite turns them into
-rates with confidence intervals and breakdowns. Two measures are computed from raw material directly: PII
-leakage (built-in detectors, including Luhn-checked card numbers) and memorization exposure (Carlini et al.).
+Module notes and examples: docs/modules.md#evalsuitellmsyssafety.
 """
 
 from __future__ import annotations

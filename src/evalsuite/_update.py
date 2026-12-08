@@ -1,15 +1,6 @@
 """Staying current: a once-a-day notice when a newer EvalSuite is on PyPI, and a one-command upgrade.
 
-pip itself never replaces an installed package unless asked (``pip install -U``), and no package can change
-that. EvalSuite therefore tells you when a newer release exists and upgrades on request:
-
-* On import, if the last check (cached for a day in the user cache directory) found a newer release, one line
-  is printed to stderr. The check itself runs in a background thread, so importing never waits on the network.
-* ``evalsuite.upgrade()`` or ``evalsuite upgrade`` installs the latest release into the running interpreter
-  (``python -m pip install --upgrade evalsuite-python``).
-* ``evalsuite.check_for_update()`` returns the installed and latest versions.
-
-Set ``EVALSUITE_NO_UPDATE_CHECK=1`` to turn the check off; it is also off in CI (``CI`` set) and under pytest.
+Module notes and examples: docs/modules.md#evalsuite_update.
 """
 
 from __future__ import annotations

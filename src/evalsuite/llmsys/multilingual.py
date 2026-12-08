@@ -1,9 +1,6 @@
 """Multilingual and cross-lingual evaluation (v0.5.0).
 
-Translation quality uses the existing ``es.bleu``, ``es.chrf`` and ``es.model_score`` (COMET); cross-lingual
-retrieval uses ``es.recall_at_k`` and ``es.mrr``. This module adds language identification, bitext mining over
-multilingual embeddings, performance parity across languages, code-switching robustness, z-normalised direct
-assessment (adequacy / fluency), cultural appropriateness ratings and language / cross-lingual consistency.
+Module notes and examples: docs/modules.md#evalsuitellmsysmultilingual.
 """
 
 from __future__ import annotations

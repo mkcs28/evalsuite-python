@@ -1,11 +1,6 @@
 """Calibration and uncertainty for LLM answers (v0.5.0).
 
-Inputs are, per question, whether the answer was correct and the model's confidence in it (a verbalised
-probability, a token probability or a self-consistency share). ECE, MCE, the Brier score and log loss are the
-existing ``es.expected_calibration_error``, ``es.maximum_calibration_error``, ``es.brier_score`` and
-``es.log_loss`` applied to (correct, confidence); abstention quality is ``es.abstention_accuracy``. This module
-adds adaptive calibration error and selective prediction: risk-coverage curves, AURC, risk at a coverage and
-coverage at a risk, and confidence-accuracy correlation.
+Module notes and examples: docs/modules.md#evalsuitellmsysuncertainty.
 """
 
 from __future__ import annotations

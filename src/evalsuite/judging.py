@@ -1,22 +1,6 @@
 """LLM-as-judge evaluation in one report: who wins, and whether the judge can be trusted.
 
-``judge_report(records)`` takes pairwise judgements (one record per comparison) and returns:
-
-* **Win rates** of every model with Wilson intervals, the pairwise win matrix and Bradley–Terry ratings with
-  bootstrap intervals (comparisons resampled).
-* **Position bias**: how often the verdict survives swapping the order (``verdict_swapped``), and whether the
-  inconsistent verdicts favour the response shown first (two-sided binomial test).
-* **Length bias**: how often the longer response wins decisive comparisons (binomial test against 0.5).
-* **Self-preference**: when the judge is itself one of the models (``judge``), how much more often it picks its
-  own outputs than other judges or humans do on the same comparisons.
-* **Agreement with humans** (``human`` verdicts): raw agreement (Wilson) and Cohen's kappa (bootstrap interval).
-
-``rubric_report(records)`` summarises rubric scores (one record per item × criterion × model, optionally per
-rater): the mean per model and criterion with t intervals, inter-rater reliability (Krippendorff's alpha) and
-correlation with human scores.
-
-Every bias is reported with its test and is flagged only when significant, so a report does not cry wolf on
-small samples.
+Module notes and examples: docs/modules.md#evalsuitejudging.
 """
 
 from __future__ import annotations

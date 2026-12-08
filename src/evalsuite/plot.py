@@ -1,9 +1,6 @@
 """Publication-ready plots (optional dependency: ``pip install "evalsuite-python[plot]"``).
 
-Every function draws on ``ax`` (or a new figure), returns the matplotlib ``Axes`` and computes its numbers
-with EvalSuite's own metrics, so the plot and the reported values always agree. Several models can be passed
-as a dict ``{name: values}``; they get distinct colours *and* line styles, so plots stay readable in
-greyscale. Matplotlib is imported only when a plot function is called.
+Module notes and examples: docs/modules.md#evalsuiteplot.
 """
 
 from __future__ import annotations

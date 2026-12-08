@@ -1,30 +1,6 @@
 """Conformal prediction: prediction sets and intervals with a finite-sample coverage guarantee.
 
->>> import evalsuite as es
->>> sets = es.conformal_classification(y_cal, p_cal, p_test, alpha=0.1)            # 90% prediction sets
->>> sets.sets[0], sets.mean_size
->>> es.conformal_classification(y_cal, p_cal, p_test, y_test=y_test).coverage      # check on labelled data
->>> iv = es.conformal_regression(y_cal, yhat_cal, yhat_test, alpha=0.1)            # 90% intervals
->>> iv.lower, iv.upper
-
-Split conformal prediction (Vovk et al. 2005; Lei et al. 2018; Angelopoulos & Bates 2023): a held-out calibration
-set gives the score threshold q̂ = the ⌈(n + 1)(1 − α)⌉-th smallest calibration score, and for a new exchangeable
-example P(y ∈ set) ≥ 1 − α, whatever the model. Classification scores: ``"lac"`` (1 − probability of the true
-class; smallest sets), ``"aps"`` (adaptive prediction sets, Romano et al. 2020; sets that grow with uncertainty)
-and ``"raps"`` (regularised APS, Angelopoulos et al. 2021). Regression: ``"absolute"`` residuals, ``"normalized"``
-residuals divided by a per-example scale (e.g. a predicted SD) and ``"cqr"`` (conformalized quantile regression,
-Romano et al. 2019) from lower / upper quantile predictions. ``by=`` gives Mondrian (group-conditional) conformal
-prediction: a threshold per group, so coverage holds within every group (classes, sites, subgroups).
-
-Beyond coverage: :func:`conformal_risk_control` picks a threshold so that the expected value of any bounded
-loss that shrinks as the threshold grows stays at or below α (Angelopoulos et al., ICLR 2024);
-:func:`conformal_multilabel` uses it for multi-label prediction sets that miss at most a fraction α of the true
-labels on average; and :func:`adaptive_conformal` gives intervals for time series, where exchangeability fails,
-by adapting the miscoverage level online so long-run coverage approaches 1 − α (adaptive conformal inference,
-Gibbs & Candès 2021).
-
-With labelled test data, the result reports empirical coverage with a Wilson interval, the coverage per group and
-per set size, and set sizes / interval widths — the checks reviewers ask for.
+Module notes and examples: docs/modules.md#evalsuiteconformal.
 """
 
 from __future__ import annotations

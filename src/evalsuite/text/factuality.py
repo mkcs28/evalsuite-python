@@ -1,12 +1,6 @@
 """Factuality, hallucination, citation and abstention metrics.
 
-These metrics score *verdicts* that a verification step produced: a human annotator, an NLI model, a
-retrieval check or an LLM judge decides, for each claim of an answer, whether the evidence supports it.
-EvalSuite aggregates those verdicts consistently (micro or macro), so different verification pipelines can be
-compared with intervals and paired tests. How claims are extracted and judged must be reported alongside.
-
-Claim verdicts may be booleans (``True`` = supported) or the strings ``"supported"``, ``"contradicted"`` and
-``"unsupported"`` (also ``"not enough info"`` / ``"nei"``).
+Module notes and examples: docs/modules.md#evalsuitetextfactuality.
 """
 
 from __future__ import annotations

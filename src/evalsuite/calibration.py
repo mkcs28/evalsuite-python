@@ -1,8 +1,7 @@
-"""Calibration of predicted probabilities: maximum calibration error, calibration slope and intercept
-(logistic recalibration) and the Hosmer–Lemeshow goodness-of-fit test.
+"""Calibration of predicted probabilities: maximum calibration error, calibration slope and intercept (logistic
+recalibration) and the Hosmer–Lemeshow goodness-of-fit test.
 
-The calibration curve, expected calibration error and Brier score live in :mod:`evalsuite.classification`
-and are re-exported here for convenience.
+Module notes and examples: docs/modules.md#evalsuitecalibration.
 """
 
 from __future__ import annotations

@@ -1,10 +1,6 @@
 """WordNet 3.0 synset lookup without NLTK, for SPICE's synonym matching.
 
-``data/wordnet30.txt.xz`` holds WordNet's lemma index (lemma -> synset names, per part of speech) and its
-exception lists, extracted from the Princeton WordNet 3.0 database (licence in ``data/WORDNET_LICENSE``).
-``synset_names(word)`` returns what ``{s.name() for s in nltk.corpus.wordnet.synsets(word)}`` returns: the word
-is lower-cased, and for nouns, verbs, adjectives and adverbs in turn reduced to its base forms by WordNet's
-"morphy" (the exception list, else one pass of the detachment rules), keeping the forms that are in the index.
+Module notes and examples: docs/modules.md#evalsuitetext_wordnet.
 """
 
 from __future__ import annotations

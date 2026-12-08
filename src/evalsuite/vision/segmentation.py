@@ -1,18 +1,7 @@
-"""Semantic segmentation metrics: overlap (Dice, IoU, pixel accuracy) and boundary/surface metrics
-(Boundary IoU, Hausdorff distance, HD95, average symmetric surface distance).
+"""Semantic segmentation metrics: overlap (Dice, IoU, pixel accuracy) and boundary/surface metrics (Boundary IoU,
+Hausdorff distance, HD95, average symmetric surface distance).
 
-Input conventions (stated once, applied everywhere):
-
-* ``y_true`` and ``y_pred`` are integer label masks with the same shape. A 2-D array is one image. For
-  three or more dimensions the **first axis indexes images** (``(N, H, W)`` or ``(N, D, H, W)``); pass a
-  single 3-D volume as ``volume[None]``. A list of arrays allows images of different sizes.
-* Boolean masks are treated as labels {0, 1}.
-* ``ignore_index`` pixels are excluded from every count (for example 255 for "void").
-* ``aggregate="dataset"`` (default) sums pixel counts over all images before computing each class's score
-  (the standard for semantic segmentation benchmarks); ``"image"`` computes the score per image and averages
-  the images (the usual convention in medical imaging).
-* A class absent from both the truth and the prediction has an undefined score. It is NaN per class and is
-  left out of the macro average (``empty="ignore"``); ``empty=1.0`` counts it as perfect instead.
+Module notes and examples: docs/modules.md#evalsuitevisionsegmentation.
 """
 
 from __future__ import annotations

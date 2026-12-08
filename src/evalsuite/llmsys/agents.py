@@ -1,9 +1,6 @@
 """Agent and tool-use evaluation (v0.5.0).
 
-A trajectory is the list of tool calls an agent made for one task, each a dict with ``"name"``, optional
-``"arguments"`` (dict or JSON string) and optional ``"ok"`` (whether the call executed successfully). Tool-call
-precision / recall / F1 and tool-selection and argument accuracy against a reference are the existing
-``es.tool_call_f1``, ``es.tool_selection_accuracy`` and ``es.tool_argument_accuracy``.
+Module notes and examples: docs/modules.md#evalsuitellmsysagents.
 """
 
 from __future__ import annotations

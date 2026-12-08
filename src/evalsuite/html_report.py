@@ -1,15 +1,7 @@
 """One self-contained HTML file for a whole evaluation: tables, intervals, plots and narrative, to attach to a
 paper, a pull request or an e-mail.
 
->>> page = es.html_report(
-...     {"Test set": result, "Leaderboard": board, "Fairness": fairness, "Calibration": es.plot.calibration(...)},
-...     title="Sepsis model v3 evaluation", path="report.html",
-... )
-
-Each section can be any EvalSuite result (``evaluate``, ``compare``, ``leaderboard``, ``report_card``,
-``fairness_report``, ``judge_report``, ``rag_report``, sample-size plans, metric results), a Matplotlib figure
-(embedded as a PNG), or text (paragraphs; Markdown tables are rendered as tables). The file has inline CSS, no
-scripts and no external requests, so it opens anywhere and is safe to share; all text is escaped.
+Module notes and examples: docs/modules.md#evalsuitehtml_report.
 """
 
 from __future__ import annotations

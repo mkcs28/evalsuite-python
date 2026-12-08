@@ -1,18 +1,6 @@
 """Ready-made LLM benchmarks: the scorer, references, categories and prompts of common evaluation sets.
 
->>> import evalsuite as es
->>> items = es.load_benchmark("gsm8k", limit=200)          # downloaded once, then cached
->>> # ... run your model on item["prompt"], store {"id": item["id"], "prediction": output} per model ...
->>> board = es.leaderboard({"model-a": runs_a, "model-b": runs_b}, benchmark="gsm8k", references=items)
-
-``benchmark=`` sets the scorer (GSM8K's final-number match, letter matching for multiple choice, pass@1 for code)
-and, with ``references`` from :func:`load_benchmark`, per-subject categories. Datasets are downloaded from the
-Hugging Face Hub as Parquet files, read by our own reader, and are never bundled. Runs that already contain
-``reference`` (or ``correct``) need no download at all.
-
-HumanEval completions must be executed to be scored. EvalSuite never runs model-generated code: run them in your
-own sandbox (for example the official ``human-eval`` harness) and pass ``passed`` (true / false) per item, or
-``n_samples`` and ``n_correct`` for an unbiased pass@k estimate.
+Module notes and examples: docs/modules.md#evalsuitellm_benchmarks.
 """
 
 from __future__ import annotations

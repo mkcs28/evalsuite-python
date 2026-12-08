@@ -1,21 +1,6 @@
 """Time-to-event (survival) evaluation with right-censored data.
 
-* :func:`concordance_index` — Harrell's C (``ipcw=False``) or Uno's IPCW C (``ipcw=True``), with a bootstrap
-  interval on request.
-* :func:`time_dependent_auc` — cumulative/dynamic ROC AUC at each time point (Uno et al. 2007; Hung & Chiang
-  2010), and its mean over time.
-* :func:`brier_score_survival` / :func:`integrated_brier_score` — Graf et al. (1999) IPCW Brier score at each
-  time point and integrated over a time range.
-* :func:`survival_calibration` — calibration of predicted survival at one time point: observed (Kaplan–Meier)
-  against predicted survival by risk group, the observed / expected ratio and a calibration error.
-* The three metrics above take ``n_resamples=`` for subject-level bootstrap intervals.
-* :func:`kaplan_meier` — the Kaplan–Meier estimate (and of the censoring distribution, ``reverse=True``).
-
-Conventions follow scikit-survival, and the results agree with it (tests in ``tests/test_survival.py``):
-``event`` is True / 1 for an observed event and False / 0 for censoring; ``risk`` is a risk score (higher means
-earlier events); survival-probability ``estimate`` columns correspond to ``times``. Inverse-probability-of-
-censoring weights come from the Kaplan–Meier estimate of the censoring distribution fitted on
-``train_time`` / ``train_event`` (default: the evaluation data).
+Module notes and examples: docs/modules.md#evalsuitesurvival.
 """
 
 from __future__ import annotations

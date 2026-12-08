@@ -1,17 +1,6 @@
 """Speed and memory benchmarks against reference implementations.
 
-Each case times the fastest of ``repeat`` runs (after one warm-up) and measures peak traced memory with
-``tracemalloc`` (NumPy reports its allocations to it). EvalSuite and the reference compute the same
-quantities on the same data, and the largest absolute difference between their results is reported, so
-speed is never shown for numbers that disagree.
-
-References: scikit-learn for classification and regression (``suite="core"``); scikit-learn, statsmodels
-and SciPy for the v0.2.0 clinical, calibration and statistics functions (``suite="clinical"``);
-scikit-learn, SciPy and pycocotools for segmentation and detection (``suite="vision"``). A case
-whose reference library is not installed is timed for EvalSuite only.
-
-    >>> from evalsuite.benchmarks import run_benchmarks
-    >>> print(run_benchmarks(sizes=(10_000,), repeat=3))  # doctest: +SKIP
+Module notes and examples: docs/modules.md#evalsuitebenchmarks.
 """
 
 from __future__ import annotations

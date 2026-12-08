@@ -1,16 +1,6 @@
 """Panoptic segmentation quality (PQ = SQ × RQ; Kirillov et al., CVPR 2019), as the COCO panoptic benchmark.
 
->>> import evalsuite as es
->>> y_true = [{"segments": id_map, "categories": {1: 7, 2: 7, 3: 21}, "iscrowd": {3: 1}}, ...]   # id 0 = void
->>> y_pred = [{"segments": id_map, "categories": {1: 7, 2: 21}}, ...]
->>> es.panoptic_quality(y_true, y_pred, things={7})        # PQ / SQ / RQ overall, things, stuff, per class
-
-``segments`` is an H × W array of segment ids per image (0 = void / unlabelled), ``categories`` maps each
-segment id to its class. A predicted and a true segment of the same class match when their IoU exceeds 0.5,
-void pixels being left out of the union; true crowd segments are never matched, and an unmatched prediction
-mostly covering void (or a crowd region of its class) is not a false positive. Per class
-PQ = Σ IoU(TP) / (TP + ½FP + ½FN), SQ = Σ IoU(TP) / TP, RQ = TP / (TP + ½FP + ½FN); the averages are over
-classes that occur. This follows panopticapi's ``pq_compute`` line for line.
+Module notes and examples: docs/modules.md#evalsuitevisionpanoptic.
 """
 
 from __future__ import annotations

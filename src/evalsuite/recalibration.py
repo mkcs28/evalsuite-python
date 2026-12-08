@@ -1,15 +1,6 @@
 """Recalibration: fit a map from a model's probabilities to calibrated ones on held-out data, then apply it.
 
->>> import evalsuite as es
->>> cal = es.recalibrate(y_val, p_val, method="isotonic")   # "platt", "temperature", "beta", "histogram"
->>> p_test_cal = cal(p_test)                               # or cal.transform(p_test)
->>> es.calibration_report(y_test, p_test_cal, n_resamples=1000)  # check it on separate data, with CIs
-
-Methods: Platt scaling (Platt 1999, with Platt's smoothed targets, on the logit of the probabilities),
-isotonic regression (Zadrozny & Elkan 2002; pool-adjacent-violators, clipped outside the fitted range),
-temperature scaling (Guo et al. 2017; one parameter, also for multiclass probability matrices), beta calibration
-(Kull, Silva Filho & Flach 2017; three parameters) and histogram binning (equal-mass bins). Fit on data the model
-was not trained on, and evaluate on different data again.
+Module notes and examples: docs/modules.md#evalsuiterecalibration.
 """
 
 from __future__ import annotations

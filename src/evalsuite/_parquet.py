@@ -1,17 +1,6 @@
 """A Parquet reader written for EvalSuite (no pyarrow), enough to read benchmark datasets.
 
-Reads the file layout in the Apache Parquet specification (https://parquet.apache.org/docs/file-format/):
-
-- metadata in the Thrift compact protocol;
-- data pages v1 and v2 and dictionary pages;
-- encodings PLAIN, PLAIN_DICTIONARY / RLE_DICTIONARY, RLE / bit-packed hybrid (levels and booleans),
-  DELTA_BINARY_PACKED, DELTA_LENGTH_BYTE_ARRAY, DELTA_BYTE_ARRAY and BYTE_STREAM_SPLIT;
-- compression: none, Snappy (decoded here), gzip (``zlib``), and zstd where the standard library has it
-  (Python 3.14+); LZ4, LZO and Brotli are reported as unsupported;
-- nested columns (lists, structs, maps) re-assembled from repetition and definition levels (the Dremel record
-  shredding, in reverse); strings decoded as UTF-8.
-
-``read_parquet(data)`` returns the rows as a list of dicts. It is checked against pyarrow in the test suite.
+Module notes and examples: docs/modules.md#evalsuite_parquet.
 """
 
 from __future__ import annotations

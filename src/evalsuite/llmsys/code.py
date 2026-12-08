@@ -1,9 +1,6 @@
 """Code generation and software engineering (v0.5.0).
 
-EvalSuite never executes generated code: test outcomes, coverage, analyser findings and timings come from your
-own sandboxed runner, and these functions aggregate them. Three measures are computed from source text directly,
-with Python's standard library only: syntax validity (``compile``), CodeBLEU and cyclomatic complexity /
-maintainability index (``ast``, the same counting rules as radon). Pass@k is the existing ``es.pass_at_k``.
+Module notes and examples: docs/modules.md#evalsuitellmsyscode.
 """
 
 from __future__ import annotations

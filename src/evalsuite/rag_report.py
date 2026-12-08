@@ -1,23 +1,7 @@
-"""End-to-end RAG evaluation: retrieval, grounding and answer quality in one report, with every failure traced
-to the stage that caused it.
+"""End-to-end RAG evaluation: retrieval, grounding and answer quality in one report, with every failure traced to
+the stage that caused it.
 
-``rag_report(records, k=5)`` takes one record per question:
-
-* ``retrieved`` — ranked document ids; ``relevant`` — the ids that answer the question (optional);
-* ``answer`` — the system's answer; ``reference`` — the gold answer (a string or a list of acceptable answers);
-* ``grounded`` (true / false) or ``support`` (per-claim 0 / 1 or scores in [0, 1], e.g. from an NLI model or an
-  LLM judge) — whether the answer is supported by the retrieved context (optional).
-
-It reports hit rate, recall and MRR at ``k``, exact match and token F1, the grounded rate, each with an
-interval, and classifies every question:
-
-* ``correct`` — right answer, supported by the context (or no grounding data given);
-* ``retrieval_failure`` — wrong answer and no relevant document in the top ``k``: fix the retriever;
-* ``generation_failure`` — wrong answer although a relevant document was retrieved: fix the prompt / model;
-* ``unsupported_correct`` — right answer that the context does not support (memorised or lucky);
-* ``wrong_unknown_cause`` — wrong answer without relevance labels to tell retrieval from generation.
-
-The breakdown (with Wilson intervals) says where to invest, and ``examples`` lists the ids in each class.
+Module notes and examples: docs/modules.md#evalsuiterag_report.
 """
 
 from __future__ import annotations

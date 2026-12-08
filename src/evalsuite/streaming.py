@@ -1,18 +1,6 @@
 """Evaluate data too large for memory, chunk by chunk.
 
->>> import evalsuite as es
->>> acc = es.StreamingClassification()                  # or StreamingRegression()
->>> for chunk in pd.read_csv("huge.csv", chunksize=1_000_000):
-...     acc.update(chunk["label"], chunk["pred"], y_prob=chunk["risk"])
->>> acc.result()                                        # metrics with intervals, like es.evaluate
->>> es.stream_evaluate(pd.read_csv("huge.csv", chunksize=10**6), y_true="label", y_pred="pred", y_prob="risk")
-
-Only small running totals are kept: the confusion matrix; for probabilities, the count of positives and
-negatives at each distinct score (exact ROC AUC, average precision, Brier score and log loss; memory grows with
-the number of *distinct* scores, so round scores, e.g. to 4 decimals with ``score_decimals=4``, for billions of
-rows); for regression, running sums. Totals from separate workers combine with ``merge``. Results equal those of
-:func:`evalsuite.evaluate` on all the data at once (up to floating-point summation order); intervals are the
-analytic ones (Wilson for proportions, Hanley–McNeil for ROC AUC, normal for mean errors).
+Module notes and examples: docs/modules.md#evalsuitestreaming.
 """
 
 from __future__ import annotations

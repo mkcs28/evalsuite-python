@@ -1,18 +1,6 @@
 """Data quality before evaluation: leakage between splits, likely label errors, and a summary card of a data set.
 
->>> import evalsuite as es
->>> es.leakage_report(train_df, test_df, target="label", id_column="patient_id")
->>> es.label_issues(y, pred_probs)            # likely mislabelled examples (confident learning)
->>> es.dataset_card(test_df, target="label", groups=["sex", "site"])
-
-``leakage_report`` finds test rows that also appear in training (exact duplicates after normalising numbers and
-text), near-duplicates (numeric rows within ``near_tol`` standardised units of a training row; texts whose
-word-shingle Jaccard similarity is at least ``text_threshold``, found with MinHash), shared identifiers (the same
-patient or document in both splits) and features that predict the target almost perfectly (a sign that the
-answer leaked into the inputs). ``label_issues`` implements confident learning (Northcutt, Jiang & Chuang 2021):
-an example is flagged when its out-of-sample probability for another class clears that class's average
-self-confidence threshold. ``dataset_card`` summarises size, missing values, class balance, feature types,
-subgroup counts and duplicates.
+Module notes and examples: docs/modules.md#evalsuitedata_quality.
 """
 
 from __future__ import annotations

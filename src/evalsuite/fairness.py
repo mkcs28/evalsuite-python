@@ -1,16 +1,6 @@
 """Fairness: performance by group, gaps between groups with confidence intervals, and corrected tests.
 
-``fairness_report(y_true, y_pred, y_prob, groups=...)`` reports, for every group (and every intersection of
-several attributes), the selection rate, true and false positive rates, positive predictive value and accuracy
-(Wilson intervals), plus ROC AUC (DeLong) and calibration-in-the-large with probabilities. It then gives the
-standard gap measures with bootstrap intervals that resample within each group:
-
-* demographic parity difference (max − min selection rate) and ratio (min / max, the "four-fifths rule"),
-* equalized odds difference (the larger of the TPR and FPR gaps; Hardt et al. 2016),
-* equal opportunity difference (TPR gap) and predictive parity difference (PPV gap),
-
-and tests every group against a reference group (Fisher's exact test per metric, Holm-adjusted across all
-tests). Groups smaller than ``min_group_size`` are listed but not tested. The gap definitions match Fairlearn's.
+Module notes and examples: docs/modules.md#evalsuitefairness.
 """
 
 from __future__ import annotations

@@ -1,11 +1,6 @@
 """Diagnostic-accuracy metrics for binary tests and risk models.
 
-All functions take a binary reference standard ``y_true`` and binary test results ``y_pred`` (or predicted
-risks ``y_prob`` for decision curves). The positive class is ``pos_label`` (default 1 for 0/1 labels).
-
-Ratios that divide by zero are reported honestly: ``x / 0`` with ``x > 0`` is ``inf`` and ``0 / 0`` is NaN,
-always with an :class:`~evalsuite.core.exceptions.UndefinedMetricWarning`. They are never replaced by 0,
-because a likelihood ratio of 0 would mean the opposite of an infinite one.
+Module notes and examples: docs/modules.md#evalsuiteclinicalmetrics.
 """
 
 from __future__ import annotations

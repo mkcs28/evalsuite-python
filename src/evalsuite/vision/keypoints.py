@@ -1,17 +1,6 @@
 """Keypoint (pose) evaluation with Object Keypoint Similarity, as the COCO keypoint benchmark.
 
->>> import evalsuite as es
->>> y_true = [{"keypoints": [[[x, y, v], ...]], "area": [a]}, ...]       # per image: G × K × 3, v > 0 visible
->>> y_pred = [{"keypoints": [[[x, y], ...]], "scores": [s]}, ...]        # per image: D × K × 2 (or × 3)
->>> es.keypoint_oks(true_keypoints, predicted_keypoints, area=areas)   # one image: a D × G matrix
->>> es.keypoint_ap(y_true, y_pred)       # AP@[.50:.95], AP50, AP75, AP medium / large, AR — pycocotools numbers
-
-OKS (Ronchi & Perona 2017; COCO): OKS = Σᵢ exp(−dᵢ² / (2 s² kᵢ²)) δ(vᵢ > 0) / Σᵢ δ(vᵢ > 0), with dᵢ the distance
-between predicted and true keypoint i, s² the object's area and kᵢ = 2σᵢ (COCO's per-keypoint σ by default, for
-the 17 COCO person keypoints). Ground truths with no visible keypoint score detections by their distance to a
-box twice the object's size, and are ignored when matching, as in pycocotools. Matching and averaging reuse the
-COCO detection evaluation (OKS in place of IoU; thresholds 0.50:0.05:0.95; at most 20 detections per image;
-"all", "medium" and "large" areas), so the results agree with ``COCOeval(iouType="keypoints")``.
+Module notes and examples: docs/modules.md#evalsuitevisionkeypoints.
 """
 
 from __future__ import annotations

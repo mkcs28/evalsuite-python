@@ -1,8 +1,7 @@
-"""LLM-as-a-judge and preference evaluation: rubric scores, win rates, Bradley–Terry and Elo ratings,
-inter-rater agreement and judge bias checks.
+"""LLM-as-a-judge and preference evaluation: rubric scores, win rates, Bradley–Terry and Elo ratings, inter-rater
+agreement and judge bias checks.
 
-The judge itself (a model, a panel or human raters) is yours; these functions turn its outputs into
-reported numbers with the usual EvalSuite guarantees (validated inputs, documented conventions, intervals).
+Module notes and examples: docs/modules.md#evalsuitetextjudge.
 """
 
 from __future__ import annotations

@@ -1,10 +1,7 @@
 """Retrieval-augmented generation beyond ranked retrieval: context precision, recall and relevance, retrieval
 latency, end-to-end task success and failure attribution.
 
-Retrieval ranking metrics (Precision@k, Recall@k, Hit rate@k, MRR, MAP, NDCG) live in
-``evalsuite.text.retrieval``; answer-level faithfulness, correctness and citations in
-``evalsuite.text.factuality``. The functions here take per-chunk or per-claim judgements that a human, a
-retrieval check or an LLM judge produced.
+Module notes and examples: docs/modules.md#evalsuitetextrag.
 """
 
 from __future__ import annotations

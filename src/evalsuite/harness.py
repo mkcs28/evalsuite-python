@@ -1,32 +1,6 @@
 """A statistically careful LLM evaluation harness.
 
-Point it at each model's outputs (JSONL files, lists of records or DataFrames) and it scores them, puts an
-interval on every number and only ranks models apart when the difference is significant:
-
-* every model's score with a Wilson (or bootstrap) confidence interval;
-* paired tests between models on the items they share (exact McNemar for correct / incorrect, a paired
-  bootstrap for graded scores), with Holm-adjusted p-values;
-* rank groups: a model's rank is 1 + the number of models significantly better than it, so statistical ties
-  share a rank;
-* per-category breakdowns with intervals;
-* checks: unmatched or missing items, extraction failures, contamination (n-gram overlap of each item with a
-  training corpus you provide, and scores on clean versus overlapping items), and judge position bias when the
-  records carry verdicts in both presentation orders.
-
-Each record is a mapping with an ``id`` and either a ``correct`` / ``score`` value from your own grader, or a
-``prediction`` (model output) scored against the ``reference`` (gold answer) with ``scorer``. Optional fields:
-``category``, ``prompt`` (for the contamination check), ``verdict`` and ``verdict_swapped`` (judge verdicts
-"A" / "B" / "tie" with the two answers in the original and the swapped order).
-
->>> import evalsuite as es
->>> runs = {
-...     "model-a": [{"id": i, "prediction": "4", "reference": "4"} for i in range(30)],
-...     "model-b": [{"id": i, "prediction": "4" if i % 3 else "5", "reference": "4"} for i in range(30)],
-... }
->>> lb = es.leaderboard(runs, scorer="exact_match")
->>> best = lb.rows[0]
->>> best.get("model"), best.get("rank")
-('model-a', 1)
+Module notes and examples: docs/modules.md#evalsuiteharness.
 """
 
 from __future__ import annotations

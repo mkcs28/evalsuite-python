@@ -1,19 +1,6 @@
 """Data drift between a reference set (training or validation data) and current data, feature by feature.
 
->>> import evalsuite as es
->>> rep = es.drift_report(train_df, live_df)              # DataFrames, dicts of columns or 2-D arrays
->>> rep.drifted()                                         # features that changed significantly and materially
->>> print(rep.summary()); rep.to_html()
-
-Numeric features: two-sample Kolmogorov–Smirnov test, population stability index (PSI, reference-quantile bins)
-and Wasserstein distance in reference standard deviations. Categorical features (strings, booleans, or
-``categorical=[...]``): chi-square test of homogeneity, PSI over categories and Jensen–Shannon distance.
-Missing-value rates are compared with a two-proportion z-test. P-values are Holm-adjusted across features. A
-feature is flagged when its adjusted p-value is below ``alpha`` *and* the shift is material (PSI ≥
-``psi_threshold`` or distance ≥ ``distance_threshold``: 0.1 reference SDs, or a Jensen–Shannon distance of 0.1),
-so a large data set does not flag trivial shifts; a significant change of at least one point in the missing-value
-rate is flagged too. Model scores and labels can be checked the
-same way (``es.drift_report({"score": ref_scores}, {"score": live_scores})``).
+Module notes and examples: docs/modules.md#evalsuitedrift.
 """
 
 from __future__ import annotations

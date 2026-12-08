@@ -1,16 +1,6 @@
 """Bayesian comparison of two models: the probability that one is better, not a p-value.
 
->>> import evalsuite as es
->>> b = es.bayes_compare(y_true, pred_a, pred_b, metric="accuracy", rope=0.01)
->>> b.p_a_better, b.p_rope, b.p_b_better         # probabilities that sum to 1
->>> b.summary()                                   # "A is better with probability 0.97 ..."
->>> es.bayes_correlated_ttest(cv_scores_a, cv_scores_b, test_fraction=0.2, rope=0.01)
-
-``bayes_compare`` puts a Bayesian bootstrap (Rubin 1981: flat Dirichlet weights over the test examples) on the
-paired test set and returns the posterior of the metric difference, its credible interval and the
-probabilities of A better, practically equivalent (inside the region of practical equivalence, ROPE) and B
-better. ``bayes_correlated_ttest`` is the correlated Bayesian t-test of Benavoli et al. (2017) for scores from
-k-fold cross-validation, where training sets overlap.
+Module notes and examples: docs/modules.md#evalsuitebayes.
 """
 
 from __future__ import annotations

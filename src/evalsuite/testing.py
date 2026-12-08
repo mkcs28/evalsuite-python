@@ -1,16 +1,6 @@
 """Model tests: assert that a metric clears a bar, optionally by its confidence interval.
 
->>> import evalsuite as es
->>> result = es.evaluate(y, pred, y_prob=prob)
->>> es.assert_metric(result, "roc_auc", ">=", 0.80)                    # the estimate
->>> es.assert_metric(result, "roc_auc", ">=", 0.80, using="ci_low")    # the whole interval clears the bar
->>> es.assert_no_regression(result, model="v3")                        # against the recorded history
-
-With pytest, the ``assert_metric`` fixture is the same function (the plugin loads automatically when EvalSuite
-is installed), and failures show the value, interval and bar:
-
-    def test_model_quality(assert_metric):
-        assert_metric(es.evaluate(y, pred, y_prob=prob), "roc_auc", ">=", 0.80, using="ci_low")
+Module notes and examples: docs/modules.md#evalsuitetesting.
 """
 
 from __future__ import annotations

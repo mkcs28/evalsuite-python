@@ -1,10 +1,7 @@
-"""Clustered-data models written from their estimating equations, so ``clustered_comparison`` needs no statsmodels.
+"""Clustered-data models written from their estimating equations, so ``clustered_comparison`` needs no
+statsmodels.
 
-``gee_exchangeable`` is a port of statsmodels' ``GEE`` with an exchangeable working correlation (same starting
-GLM fit by IRLS, same update and stopping rules, same robust sandwich covariance), so it returns statsmodels'
-numbers. ``lmm_random_intercept`` fits a linear mixed model with one random intercept per cluster by restricted
-maximum likelihood: σ² is profiled out and the variance ratio λ = τ²/σ² is found by a bounded one-dimensional
-search, then β̂ = (Σ Xᵢ'Vᵢ⁻¹Xᵢ)⁻¹ Σ Xᵢ'Vᵢ⁻¹yᵢ with Vᵢ⁻¹ ∝ I − λ/(1 + λnᵢ) J.
+Module notes and examples: docs/modules.md#evalsuite_models.
 """
 
 from __future__ import annotations

@@ -1,14 +1,6 @@
 """``df.evalsuite`` on pandas and Polars DataFrames.
 
->>> import evalsuite as es
->>> es.register_accessors()                       # once; or: import evalsuite.dataframe
->>> df.evalsuite.evaluate("label", "pred", y_prob="risk")
->>> df.evalsuite.compare("label", {"lr": "pred_lr", "rf": "pred_rf"})
->>> df.evalsuite.report()                          # automatic HTML report
->>> train.evalsuite.drift(test); test.evalsuite.card(target="label"); train.evalsuite.leakage(test)
-
-Column arguments are column names. Registration is explicit (importing EvalSuite never imports pandas or
-Polars); importing this module registers the accessor for whichever of the two is installed.
+Module notes and examples: docs/modules.md#evalsuitedataframe.
 """
 
 from __future__ import annotations

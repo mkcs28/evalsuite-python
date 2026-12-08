@@ -1,15 +1,6 @@
 """``evalsuite``: evaluate, compare, report, plot and benchmark from the command line.
 
-Examples::
-
-    evalsuite evaluate predictions.csv --y-true label --y-pred pred --y-prob prob
-    evalsuite report predictions.csv --y-true label --y-pred pred --format markdown
-    evalsuite compare predictions.csv --y-true label --pred lr=pred_lr --pred rf=pred_rf \\
-        --prob lr=p_lr --prob rf=p_rf
-    evalsuite plot roc predictions.csv --y-true label --y-prob prob --output roc.png
-    evalsuite metrics --category regression
-    evalsuite info classification.mcc
-    evalsuite benchmark --quick
+Module notes and examples: docs/modules.md#evalsuiteclimain.
 """
 
 from __future__ import annotations

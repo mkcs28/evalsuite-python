@@ -1,20 +1,7 @@
 """Comparisons beyond "is there a difference": equivalence and non-inferiority, many models over many data sets,
 and metrics when some labels are missing.
 
->>> import evalsuite as es
->>> es.noninferiority_test("accuracy", y, pred_new, pred_old, margin=0.02)   # is the new model no worse?
->>> es.equivalence_test("roc_auc", y, y_prob_a=pa, y_prob_b=pb, margin=0.01)  # practically the same (TOST)?
->>> nem = es.nemenyi_test(scores)          # datasets × models → average ranks, critical difference, pairwise p
->>> es.plot.critical_difference(nem)       # the critical-difference diagram (Demšar 2006)
->>> es.ipw_metric("accuracy", y, pred, observed=has_label, p_observed=propensity)
->>> es.clustered_comparison(y, {"a": pa, "b": pb}, clusters=patient_id)   # repeated measures: GEE / mixed model
-
-Non-inferiority and equivalence follow the FDA / EMA two one-sided tests (TOST, Schuirmann 1987) on the paired
-bootstrap distribution of metric(A) − metric(B): non-inferior when the lower (1 − 2α) bound exceeds −margin;
-equivalent when the whole (1 − 2α) interval lies inside ±margin. The Nemenyi test (Nemenyi 1963; Demšar, JMLR
-2006) compares every pair of models by average rank across data sets after a Friedman test. ``ipw_metric`` weights
-labelled examples by the inverse probability of having a label (Horvitz–Thompson), which removes the bias of
-evaluating only on cases that happened to be labelled when labelling depends on observed covariates.
+Module notes and examples: docs/modules.md#evalsuitecomparisons.
 """
 
 from __future__ import annotations

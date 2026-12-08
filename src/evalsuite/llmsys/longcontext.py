@@ -1,8 +1,6 @@
 """Long-context and summarization evaluation (v0.5.0).
 
-ROUGE-L and BERTScore for summaries are the existing ``es.rouge_l`` and ``es.bertscore``; summary factual
-consistency can also be measured with ``es.faithfulness`` over claim verdicts. Truncation robustness is
-``es.truncation_sensitivity``.
+Module notes and examples: docs/modules.md#evalsuitellmsyslongcontext.
 """
 
 from __future__ import annotations

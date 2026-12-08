@@ -1,14 +1,6 @@
 """Agreement studies: how well raters, instruments or methods agree on the same subjects.
 
->>> import evalsuite as es
->>> icc = es.icc(ratings)                    # subjects × raters matrix → all six ICC forms with CIs
->>> icc["ICC2"].value, icc["ICC2"].low, icc["ICC2"].high
->>> ba = es.bland_altman(method_a, method_b) # bias, limits of agreement (with CIs), proportional bias
->>> ccc = es.lins_ccc(method_a, method_b)    # Lin's concordance correlation with a CI
-
-ICC forms follow Shrout & Fleiss (1979) and McGraw & Wong (1996), with the exact F-based confidence intervals
-(ICC2 by Satterthwaite's approximation), as in pingouin and R's ``psych::ICC``. Bland–Altman limits use the
-Bland & Altman (1999) standard errors; Lin's CCC uses the Fisher-z interval of Lin (1989).
+Module notes and examples: docs/modules.md#evalsuiteagreement.
 """
 
 from __future__ import annotations

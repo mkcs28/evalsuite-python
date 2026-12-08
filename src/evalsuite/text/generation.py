@@ -1,9 +1,6 @@
 """Text-generation metrics: BLEU, chrF / chrF++, TER, ROUGE, lexical diversity and language-model likelihood.
 
-``references`` come first (like ``y_true``) and ``predictions`` second. Each example may have one reference
-string or a list of reference strings. BLEU, chrF and TER are corpus-level and reported on a 0–100 scale, with
-the tokenization, smoothing and multi-reference rules of sacreBLEU (Post 2018), so scores are comparable with
-published results; ROUGE follows Google's ``rouge-score`` package (0–1, averaged over examples).
+Module notes and examples: docs/modules.md#evalsuitetextgeneration.
 """
 
 from __future__ import annotations

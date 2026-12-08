@@ -1,11 +1,6 @@
 """EvalSuite: unified, reproducible evaluation for machine learning and research.
 
->>> import evalsuite as es
->>> result = es.evaluate([0, 1, 1, 0], [0, 1, 0, 0])
->>> print(result.summary())  # doctest: +SKIP
-
-Importing EvalSuite loads almost nothing: every function, class and submodule below is imported the first time
-it is used (PEP 562), so ``import evalsuite`` stays fast and only the parts a program touches are ever loaded.
+Module notes and examples: docs/modules.md#evalsuite__init__.
 """
 
 from __future__ import annotations

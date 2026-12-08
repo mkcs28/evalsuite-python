@@ -1,9 +1,8 @@
-"""Instruction following and structured output: JSON validity and JSON Schema compliance, XML validity,
-required-field accuracy, tool-call selection and arguments, API-call success, format compliance, constraint
+"""Instruction following and structured output: JSON validity and JSON Schema compliance, XML validity, required-
+field accuracy, tool-call selection and arguments, API-call success, format compliance, constraint
 satisfaction, multi-turn instruction retention and unwanted extra content.
 
-JSON Schema validation is built in (the common Draft 2020-12 keywords listed in ``SUPPORTED_KEYWORDS``), so no
-extra dependency is needed; unknown keywords raise an error instead of being ignored silently.
+Module notes and examples: docs/modules.md#evalsuitetextstructured.
 """
 
 from __future__ import annotations

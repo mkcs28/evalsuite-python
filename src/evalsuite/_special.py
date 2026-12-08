@@ -1,12 +1,6 @@
 """Special functions and probability distributions written from their formulas (no SciPy).
 
-Everything here is checked against SciPy in ``tests/test_special.py`` to about 1e-13 relative error. The
-building blocks are the standard library's ``math.erfc`` and ``math.lgamma`` (correctly rounded to within an
-ulp or two); the incomplete beta and gamma functions use the Lentz continued fraction and the power series
-(Numerical Recipes, 3rd ed., §6.2 and §6.4), and the inverses refine a starting guess with safeguarded
-Halley / Newton steps until they stop moving.
-
-Each public function takes scalars or arrays and returns a float for scalar input, else an array, as SciPy does.
+Module notes and examples: docs/modules.md#evalsuite_special.
 """
 
 from __future__ import annotations

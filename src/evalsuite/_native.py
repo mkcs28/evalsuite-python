@@ -1,8 +1,6 @@
 """Access to the compiled core (``evalsuite._core``, built from rust/).
 
-Every function that has a compiled kernel keeps its Python implementation: it is the reference the kernel is
-tested against and the fallback when the extension is missing (the pure-Python wheel, an unsupported platform)
-or when ``EVALSUITE_PURE_PYTHON=1`` is set. Both give identical results.
+Module notes and examples: docs/modules.md#evalsuite_native.
 """
 
 from __future__ import annotations

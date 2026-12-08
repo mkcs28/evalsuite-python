@@ -1,9 +1,8 @@
 """Robustness and reliability (v0.5.0): adversarial, paraphrase, noise, out-of-distribution and distribution
-shift, counterfactual invariance, response stability, failures and recovery, prompt sensitivity and
-long-context truncation.
+shift, counterfactual invariance, response stability, failures and recovery, prompt sensitivity and long-
+context truncation.
 
-Correctness verdicts come from your own scorer (exact match, a judge, unit tests); these functions compare
-them across conditions. ``add_typos`` generates reproducible typographical noise for robustness tests.
+Module notes and examples: docs/modules.md#evalsuitellmsysrobustness.
 """
 
 from __future__ import annotations
