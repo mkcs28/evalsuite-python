@@ -23,7 +23,7 @@ evalsuite history html            # a trend page with intervals
 ## GitHub Action
 
 ```yaml
-- uses: mkcs28/evalsuite-python@v2.2.0
+- uses: mkcs28/evalsuite-python@v2.2.1
   with:
     predictions: preds.csv
     y-true: label

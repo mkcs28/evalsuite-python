@@ -7,7 +7,7 @@ authors:
     given-names: "Manoj Kumar"
   - family-names: "Bharadwaj"
     given-names: "Nikhil D"
-version: "2.2.0"
+version: "2.2.1"
 date-released: "2026-12-08"
 license:
   - MIT
