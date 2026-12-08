@@ -15,6 +15,7 @@ from collections.abc import Mapping, Sequence
 from typing import Any, Optional, Union
 
 from .core.exceptions import InputValidationError
+from .core.export import file_path
 
 __all__ = ["html_report"]
 
@@ -115,6 +116,8 @@ def html_report(
         raise InputValidationError("sections must be a mapping of heading → content or a list of results.")
     if not items:
         raise InputValidationError("html_report needs at least one section.")
+    if not isinstance(title, str):
+        raise InputValidationError(f"title must be a string; got {type(title).__name__}.")
     body = [f"<h1>{html.escape(title)}</h1>"]
     if intro:
         body.append(_markdown_tables(intro))
@@ -137,7 +140,7 @@ def html_report(
         + "\n</body>\n</html>\n"
     )
     if path is not None:
-        with open(path, "w", encoding="utf-8") as fh:
+        with open(file_path(path), "w", encoding="utf-8") as fh:
             fh.write(page)
     return page
 

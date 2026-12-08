@@ -10,6 +10,7 @@ import operator
 from collections.abc import Callable
 from typing import Any, Optional
 
+from .core.exceptions import InputValidationError
 from .core.options import as_float
 
 __all__ = ["assert_metric", "assert_no_regression", "MetricAssertionError"]
@@ -45,9 +46,9 @@ def assert_metric(
     bar = as_float(bar, "bar", finite=False)
     tolerance = as_float(tolerance, "tolerance", finite=False)
     if op not in _OPS:
-        raise ValueError(f"op must be one of {', '.join(_OPS)}; got {op!r}.")
+        raise InputValidationError(f"op must be one of {', '.join(_OPS)}; got {op!r}.")
     if using not in ("value", "ci_low", "ci_high"):
-        raise ValueError("using must be 'value', 'ci_low' or 'ci_high'.")
+        raise InputValidationError("using must be 'value', 'ci_low' or 'ci_high'.")
     value, low, high = _lookup(result, metric)
     x = {"value": value, "ci_low": low, "ci_high": high}[using]
     if x is None:

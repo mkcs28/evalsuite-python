@@ -86,9 +86,20 @@ def csv_text(header: Sequence[str], rows: Sequence[Sequence[Any]]) -> str:
     return buf.getvalue()
 
 
+def file_path(path: Any, name: str = "path") -> str:
+    """``path`` as a string; an :class:`InputValidationError` for anything that is not a file path (a number
+    would otherwise be taken as an open file descriptor)."""
+    if not isinstance(path, (str, os.PathLike)):
+        raise InputValidationError(f"{name} must be a file path (a string); got {type(path).__name__}.")
+    p = os.fspath(path)
+    if not isinstance(p, str) or not p:
+        raise InputValidationError(f"{name} must be a non-empty file path.")
+    return p
+
+
 def save_as(path: PathLike, writers: dict[str, Callable[[], str]]) -> str:
     """Write the format chosen by the file extension; returns the path written."""
-    p = os.fspath(path)
+    p = file_path(path)
     ext = os.path.splitext(p)[1].lower().lstrip(".")
     aliases = {"tex": "latex", "md": "markdown", "htm": "html", "txt": "text"}
     fmt = aliases.get(ext, ext)
@@ -103,7 +114,7 @@ def save_as(path: PathLike, writers: dict[str, Callable[[], str]]) -> str:
 def write_text(text: str, path: Optional[PathLike]) -> str:
     """Write ``text`` to ``path`` (UTF-8, no newline translation) when a path is given; return the text."""
     if path is not None:
-        with open(path, "w", encoding="utf-8", newline="") as fh:
+        with open(file_path(path), "w", encoding="utf-8", newline="") as fh:
             fh.write(text)
     return text
 

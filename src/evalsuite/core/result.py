@@ -278,6 +278,7 @@ class EvaluationResult(Mapping[str, MetricResult], ReportMixin):
                 )
             else:
                 lines.append(f"  {m.name:<{width}}  {_fmt(m.value, digits)}{_ci_text(m, digits)}")
+        lines += [f"  Note: {note}" for note in self.metadata.get("notes", ())]
         return "\n".join(lines)
 
     def to_dict(self) -> dict[str, Any]:
