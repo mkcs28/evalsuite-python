@@ -8,6 +8,7 @@ EvalSuite: unified, reproducible evaluation for machine learning and research.
 
 ```python
 import evalsuite as es
+
 result = es.evaluate([0, 1, 1, 0], [0, 1, 0, 0])
 print(result.summary())  # doctest: +SKIP
 ```
@@ -132,10 +133,11 @@ Agreement studies: how well raters, instruments or methods agree on the same sub
 
 ```python
 import evalsuite as es
-icc = es.icc(ratings)                    # subjects × raters matrix → all six ICC forms with CIs
+
+icc = es.icc(ratings)  # subjects × raters matrix → all six ICC forms with CIs
 icc["ICC2"].value, icc["ICC2"].low, icc["ICC2"].high
-ba = es.bland_altman(method_a, method_b) # bias, limits of agreement (with CIs), proportional bias
-ccc = es.lins_ccc(method_a, method_b)    # Lin's concordance correlation with a CI
+ba = es.bland_altman(method_a, method_b)  # bias, limits of agreement (with CIs), proportional bias
+ccc = es.lins_ccc(method_a, method_b)  # Lin's concordance correlation with a CI
 ```
 
 ICC forms follow Shrout & Fleiss (1979) and McGraw & Wong (1996), with the exact F-based confidence intervals
@@ -148,7 +150,8 @@ One call (or one command) from a table of predictions to a full HTML evaluation 
 
 ```python
 import evalsuite as es
-es.auto_report("predictions.csv")                 # works out the columns and the task
+
+es.auto_report("predictions.csv")  # works out the columns and the task
 es.auto_report(df, target="label", prob="risk", groups=["sex"], path="report.html")
 ```
 
@@ -168,9 +171,10 @@ Bayesian comparison of two models: the probability that one is better, not a p-v
 
 ```python
 import evalsuite as es
+
 b = es.bayes_compare(y_true, pred_a, pred_b, metric="accuracy", rope=0.01)
-b.p_a_better, b.p_rope, b.p_b_better         # probabilities that sum to 1
-b.summary()                                   # "A is better with probability 0.97 ..."
+b.p_a_better, b.p_rope, b.p_b_better  # probabilities that sum to 1
+b.summary()  # "A is better with probability 0.97 ..."
 es.bayes_correlated_ttest(cv_scores_a, cv_scores_b, test_fraction=0.2, rope=0.01)
 ```
 
@@ -196,6 +200,7 @@ whose reference library is not installed is timed for EvalSuite only.
 
 ```python
 from evalsuite.benchmarks import run_benchmarks
+
 print(run_benchmarks(sizes=(10_000,), repeat=3))  # doctest: +SKIP
 ```
 
@@ -205,8 +210,9 @@ EvalSuite's cache folder: where downloaded benchmark data and the update-check r
 
 ```python
 import evalsuite as es
-es.cache_info()                       # location, size, entries
-es.clear_cache(older_than="30d")      # or clear_cache() for everything
+
+es.cache_info()  # location, size, entries
+es.clear_cache(older_than="30d")  # or clear_cache() for everything
 ```
 
 The folder is ``$EVALSUITE_CACHE`` if set, else ``$XDG_CACHE_HOME/evalsuite``, ``%LOCALAPPDATA%\evalsuite`` on
@@ -289,12 +295,13 @@ and metrics when some labels are missing.
 
 ```python
 import evalsuite as es
-es.noninferiority_test("accuracy", y, pred_new, pred_old, margin=0.02)   # is the new model no worse?
+
+es.noninferiority_test("accuracy", y, pred_new, pred_old, margin=0.02)  # is the new model no worse?
 es.equivalence_test("roc_auc", y, y_prob_a=pa, y_prob_b=pb, margin=0.01)  # practically the same (TOST)?
-nem = es.nemenyi_test(scores)          # datasets × models → average ranks, critical difference, pairwise p
-es.plot.critical_difference(nem)       # the critical-difference diagram (Demšar 2006)
+nem = es.nemenyi_test(scores)  # datasets × models → average ranks, critical difference, pairwise p
+es.plot.critical_difference(nem)  # the critical-difference diagram (Demšar 2006)
 es.ipw_metric("accuracy", y, pred, observed=has_label, p_observed=propensity)
-es.clustered_comparison(y, {"a": pa, "b": pb}, clusters=patient_id)   # repeated measures: GEE / mixed model
+es.clustered_comparison(y, {"a": pa, "b": pb}, clusters=patient_id)  # repeated measures: GEE / mixed model
 ```
 
 Non-inferiority and equivalence follow the FDA / EMA two one-sided tests (TOST, Schuirmann 1987) on the paired
@@ -310,10 +317,11 @@ Conformal prediction: prediction sets and intervals with a finite-sample coverag
 
 ```python
 import evalsuite as es
-sets = es.conformal_classification(y_cal, p_cal, p_test, alpha=0.1)            # 90% prediction sets
+
+sets = es.conformal_classification(y_cal, p_cal, p_test, alpha=0.1)  # 90% prediction sets
 sets.sets[0], sets.mean_size
-es.conformal_classification(y_cal, p_cal, p_test, y_test=y_test).coverage      # check on labelled data
-iv = es.conformal_regression(y_cal, yhat_cal, yhat_test, alpha=0.1)            # 90% intervals
+es.conformal_classification(y_cal, p_cal, p_test, y_test=y_test).coverage  # check on labelled data
+iv = es.conformal_regression(y_cal, yhat_cal, yhat_test, alpha=0.1)  # 90% intervals
 iv.lower, iv.upper
 ```
 
@@ -350,8 +358,9 @@ Data quality before evaluation: leakage between splits, likely label errors, and
 
 ```python
 import evalsuite as es
+
 es.leakage_report(train_df, test_df, target="label", id_column="patient_id")
-es.label_issues(y, pred_probs)            # likely mislabelled examples (confident learning)
+es.label_issues(y, pred_probs)  # likely mislabelled examples (confident learning)
 es.dataset_card(test_df, target="label", groups=["sex", "site"])
 ```
 
@@ -370,11 +379,14 @@ subgroup counts and duplicates.
 
 ```python
 import evalsuite as es
-es.register_accessors()                       # once; or: import evalsuite.dataframe
+
+es.register_accessors()  # once; or: import evalsuite.dataframe
 df.evalsuite.evaluate("label", "pred", y_prob="risk")
 df.evalsuite.compare("label", {"lr": "pred_lr", "rf": "pred_rf"})
-df.evalsuite.report()                          # automatic HTML report
-train.evalsuite.drift(test); test.evalsuite.card(target="label"); train.evalsuite.leakage(test)
+df.evalsuite.report()  # automatic HTML report
+train.evalsuite.drift(test)
+test.evalsuite.card(target="label")
+train.evalsuite.leakage(test)
 ```
 
 Column arguments are column names. Registration is explicit (importing EvalSuite never imports pandas or
@@ -386,9 +398,11 @@ Data drift between a reference set (training or validation data) and current dat
 
 ```python
 import evalsuite as es
-rep = es.drift_report(train_df, live_df)              # DataFrames, dicts of columns or 2-D arrays
-rep.drifted()                                         # features that changed significantly and materially
-print(rep.summary()); rep.to_html()
+
+rep = es.drift_report(train_df, live_df)  # DataFrames, dicts of columns or 2-D arrays
+rep.drifted()  # features that changed significantly and materially
+print(rep.summary())
+rep.to_html()
 ```
 
 Numeric features: two-sample Kolmogorov–Smirnov test, population stability index (PSI, reference-quantile bins)
@@ -423,10 +437,11 @@ Forecast evaluation: scaled errors, quantile and interval scores, CRPS, and the 
 
 ```python
 import evalsuite as es
-es.mase(y_test, y_hat, y_train=y_train, m=12)          # < 1: better than the seasonal naive forecast
-es.interval_score(y_test, lower, upper, level=0.9)     # width plus penalties for misses
-es.crps(y_test, ensemble=samples)                      # or crps(y_test, mean=mu, sd=sigma)
-es.diebold_mariano(y_test, y_hat_a, y_hat_b, h=1)      # are A's forecasts more accurate than B's?
+
+es.mase(y_test, y_hat, y_train=y_train, m=12)  # < 1: better than the seasonal naive forecast
+es.interval_score(y_test, lower, upper, level=0.9)  # width plus penalties for misses
+es.crps(y_test, ensemble=samples)  # or crps(y_test, mean=mu, sd=sigma)
+es.diebold_mariano(y_test, y_hat_a, y_hat_b, h=1)  # are A's forecasts more accurate than B's?
 es.forecast_report(y_test, {"ets": a, "arima": b}, y_train=y_train, m=12)
 ```
 
@@ -460,6 +475,7 @@ Each record is a mapping with an ``id`` and either a ``correct`` / ``score`` val
 
 ```python
 import evalsuite as es
+
 runs = {
     "model-a": [{"id": i, "prediction": "4", "reference": "4"} for i in range(30)],
     "model-b": [{"id": i, "prediction": "4" if i % 3 else "5", "reference": "4"} for i in range(30)],
@@ -478,7 +494,8 @@ paper, a pull request or an e-mail.
 ```python
 page = es.html_report(
     {"Test set": result, "Leaderboard": board, "Fairness": fairness, "Calibration": es.plot.calibration(...)},
-    title="Sepsis model v3 evaluation", path="report.html",
+    title="Sepsis model v3 evaluation",
+    path="report.html",
 )
 ```
 
@@ -529,7 +546,8 @@ Ready-made LLM benchmarks: the scorer, references, categories and prompts of com
 
 ```python
 import evalsuite as es
-items = es.load_benchmark("gsm8k", limit=200)          # downloaded once, then cached
+
+items = es.load_benchmark("gsm8k", limit=200)  # downloaded once, then cached
 # ... run your model on item["prompt"], store {"id": item["id"], "prediction": output} per model ...
 board = es.leaderboard({"model-a": runs_a, "model-b": runs_b}, benchmark="gsm8k", references=items)
 ```
@@ -550,11 +568,12 @@ and benchmark contamination.
 
 ```python
 import evalsuite as es
-runs = es.run_model(prompts, "openai:gpt-4o-mini")         # or "anthropic:claude-…", or any callable
-es.agent_report(episodes)                                  # success, steps, tool use, cost, with CIs
-es.conversation_report(dialogues)                          # per-turn and per-dialogue scores
-es.cost_quality_report({"a": runs_a, "b": runs_b})          # quality, cost and latency per model
-es.contamination_check(benchmark_items, training_texts)     # n-gram overlap with training data
+
+runs = es.run_model(prompts, "openai:gpt-4o-mini")  # or "anthropic:claude-…", or any callable
+es.agent_report(episodes)  # success, steps, tool use, cost, with CIs
+es.conversation_report(dialogues)  # per-turn and per-dialogue scores
+es.cost_quality_report({"a": runs_a, "b": runs_b})  # quality, cost and latency per model
+es.contamination_check(benchmark_items, training_texts)  # n-gram overlap with training data
 ```
 
 ``run_model`` calls OpenAI, Anthropic, Gemini and OpenAI-compatible servers over plain HTTPS with the standard
@@ -569,6 +588,7 @@ Run a whole evaluation in one call: load a benchmark, prompt the models, score, 
 
 ```python
 import evalsuite as es
+
 board = es.run_benchmark("gsm8k", ["openai:gpt-4o-mini", "anthropic:claude-haiku-4-5"], limit=200)
 print(board.summary())
 ```
@@ -654,6 +674,7 @@ Monitoring mode: metrics over a sliding window of live traffic, drift against a 
 
 ```python
 import evalsuite as es
+
 mon = es.Monitor(window=500, alerts={"accuracy": ("<", 0.8)})
 mon.update([1, 0, 1, 1], y_pred=[1, 0, 0, 1])
 # -> [Alert(accuracy=0.75 < 0.8, window n=4)]
@@ -671,7 +692,8 @@ Multi-label classification and ranked retrieval / recommendation reports, with c
 
 ```python
 import evalsuite as es
-es.multilabel_report(Y_true, Y_pred, Y_score)        # n × labels 0/1 matrices (+ scores for ranking metrics)
+
+es.multilabel_report(Y_true, Y_pred, Y_score)  # n × labels 0/1 matrices (+ scores for ranking metrics)
 es.ranking_report(qrels, {"bm25": run_a, "dense": run_b}, k=10)
 ```
 
@@ -722,8 +744,9 @@ Recalibration: fit a map from a model's probabilities to calibrated ones on held
 
 ```python
 import evalsuite as es
-cal = es.recalibrate(y_val, p_val, method="isotonic")   # "platt", "temperature", "beta", "histogram"
-p_test_cal = cal(p_test)                               # or cal.transform(p_test)
+
+cal = es.recalibrate(y_val, p_val, method="isotonic")  # "platt", "temperature", "beta", "histogram"
+p_test_cal = cal(p_test)  # or cal.transform(p_test)
 es.calibration_report(y_test, p_test_cal, n_resamples=1000)  # check it on separate data, with CIs
 ```
 
@@ -740,8 +763,9 @@ site?
 
 ```python
 import evalsuite as es
-es.reclassification(y, p_old, p_new, cutoffs=[0.05, 0.2])   # NRI (categorical and continuous) and IDI
-es.external_validation(y_dev, p_dev, y_ext, p_ext)          # development vs external site, and recalibration
+
+es.reclassification(y, p_old, p_new, cutoffs=[0.05, 0.2])  # NRI (categorical and continuous) and IDI
+es.external_validation(y_dev, p_dev, y_ext, p_ext)  # development vs external site, and recalibration
 ```
 
 Net reclassification improvement (Pencina et al., Stat Med 2008): among events, the share moved to a higher risk
@@ -760,8 +784,9 @@ Find where a model fails: the subgroups (slices) whose performance is clearly wo
 
 ```python
 import evalsuite as es
+
 found = es.find_failing_slices(y, pred, features=df[["age", "sex", "site"]])
-found.top(5)                 # worst slices with effect sizes, intervals and FDR-adjusted p-values
+found.top(5)  # worst slices with effect sizes, intervals and FDR-adjusted p-values
 found.to_html()
 ```
 
@@ -809,10 +834,11 @@ Evaluate data too large for memory, chunk by chunk.
 
 ```python
 import evalsuite as es
-acc = es.StreamingClassification()                  # or StreamingRegression()
+
+acc = es.StreamingClassification()  # or StreamingRegression()
 for chunk in pd.read_csv("huge.csv", chunksize=1_000_000):
     acc.update(chunk["label"], chunk["pred"], y_prob=chunk["risk"])
-acc.result()                                        # metrics with intervals, like es.evaluate
+acc.result()  # metrics with intervals, like es.evaluate
 es.stream_evaluate(pd.read_csv("huge.csv", chunksize=10**6), y_true="label", y_pred="pred", y_prob="risk")
 ```
 
@@ -850,10 +876,11 @@ Model tests: assert that a metric clears a bar, optionally by its confidence int
 
 ```python
 import evalsuite as es
+
 result = es.evaluate(y, pred, y_prob=prob)
-es.assert_metric(result, "roc_auc", ">=", 0.80)                    # the estimate
-es.assert_metric(result, "roc_auc", ">=", 0.80, using="ci_low")    # the whole interval clears the bar
-es.assert_no_regression(result, model="v3")                        # against the recorded history
+es.assert_metric(result, "roc_auc", ">=", 0.80)  # the estimate
+es.assert_metric(result, "roc_auc", ">=", 0.80, using="ci_low")  # the whole interval clears the bar
+es.assert_no_regression(result, model="v3")  # against the recorded history
 ```
 
 With pytest, the ``assert_metric`` fixture is the same function (the plugin loads automatically when EvalSuite
@@ -996,10 +1023,11 @@ Keypoint (pose) evaluation with Object Keypoint Similarity, as the COCO keypoint
 
 ```python
 import evalsuite as es
-y_true = [{"keypoints": [[[x, y, v], ...]], "area": [a]}, ...]       # per image: G × K × 3, v > 0 visible
-y_pred = [{"keypoints": [[[x, y], ...]], "scores": [s]}, ...]        # per image: D × K × 2 (or × 3)
-es.keypoint_oks(true_keypoints, predicted_keypoints, area=areas)   # one image: a D × G matrix
-es.keypoint_ap(y_true, y_pred)       # AP@[.50:.95], AP50, AP75, AP medium / large, AR — pycocotools numbers
+
+y_true = [{"keypoints": [[[x, y, v], ...]], "area": [a]}, ...]  # per image: G × K × 3, v > 0 visible
+y_pred = [{"keypoints": [[[x, y], ...]], "scores": [s]}, ...]  # per image: D × K × 2 (or × 3)
+es.keypoint_oks(true_keypoints, predicted_keypoints, area=areas)  # one image: a D × G matrix
+es.keypoint_ap(y_true, y_pred)  # AP@[.50:.95], AP50, AP75, AP medium / large, AR — pycocotools numbers
 ```
 
 OKS (Ronchi & Perona 2017; COCO): OKS = Σᵢ exp(−dᵢ² / (2 s² kᵢ²)) δ(vᵢ > 0) / Σᵢ δ(vᵢ > 0), with dᵢ the distance
@@ -1015,9 +1043,10 @@ Panoptic segmentation quality (PQ = SQ × RQ; Kirillov et al., CVPR 2019), as th
 
 ```python
 import evalsuite as es
-y_true = [{"segments": id_map, "categories": {1: 7, 2: 7, 3: 21}, "iscrowd": {3: 1}}, ...]   # id 0 = void
+
+y_true = [{"segments": id_map, "categories": {1: 7, 2: 7, 3: 21}, "iscrowd": {3: 1}}, ...]  # id 0 = void
 y_pred = [{"segments": id_map, "categories": {1: 7, 2: 21}}, ...]
-es.panoptic_quality(y_true, y_pred, things={7})        # PQ / SQ / RQ overall, things, stuff, per class
+es.panoptic_quality(y_true, y_pred, things={7})  # PQ / SQ / RQ overall, things, stuff, per class
 ```
 
 ``segments`` is an H × W array of segment ids per image (0 = void / unlabelled), ``categories`` maps each
@@ -1052,10 +1081,11 @@ regressions, and serve EvalSuite over HTTP.
 
 ```python
 import evalsuite as es
-es.log_to_mlflow(result)                 # inside an active MLflow run (or pass run_id=)
-es.log_to_wandb(result)                  # inside wandb.init()
-es.record_history(result, model="v3", dataset="test-2024")   # appends to .evalsuite/history.jsonl
-es.check_regression(result, model="v3", dataset="test-2024") # against the latest recorded result
+
+es.log_to_mlflow(result)  # inside an active MLflow run (or pass run_id=)
+es.log_to_wandb(result)  # inside wandb.init()
+es.record_history(result, model="v3", dataset="test-2024")  # appends to .evalsuite/history.jsonl
+es.check_regression(result, model="v3", dataset="test-2024")  # against the latest recorded result
 # shell: evalsuite history list | evalsuite serve --port 8000
 ```
 
