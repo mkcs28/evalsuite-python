@@ -182,13 +182,15 @@ def _background_refresh() -> None:
 
 
 def _clean_in_background() -> None:
-    """Start the automatic cache clearing (evalsuite.cache) in a background thread when it is due (daily)."""
+    """Start the automatic cache clearing (evalsuite.cache) in a background thread when it is due (daily), and
+    once after every upgrade or downgrade: :func:`after_version_change`."""
     try:
         root = _cache_dir_str()
         stamp = os.path.join(root, ".last-clean")
         if not os.path.isfile(os.path.join(root, ".evalsuite-cache")):
             return
-        if os.path.exists(stamp) and time.time() - os.stat(stamp).st_mtime < DAY:
+        changed = _version_changed(root)
+        if not changed and os.path.exists(stamp) and time.time() - os.stat(stamp).st_mtime < DAY:
             return
     except OSError:
         return
@@ -196,9 +198,82 @@ def _clean_in_background() -> None:
     def run() -> None:
         from .cache import auto_clean
 
-        auto_clean()
+        if changed:
+            after_version_change(root)
+        auto_clean(force=changed)
 
     threading.Thread(target=run, name="evalsuite-cache-clean", daemon=True).start()
+
+
+def _version_changed(root: str) -> bool:
+    """Whether the cache was last used by another EvalSuite version (its ``.version`` file)."""
+    try:
+        with open(os.path.join(root, ".version"), encoding="utf-8") as fh:
+            return fh.read().strip() != _installed()
+    except OSError:
+        return True
+
+
+def after_version_change(root: Optional[str] = None) -> list[str]:
+    """Housekeeping once after an upgrade (or downgrade), run in the background on the first import: drop the
+    previous version's update notice and any of its leftovers in EvalSuite's own cache folder (the ``.trash-*``
+    folders of an interrupted clearing, files named ``*.v<old version>.*``), record the version, and warn once
+    when a second copy of EvalSuite is installed in this environment. Data sets and cached model answers are
+    version-independent and stay (the usual age and size limits still apply). Never raises; returns what it
+    removed. Off with ``EVALSUITE_CACHE_AUTO_CLEAN=0``."""
+    removed: list[str] = []
+    try:
+        if os.environ.get("EVALSUITE_CACHE_AUTO_CLEAN", "1").strip().lower() in ("0", "false", "no", "off"):
+            return removed
+        root = root or _cache_dir_str()
+        if not os.path.isfile(os.path.join(root, ".evalsuite-cache")):
+            return removed  # not a folder EvalSuite created: touch nothing
+        import re
+        import shutil
+
+        current = _installed()
+        own = re.compile(r".*\.v(\d+\.\d+\.\d+[^.]*)\..+")
+        for name in os.listdir(root):
+            path = os.path.join(root, name)
+            m = own.fullmatch(name)
+            if name.startswith(".trash-") or (m and m.group(1) != current):
+                if os.path.isdir(path) and not os.path.islink(path):
+                    shutil.rmtree(path, ignore_errors=True)
+                else:
+                    os.remove(path)
+                removed.append(name)
+        data = _read_cache()
+        latest = data.get("latest")
+        if isinstance(latest, str) and _key(latest) <= _key(current):  # the notice of a release now installed
+            data.pop("latest", None)
+            data.pop("notified", None)
+            _write_cache(data)
+        with open(os.path.join(root, ".version"), "w", encoding="utf-8") as fh:
+            fh.write(current)
+        dupes = _other_installs()
+        if dupes:
+            print(
+                f"EvalSuite {current} is imported, but other copies are installed too ({'; '.join(dupes)}). "
+                f"Remove the extra one with: pip uninstall {PACKAGE} (repeat until only one is left), then "
+                f"pip install {PACKAGE}.",
+                file=sys.stderr,
+            )
+    except Exception:  # housekeeping must never break an import
+        return removed
+    return removed
+
+
+def _other_installs() -> list[str]:
+    """Other installed copies of EvalSuite (metadata of ``evalsuite-python`` found more than once on sys.path,
+    e.g. an old editable install next to a regular one)."""
+    from importlib.metadata import distributions
+
+    seen = []
+    for dist in distributions():
+        name = str(dist.metadata["Name"] or "").lower().replace("_", "-")
+        if name == PACKAGE:
+            seen.append(f"{dist.version} at {getattr(dist, '_path', '?')}")
+    return seen[1:] if len(seen) > 1 else []
 
 
 def notify_on_import() -> None:
