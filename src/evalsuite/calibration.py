@@ -26,7 +26,7 @@ from .core.exceptions import EvalSuiteError, InputValidationError, StatisticalTe
 from .core.export import PathLike, SavingReportMixin, csv_text, html_document, html_table, write_text
 from .core.frozen import FrozenMapping
 from .core.options import MAX_DRAWS, as_float, as_int, make_rng
-from .core.registry import register
+from .core.registry import registrar
 from .core.result import MetricResult, _fmt, _json_safe, _latex_escape, _latex_table
 from .core.types import ArrayLike
 from .stats.results import TestResult
@@ -73,14 +73,14 @@ def _binary(
     return y, np.asarray(ctx.y_prob, dtype=np.float64), np.asarray(ctx.weights, dtype=np.float64)
 
 
-@register(
-    category=_C,
-    task="binary",
+_reg = registrar(category=_C, task="binary", input_requirements=("y_true", "y_prob"))
+
+
+@_reg(
     name="Maximum calibration error",
     definition="Largest gap between observed frequency and mean predicted probability over probability bins.",
     formula="MCE = max_b |acc_b − conf_b|",
     range="[0, 1]",
-    input_requirements=("y_true", "y_prob"),
     references=(_REF_NAEINI,),
     higher_is_better=False,
 )
@@ -154,15 +154,12 @@ def _need_both(y: NDArray[np.float64], what: str) -> None:
         raise InputValidationError(f"{what} needs both outcomes (0 and 1) in y_true.")
 
 
-@register(
-    category=_C,
-    task="binary",
+@_reg(
     name="Calibration slope",
     definition="Slope b of the logistic recalibration model logit P(y=1) = a + b · logit(p). 1 is ideal; below "
     "1 means predictions are too extreme (overfitting), above 1 too moderate.",
     formula="logit P(y=1) = a + b · logit(p̂)",
     range="(−∞, ∞), ideal 1",
-    input_requirements=("y_true", "y_prob"),
     references=(_REF_COX, _REF_VC),
     higher_is_better=None,
 )
@@ -180,15 +177,12 @@ def calibration_slope(
     return MetricResult("calibration_slope", "Calibration slope", float(b), {"intercept": float(a)})
 
 
-@register(
-    category=_C,
-    task="binary",
+@_reg(
     name="Calibration intercept",
     definition="Calibration-in-the-large: intercept a of logit P(y=1) = a + logit(p) with the slope fixed at 1. "
     "0 is ideal; negative means risks are overestimated on average, positive underestimated.",
     formula="logit P(y=1) = a + logit(p̂)  (offset)",
     range="(−∞, ∞), ideal 0",
-    input_requirements=("y_true", "y_prob"),
     references=(_REF_COX, _REF_VC),
     higher_is_better=None,
 )

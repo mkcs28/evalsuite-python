@@ -17,7 +17,7 @@ from .. import _stats as stats
 from .._native import core
 from ..core.exceptions import InputValidationError
 from ..core.options import MAX_DRAWS, as_float, as_int, as_list, make_rng
-from ..core.registry import register
+from ..core.registry import registrar
 from ..core.result import MetricResult
 from ..core.validation import items_of, numeric
 from ._common import per_item
@@ -83,8 +83,10 @@ def _wilson(k: float, n: float, z: float = 1.959963984540054) -> tuple[float, fl
 
 
 # ---------------------------------------------------------------- pairwise preferences
-@register(
-    category=_C,
+_reg = registrar(category=_C)
+
+
+@_reg(
     task="preference",
     name="Pairwise win rate",
     definition="Share of pairwise comparisons in which a system's response is preferred to the baseline; ties "
@@ -169,8 +171,7 @@ def _bt_fit(wins: np.ndarray, max_iter: int = 10_000, tol: float = 1e-10) -> np.
     return np.log(p) - np.mean(np.log(p))
 
 
-@register(
-    category=_C,
+@_reg(
     task="preference",
     name="Bradley–Terry scores",
     definition="Maximum-likelihood strengths of a Bradley–Terry model fitted to pairwise preferences (ties as "
@@ -269,8 +270,7 @@ def bradley_terry(
     )
 
 
-@register(
-    category=_C,
+@_reg(
     task="preference",
     name="Elo ratings",
     definition="Sequential Elo ratings from pairwise outcomes in the given order (expected score "
@@ -320,8 +320,7 @@ def _reliability_matrix(ratings: Any) -> np.ndarray:
     return a
 
 
-@register(
-    category=_C,
+@_reg(
     task="agreement",
     name="Krippendorff's alpha",
     definition="Chance-corrected agreement among any number of raters with missing ratings, for nominal, "
@@ -385,8 +384,7 @@ def krippendorff_alpha(ratings: Any, *, level: str = "nominal") -> MetricResult:
     )
 
 
-@register(
-    category=_C,
+@_reg(
     task="agreement",
     name="Fleiss' kappa",
     definition="Chance-corrected agreement of a fixed number of raters assigning items to nominal categories.",
@@ -439,8 +437,7 @@ def fleiss_kappa(ratings: Any) -> MetricResult:
     )
 
 
-@register(
-    category=_C,
+@_reg(
     task="agreement",
     name="Judge–human agreement",
     definition="Agreement between an automatic judge and human ratings: Cohen's kappa for categories, "
@@ -500,8 +497,7 @@ def _ab(v: Any) -> str:
     raise InputValidationError(f"Verdict must be 'A', 'B' or 'tie'; got {v!r}.")
 
 
-@register(
-    category=_C,
+@_reg(
     task="judge-reliability",
     name="Position consistency",
     definition="Share of pairwise judgements that stay the same when the two responses are presented in swapped "
@@ -536,8 +532,7 @@ def position_consistency(verdicts_original: Any, verdicts_swapped: Any) -> Metri
     )
 
 
-@register(
-    category=_C,
+@_reg(
     task="judge-reliability",
     name="Verbosity bias",
     definition="Share of decisive judgements (no ties, different lengths) won by the longer response, with a "
@@ -562,8 +557,7 @@ def verbosity_bias(winners: Any, length_a: Any, length_b: Any) -> MetricResult:
     return MetricResult("verbosity_bias", "Longer-response win rate", k / n, {"n_decisive": n, "p_value": p})
 
 
-@register(
-    category=_C,
+@_reg(
     task="judge-reliability",
     name="Self-preference bias",
     definition="How much more often a judge prefers its own model's outputs than human raters do on the same "
@@ -594,8 +588,7 @@ def self_preference_bias(judge_prefers_own: Any, human_prefers_own: Any) -> Metr
 
 
 # ---------------------------------------------------------------- rubric scores
-@register(
-    category=_C,
+@_reg(
     task="rubric",
     name="Rubric score",
     definition="Mean of rubric ratings (correctness, helpfulness, relevance, coherence, fluency, completeness, "

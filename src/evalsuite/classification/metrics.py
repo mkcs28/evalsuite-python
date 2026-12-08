@@ -21,7 +21,7 @@ from .._native import array_view, core
 from ..core.context import ClassificationContext
 from ..core.exceptions import InputValidationError, MetricInputError, UnsupportedTaskError
 from ..core.options import as_float, as_int
-from ..core.registry import register
+from ..core.registry import registrar
 from ..core.result import MetricResult
 from ..core.types import ArrayLike, FloatArray, ZeroDivision
 from ..core.validation import safe_divide, validate_zero_division
@@ -95,14 +95,15 @@ _AVG_DOC = "average, labels, pos_label, sample_weight, zero_division"
 
 
 # ---- label-based metrics --------------------------------------------------------------------------
-@register(
-    category=_C,
-    task="binary, multiclass, multilabel",
+_reg = registrar(
+    category=_C, task="binary, multiclass, multilabel", input_requirements=("y_true", "y_pred"), range="[0, 1]"
+)
+
+
+@_reg(
     name="Accuracy",
     definition="Proportion of observations whose predicted label equals the true label (exact match for multilabel).",
     formula="(1/n) Σ 1[ŷᵢ = yᵢ]",
-    range="[0, 1]",
-    input_requirements=("y_true", "y_pred"),
     references=(_REF_SOKOLOVA,),
 )
 def accuracy(y_true: ArrayLike, y_pred: ArrayLike, *, sample_weight: Optional[ArrayLike] = None) -> MetricResult:
@@ -122,14 +123,10 @@ def _accuracy(ctx: ClassificationContext) -> MetricResult:
     return MetricResult("accuracy", "Accuracy", float(np.average(correct, weights=ctx.weights)))
 
 
-@register(
-    category=_C,
-    task="binary, multiclass, multilabel",
+@_reg(
     name="Precision",
     definition="Of the observations predicted positive, the proportion that are truly positive.",
     formula="TP / (TP + FP)",
-    range="[0, 1]",
-    input_requirements=("y_true", "y_pred"),
     references=(_REF_SOKOLOVA,),
 )
 def precision(
@@ -155,14 +152,10 @@ def precision(
     )
 
 
-@register(
-    category=_C,
-    task="binary, multiclass, multilabel",
+@_reg(
     name="Recall (sensitivity)",
     definition="Of the truly positive observations, the proportion predicted positive.",
     formula="TP / (TP + FN)",
-    range="[0, 1]",
-    input_requirements=("y_true", "y_pred"),
     references=(_REF_SOKOLOVA,),
 )
 def recall(
@@ -188,14 +181,10 @@ def recall(
     )
 
 
-@register(
-    category=_C,
-    task="binary, multiclass, multilabel",
+@_reg(
     name="Specificity",
     definition="Of the truly negative observations, the proportion predicted negative.",
     formula="TN / (TN + FP)",
-    range="[0, 1]",
-    input_requirements=("y_true", "y_pred"),
     references=(_REF_SOKOLOVA,),
 )
 def specificity(
@@ -221,14 +210,10 @@ def specificity(
     )
 
 
-@register(
-    category=_C,
-    task="binary, multiclass, multilabel",
+@_reg(
     name="Negative predictive value",
     definition="Of the observations predicted negative, the proportion that are truly negative.",
     formula="TN / (TN + FN)",
-    range="[0, 1]",
-    input_requirements=("y_true", "y_pred"),
     references=(_REF_POWERS,),
 )
 def npv(
@@ -248,14 +233,10 @@ def npv(
     )
 
 
-@register(
-    category=_C,
-    task="binary, multiclass, multilabel",
+@_reg(
     name="F1 score",
     definition="Harmonic mean of precision and recall.",
     formula="2·TP / (2·TP + FP + FN)",
-    range="[0, 1]",
-    input_requirements=("y_true", "y_pred"),
     references=("van Rijsbergen CJ. Information Retrieval. 2nd ed. Butterworths; 1979.", _REF_SOKOLOVA),
 )
 def f1(
@@ -281,14 +262,10 @@ def f1(
     )
 
 
-@register(
-    category=_C,
-    task="binary, multiclass, multilabel",
+@_reg(
     name="F-beta score",
     definition="Weighted harmonic mean of precision and recall; beta > 1 favours recall, beta < 1 precision.",
     formula="(1+β²)·TP / ((1+β²)·TP + β²·FN + FP)",
-    range="[0, 1]",
-    input_requirements=("y_true", "y_pred"),
     references=("van Rijsbergen CJ. Information Retrieval. 2nd ed. Butterworths; 1979.",),
 )
 def fbeta(
@@ -319,14 +296,10 @@ def fbeta(
     )
 
 
-@register(
-    category=_C,
-    task="binary, multiclass, multilabel",
+@_reg(
     name="Jaccard index",
     definition="Size of the intersection over the size of the union of predicted and true positives.",
     formula="TP / (TP + FP + FN)",
-    range="[0, 1]",
-    input_requirements=("y_true", "y_pred"),
     references=(
         "Jaccard P. The distribution of the flora in the alpine zone. New Phytologist. 1912;11(2):37-50.",
     ),
@@ -354,14 +327,12 @@ def jaccard(
     )
 
 
-@register(
-    category=_C,
+@_reg(
     task="binary, multiclass",
     name="Balanced accuracy",
     definition="Mean recall over classes present in y_true; robust to class imbalance.",
     formula="(1/K) Σₖ TPₖ / (TPₖ + FNₖ)",
     range="[0, 1] (adjusted: chance = 0)",
-    input_requirements=("y_true", "y_pred"),
     references=(
         "Brodersen KH, Ong CS, Stephan KE, Buhmann JM. The balanced accuracy and its posterior distribution. ICPR 2010:3121-3124.",
     ),
@@ -386,14 +357,12 @@ def _balanced_accuracy(ctx: ClassificationContext, *, adjusted: bool = False) ->
     return MetricResult("balanced_accuracy", "Balanced accuracy", score, {"adjusted": adjusted})
 
 
-@register(
-    category=_C,
+@_reg(
     task="binary, multiclass",
     name="Matthews correlation coefficient",
     definition="Correlation between true and predicted labels using all confusion-matrix cells; 0 is chance level.",
     formula="(c·s − Σₖ pₖtₖ) / √((s² − Σₖ pₖ²)(s² − Σₖ tₖ²))",
     range="[-1, 1]",
-    input_requirements=("y_true", "y_pred"),
     references=(
         "Matthews BW. Comparison of the predicted and observed secondary structure of T4 phage lysozyme. Biochim Biophys Acta. 1975;405(2):442-451.",
         "Gorodkin J. Comparing two K-category assignments by a K-category correlation coefficient. Comput Biol Chem. 2004;28(5-6):367-374.",
@@ -429,14 +398,12 @@ def _mcc(ctx: ClassificationContext, zero_division: ZeroDivision = "warn") -> Me
     return MetricResult("mcc", "MCC", float(value), {"zero_division": zero_division})
 
 
-@register(
-    category=_C,
+@_reg(
     task="binary, multiclass",
     name="Cohen's kappa",
     definition="Agreement between true and predicted labels corrected for agreement expected by chance.",
     formula="κ = 1 − Σ wᵢⱼ Oᵢⱼ / Σ wᵢⱼ Eᵢⱼ",
     range="[-1, 1]",
-    input_requirements=("y_true", "y_pred"),
     references=(
         "Cohen J. A coefficient of agreement for nominal scales. Educ Psychol Meas. 1960;20(1):37-46.",
         "Cohen J. Weighted kappa. Psychol Bull. 1968;70(4):213-220.",
@@ -479,14 +446,10 @@ def _cohen_kappa(
     return MetricResult("cohen_kappa", "Cohen's kappa", float(1 - ratio), {"weights": weights})
 
 
-@register(
-    category=_C,
-    task="binary, multiclass, multilabel",
+@_reg(
     name="Hamming loss",
     definition="Fraction of labels predicted incorrectly (for single-label targets equal to 1 − accuracy).",
     formula="(1/(n·L)) Σᵢ Σₗ 1[ŷᵢₗ ≠ yᵢₗ]",
-    range="[0, 1]",
-    input_requirements=("y_true", "y_pred"),
     references=(
         "Tsoumakas G, Katakis I. Multi-label classification: an overview. Int J Data Warehousing and Mining. 2007;3(3):1-13.",
     ),
@@ -623,9 +586,7 @@ def _binary_target(ctx: ClassificationContext, pos_label: Any) -> FloatArray:
     return target
 
 
-@register(
-    category=_C,
-    task="binary, multiclass, multilabel",
+@_reg(
     name="ROC AUC",
     definition="Area under the receiver operating characteristic curve: the probability that a random positive "
     "is scored above a random negative (ties count half).",
@@ -753,9 +714,7 @@ def _ovo_auc(ctx: ClassificationContext) -> float:
     return float(np.mean(pair_scores))
 
 
-@register(
-    category=_C,
-    task="binary, multiclass, multilabel",
+@_reg(
     name="Average precision (PR AUC)",
     definition="Precision averaged over recall levels, weighting each precision by the increase in recall "
     "(step interpolation, no trapezoidal optimism).",
@@ -840,8 +799,7 @@ def pr_curve(
     return np.r_[prec[rev], 1.0], np.r_[rec[rev], 0.0], thr[rev]
 
 
-@register(
-    category=_C,
+@_reg(
     task="binary, multiclass",
     name="Log loss (cross-entropy)",
     definition="Negative mean log-likelihood of the true labels under the predicted probabilities.",
@@ -879,8 +837,7 @@ def _log_loss(ctx: ClassificationContext, pos_label: Any = None) -> MetricResult
     )
 
 
-@register(
-    category=_C,
+@_reg(
     task="binary, multiclass",
     name="Brier score",
     definition="Mean squared difference between predicted probabilities and the outcome; for multiclass, the "
@@ -917,13 +874,11 @@ def _brier(ctx: ClassificationContext, pos_label: Any = None) -> MetricResult:
     return MetricResult("brier_score", "Brier score", float(np.average(err, weights=ctx.weights)))
 
 
-@register(
-    category=_C,
+@_reg(
     task="multiclass",
     name="Top-k accuracy",
     definition="Proportion of observations whose true class is among the k classes with the highest probability.",
     formula="(1/n) Σᵢ 1[yᵢ ∈ top-k(p̂ᵢ)]",
-    range="[0, 1]",
     input_requirements=("y_true", "y_prob"),
     references=(
         "Russakovsky O, et al. ImageNet Large Scale Visual Recognition Challenge. IJCV. 2015;115:211-252.",
@@ -1002,14 +957,12 @@ def calibration_curve(
     return bin_true[keep] / bin_w[keep], bin_pred[keep] / bin_w[keep], bin_w[keep]
 
 
-@register(
-    category=_C,
+@_reg(
     task="binary",
     name="Expected calibration error",
     definition="Weighted average gap between observed frequency and mean predicted probability over probability "
     "bins; 0 means perfectly calibrated.",
     formula="ECE = Σ_b (n_b / n) |acc_b − conf_b|",
-    range="[0, 1]",
     input_requirements=("y_true", "y_prob"),
     references=(
         "Naeini MP, Cooper GF, Hauskrecht M. Obtaining well calibrated probabilities using Bayesian binning. AAAI 2015:2901-2907.",

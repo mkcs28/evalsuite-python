@@ -17,7 +17,7 @@ import numpy as np
 
 from ..core.exceptions import InputValidationError
 from ..core.options import as_list
-from ..core.registry import register
+from ..core.registry import registrar
 from ..core.result import MetricResult
 from ..core.validation import items_of, labels_of, numeric
 from ..llmsys._common import ragged_numbers
@@ -119,14 +119,14 @@ def _aggregate(
 
 
 # ---------------------------------------------------------------- claims
-@register(
-    category=_C,
-    task="factuality",
+_reg = registrar(category=_C, task="factuality", range="[0, 1]")
+
+
+@_reg(
     name="Faithfulness",
     definition="Share of an answer's claims that the evidence supports (FActScore factual precision; RAGAS "
     "faithfulness when the evidence is the retrieved context).",
     formula="supported claims / claims",
-    range="[0, 1]",
     input_requirements=("claim_verdicts",),
     references=(_REF_FACTSCORE, _REF_RAGAS),
 )
@@ -145,14 +145,11 @@ def faithfulness(claim_verdicts: Any, *, average: Optional[str] = "macro") -> Me
     )
 
 
-@register(
-    category=_C,
-    task="factuality",
+@_reg(
     name="Hallucination rate (unsupported-claim rate)",
     definition="Share of an answer's claims that the evidence does not support, i.e. contradicted or "
     "unverifiable claims, under the stated verification protocol.",
     formula="(contradicted + unsupported claims) / claims",
-    range="[0, 1]",
     input_requirements=("claim_verdicts",),
     references=(_REF_FACTSCORE,),
     higher_is_better=False,
@@ -175,14 +172,11 @@ def hallucination_rate(
     )
 
 
-@register(
-    category=_C,
-    task="factuality",
+@_reg(
     name="Groundedness",
     definition="Average support score of an answer's content given the supplied context, from graded scores in "
     "[0, 1] (e.g. NLI entailment probabilities or judge ratings) rather than binary verdicts.",
     formula="mean over claims (or sentences) of support score",
-    range="[0, 1]",
     input_requirements=("support_scores",),
     references=(_REF_RAGAS,),
 )
@@ -243,14 +237,11 @@ def _citation_inputs(citations: Any) -> list[list[tuple[bool, list[bool]]]]:
     return out
 
 
-@register(
-    category=_C,
-    task="factuality",
+@_reg(
     name="Citation recall",
     definition="Share of statements whose cited passages, taken together, support them (statements without "
     "citations count as unsupported); ALCE citation recall.",
     formula="statements fully supported by their citations / statements",
-    range="[0, 1]",
     input_requirements=("citations",),
     references=(_REF_ALCE,),
 )
@@ -269,14 +260,11 @@ def citation_recall(citations: Any, *, average: Optional[str] = "macro") -> Metr
     )
 
 
-@register(
-    category=_C,
-    task="factuality",
+@_reg(
     name="Citation precision",
     definition="Share of citations that are relevant to the statement they are attached to (ALCE: a citation "
     "counts if it supports, or is needed to support, the statement).",
     formula="relevant citations / citations",
-    range="[0, 1]",
     input_requirements=("citations",),
     references=(_REF_ALCE,),
 )
@@ -295,14 +283,11 @@ def citation_precision(citations: Any, *, average: Optional[str] = "macro") -> M
 
 
 # ---------------------------------------------------------------- verification and consistency
-@register(
-    category=_C,
-    task="factuality",
+@_reg(
     name="Claim verification accuracy",
     definition="Accuracy of supported / contradicted / not-enough-info verdicts against gold labels (FEVER "
     "label accuracy); macro F1 is reported alongside because the classes are often imbalanced.",
     formula="correct verdicts / claims",
-    range="[0, 1]",
     input_requirements=("gold_verdicts", "predicted_verdicts"),
     references=(_REF_FEVER,),
 )
@@ -327,14 +312,11 @@ def claim_verification_accuracy(gold_verdicts: Any, predicted_verdicts: Any) -> 
     )
 
 
-@register(
-    category=_C,
-    task="factuality",
+@_reg(
     name="Knowledge consistency",
     definition="Share of facts extracted from the outputs (e.g. subject–relation–object triples) that are present "
     "in a specified trusted knowledge source.",
     formula="|extracted facts ∩ knowledge base| / |extracted facts|",
-    range="[0, 1]",
     input_requirements=("extracted_facts", "knowledge_base"),
     references=(_REF_FACTSCORE,),
 )
@@ -361,15 +343,13 @@ def knowledge_consistency(
 
 
 # ---------------------------------------------------------------- answers
-@register(
-    category=_C,
+@_reg(
     task="question-answering",
     name="Answer correctness",
     definition="Agreement of an answer with the reference at the level of statements: F1 over true-positive "
     "(in both), false-positive (only in the answer) and false-negative (only in the reference) statements, "
     "optionally blended with a semantic similarity score (RAGAS answer correctness).",
     formula="w_f · TP/(TP + ½(FP + FN)) + w_s · similarity",
-    range="[0, 1]",
     input_requirements=("tp", "fp", "fn"),
     references=(_REF_RAGAS,),
 )
@@ -409,8 +389,7 @@ def answer_correctness(
     )
 
 
-@register(
-    category=_C,
+@_reg(
     task="question-answering",
     name="Answer relevance",
     definition="How directly an answer addresses the question: mean cosine similarity between the question's "
@@ -443,15 +422,13 @@ def answer_relevance(
     return MetricResult("answer_relevance", "Answer relevance", value, {"n_examples": len(gens)})
 
 
-@register(
-    category=_C,
+@_reg(
     task="question-answering",
     name="Abstention accuracy",
     definition="Whether a system abstains exactly when it should (the evidence is insufficient or it would "
     "otherwise be wrong): accuracy of the abstain / answer decision; abstention precision, recall and the "
     "accuracy on answered questions are reported alongside.",
     formula="mean[abstained_i = should_abstain_i]",
-    range="[0, 1]",
     input_requirements=("should_abstain", "abstained"),
     references=(_REF_ABSTAIN,),
 )

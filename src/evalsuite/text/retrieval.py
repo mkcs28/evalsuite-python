@@ -16,7 +16,7 @@ import numpy as np
 from .._native import PY_SUM_COMPENSATED, core
 from ..core.exceptions import InputValidationError
 from ..core.options import as_int
-from ..core.registry import register
+from ..core.registry import registrar
 from ..core.result import MetricResult
 from ._common import _seq, as_mapping_or_set, check_positive_int, per_item
 
@@ -109,15 +109,14 @@ def _native_scores(
     return scores_list
 
 
-@register(
-    category=_C,
-    task="retrieval",
+_reg = registrar(category=_C, task="retrieval", input_requirements=("relevant", "retrieved"), range="[0, 1]")
+
+
+@_reg(
     name="Precision@k",
     definition="Share of the top k retrieved documents that are relevant (k in the denominator even when fewer "
     "are returned), averaged over queries.",
     formula="|relevant ∩ top_k| / k",
-    range="[0, 1]",
-    input_requirements=("relevant", "retrieved"),
     references=(_REF_MANNING,),
 )
 @per_item
@@ -131,14 +130,10 @@ def precision_at_k(relevant: Any, retrieved: Any, *, k: int = 10, average: Optio
     return _finish("precision_at_k", f"Precision@{k}", scores, k, average)
 
 
-@register(
-    category=_C,
-    task="retrieval",
+@_reg(
     name="Recall@k",
     definition="Share of all relevant documents that appear in the top k, averaged over queries.",
     formula="|relevant ∩ top_k| / |relevant|",
-    range="[0, 1]",
-    input_requirements=("relevant", "retrieved"),
     references=(_REF_MANNING,),
 )
 @per_item
@@ -154,14 +149,10 @@ def recall_at_k(relevant: Any, retrieved: Any, *, k: int = 10, average: Optional
     return _finish("recall_at_k", f"Recall@{k}", scores, k, average)
 
 
-@register(
-    category=_C,
-    task="retrieval",
+@_reg(
     name="Hit rate@k",
     definition="Share of queries with at least one relevant document in the top k.",
     formula="mean_q [|relevant ∩ top_k| > 0]",
-    range="[0, 1]",
-    input_requirements=("relevant", "retrieved"),
     references=(_REF_MANNING,),
 )
 @per_item
@@ -175,15 +166,11 @@ def hit_rate_at_k(relevant: Any, retrieved: Any, *, k: int = 10, average: Option
     return _finish("hit_rate_at_k", f"Hit rate@{k}", scores, k, average)
 
 
-@register(
-    category=_C,
-    task="retrieval",
+@_reg(
     name="Mean reciprocal rank",
     definition="Average over queries of 1 / rank of the first relevant document (0 when none is retrieved "
     "within the cutoff).",
     formula="MRR = mean_q 1 / rank_q",
-    range="[0, 1]",
-    input_requirements=("relevant", "retrieved"),
     references=(_REF_MRR,),
 )
 @per_item
@@ -208,16 +195,12 @@ def mrr(
     return _finish("mrr", "MRR" if k is None else f"MRR@{k}", scores, k, average)
 
 
-@register(
-    category=_C,
-    task="retrieval",
+@_reg(
     name="Mean average precision",
     definition="For each query, the mean of Precision@i over the ranks i of relevant retrieved documents, "
     "divided by the number of relevant documents (unretrieved ones count as 0); averaged over queries "
     "(trec_eval convention).",
     formula="AP = (1/|R|) Σ_i P@i · rel_i ; MAP = mean_q AP_q",
-    range="[0, 1]",
-    input_requirements=("relevant", "retrieved"),
     references=(_REF_MANNING,),
 )
 @per_item
@@ -244,16 +227,12 @@ def mean_average_precision_at_k(
     return _finish("mean_average_precision_at_k", "MAP" if k is None else f"MAP@{k}", scores, k, average)
 
 
-@register(
-    category=_C,
-    task="retrieval",
+@_reg(
     name="NDCG@k",
     definition="Discounted cumulative gain of the top k (graded relevance, log2 rank discount) divided by the "
     "best possible DCG for the query; linear gains (Järvelin & Kekäläinen, trec_eval) or exponential "
     "2^rel − 1 (Burges).",
     formula="DCG@k = Σ_{i≤k} gain(rel_i) / log2(i + 1); NDCG@k = DCG@k / IDCG@k",
-    range="[0, 1]",
-    input_requirements=("relevant", "retrieved"),
     references=(_REF_NDCG, _REF_BURGES),
 )
 @per_item

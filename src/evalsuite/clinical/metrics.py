@@ -20,7 +20,7 @@ from ..classification._common import positive_index
 from ..core.context import ClassificationContext
 from ..core.exceptions import InputValidationError, UndefinedMetricWarning, UnsupportedTaskError
 from ..core.options import as_float
-from ..core.registry import register
+from ..core.registry import registrar
 from ..core.result import MetricResult
 from ..core.types import ArrayLike, ZeroDivision
 from ..core.validation import numeric, safe_divide, validate_zero_division
@@ -91,14 +91,14 @@ def _params(pos_label: Any) -> dict[str, Any]:
     return {"pos_label": 1 if pos_label is None else pos_label}
 
 
-@register(
-    category=_C,
-    task="binary",
+_reg = registrar(category=_C, task="binary", input_requirements=("y_true", "y_pred"))
+
+
+@_reg(
     name="Sensitivity",
     definition="Of the people with the condition, the proportion the test calls positive (true positive rate).",
     formula="TP / (TP + FN)",
     range="[0, 1]",
-    input_requirements=("y_true", "y_pred"),
     references=(_REF_ALTMAN,),
 )
 def sensitivity(
@@ -118,15 +118,12 @@ def sensitivity(
     )
 
 
-@register(
-    category=_C,
-    task="binary",
+@_reg(
     name="Positive predictive value",
     definition="Of the people the test calls positive, the proportion who have the condition. Depends on "
     "prevalence.",
     formula="TP / (TP + FP)",
     range="[0, 1]",
-    input_requirements=("y_true", "y_pred"),
     references=(_REF_ALTMAN2,),
 )
 def ppv(
@@ -158,14 +155,11 @@ def _need_both_classes(tp: float, fp: float, fn: float, tn: float, what: str) ->
         )
 
 
-@register(
-    category=_C,
-    task="binary",
+@_reg(
     name="Positive likelihood ratio",
     definition="How much a positive result raises the odds of the condition: sensitivity / (1 − specificity).",
     formula="LR+ = sensitivity / (1 − specificity)",
     range="[0, ∞)",
-    input_requirements=("y_true", "y_pred"),
     references=(_REF_DEEKS, _REF_SIMEL),
 )
 def lr_positive(
@@ -182,14 +176,11 @@ def lr_positive(
     return MetricResult("lr_positive", "LR+", _ratio(sens, 1 - spec, "LR+"), _params(pos_label))
 
 
-@register(
-    category=_C,
-    task="binary",
+@_reg(
     name="Negative likelihood ratio",
     definition="How much a negative result lowers the odds of the condition: (1 − sensitivity) / specificity.",
     formula="LR− = (1 − sensitivity) / specificity",
     range="[0, ∞)",
-    input_requirements=("y_true", "y_pred"),
     references=(_REF_DEEKS, _REF_SIMEL),
     higher_is_better=False,
 )
@@ -207,14 +198,11 @@ def lr_negative(
     return MetricResult("lr_negative", "LR−", _ratio(1 - sens, spec, "LR−"), _params(pos_label))
 
 
-@register(
-    category=_C,
-    task="binary",
+@_reg(
     name="Diagnostic odds ratio",
     definition="Odds of a positive test in people with the condition divided by the odds in people without it.",
     formula="DOR = (TP · TN) / (FP · FN) = LR+ / LR−",
     range="[0, ∞)",
-    input_requirements=("y_true", "y_pred"),
     references=(_REF_GLAS,),
 )
 def diagnostic_odds_ratio(
@@ -244,14 +232,11 @@ def diagnostic_odds_ratio(
     )
 
 
-@register(
-    category=_C,
-    task="binary",
+@_reg(
     name="Youden's J",
     definition="Sensitivity + specificity − 1: 0 for a test no better than chance, 1 for a perfect test.",
     formula="J = sensitivity + specificity − 1",
     range="[−1, 1]",
-    input_requirements=("y_true", "y_pred"),
     references=(_REF_YOUDEN,),
 )
 def youden_j(
@@ -336,9 +321,7 @@ def net_benefit_curve(
     return model, treat_all
 
 
-@register(
-    category=_C,
-    task="binary",
+@_reg(
     name="Net benefit",
     definition="Clinical value of acting on the model at a threshold probability: true positives per person "
     "minus false positives per person weighted by the odds of the threshold.",

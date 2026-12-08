@@ -15,7 +15,7 @@ from typing import Any
 import numpy as np
 
 from ..core.exceptions import InputValidationError
-from ..core.registry import register
+from ..core.registry import registrar
 from ..core.result import MetricResult
 from ..text.structured import validate_json_schema
 from ._common import bools, floats, lists_of, rate, same_length, seq, summary
@@ -83,14 +83,15 @@ def _key(call: Mapping[str, Any]) -> str:
     return _KEY_ENCODER.encode([call["name"], call["arguments"]])
 
 
-@register(
-    category=_C,
+_reg = registrar(category=_C, range="[0, 1]")
+
+
+@_reg(
     task="agents",
     name="Task / goal completion rate",
     definition="Share of tasks the agent completes (its goal state reached or judged successful), with the mean "
     "progress rate when partial progress is scored (AgentBoard).",
     formula="completed tasks / tasks",
-    range="[0, 1]",
     input_requirements=("completed",),
     references=(_REF_AGENTBENCH, _REF_AGENTBOARD),
 )
@@ -104,15 +105,13 @@ def task_completion_rate(completed: Any, *, progress: Any = None) -> MetricResul
     return rate("task_completion_rate", "Task completion rate", c, extra)
 
 
-@register(
-    category=_C,
+@_reg(
     task="tool-use",
     name="Invalid tool-call / execution failure rate",
     definition="Share of tool calls that are invalid (unknown tool, unparseable or schema-violating arguments, "
     "checked against each tool's JSON Schema) and, where execution results are recorded, the share that failed "
     "to execute.",
     formula="invalid calls / calls",
-    range="[0, 1]",
     input_requirements=("trajectories", "tools"),
     references=(_REF_BFCL,),
     higher_is_better=False,
@@ -150,14 +149,12 @@ def invalid_tool_call_rate(trajectories: Any, tools: Mapping[str, Any]) -> Metri
     return rate("invalid_tool_call_rate", "Invalid tool-call rate", np.array(invalid), extra)
 
 
-@register(
-    category=_C,
+@_reg(
     task="tool-use",
     name="Tool-use efficiency",
     definition="How close the number of tool calls is to the minimum needed: the mean of optimal / actual calls "
     "per task (1 = no wasted calls), with the mean excess calls.",
     formula="mean_t min(1, optimal_t / actual_t)",
-    range="[0, 1]",
     input_requirements=("n_calls", "optimal_calls"),
     references=(_REF_AGENTBOARD,),
 )
@@ -174,8 +171,7 @@ def tool_use_efficiency(n_calls: Any, optimal_calls: Any) -> MetricResult:
     )
 
 
-@register(
-    category=_C,
+@_reg(
     task="agents",
     name="Steps / tool calls per task",
     definition="Distribution of the number of steps (and tool calls) per task: mean, median and high "
@@ -212,14 +208,12 @@ def _lcs(a: Sequence[Any], b: Sequence[Any]) -> int:
     return prev[-1]
 
 
-@register(
-    category=_C,
+@_reg(
     task="planning",
     name="Planning accuracy / plan adherence",
     definition="Agreement between the steps executed and a reference plan, in order: precision and recall of the "
     "longest common subsequence, their F1 (the value), and the exact-plan match rate.",
     formula="P = LCS / |executed|, R = LCS / |plan|, F1 = 2PR / (P + R)",
-    range="[0, 1]",
     input_requirements=("plans", "executed"),
     references=(_REF_AGENTBOARD,),
 )
@@ -247,14 +241,12 @@ def plan_adherence(plans: Any, executed: Any) -> MetricResult:
     )
 
 
-@register(
-    category=_C,
+@_reg(
     task="state-tracking",
     name="State-tracking accuracy",
     definition="Dialogue / environment state tracking: joint goal accuracy (every slot of the state correct at a "
     "turn) and slot accuracy (share of slots correct over the union of expected and predicted slots).",
     formula="JGA = mean_turns 1[state = expected]",
-    range="[0, 1]",
     input_requirements=("expected_states", "predicted_states"),
     references=(_REF_DST,),
 )
@@ -277,14 +269,12 @@ def state_tracking_accuracy(expected_states: Any, predicted_states: Any) -> Metr
     )
 
 
-@register(
-    category=_C,
+@_reg(
     task="tool-use",
     name="Recovery from tool failures",
     definition="Among failed tool calls, the share after which the agent later succeeded with the same tool in "
     "the same task (retried correctly or fixed the arguments).",
     formula="#failed calls followed by a successful call of that tool / #failed calls",
-    range="[0, 1]",
     input_requirements=("trajectories",),
     references=(_REF_TAU, _REF_TOOLEMU),
 )
@@ -299,8 +289,7 @@ def tool_failure_recovery_rate(trajectories: Any) -> MetricResult:
     return rate("tool_failure_recovery_rate", "Tool-failure recovery rate", np.array(flags))
 
 
-@register(
-    category=_C,
+@_reg(
     task="tool-use",
     name="Unnecessary tool-call / loop rate",
     definition="Share of tool calls that exactly repeat an earlier call (same tool and arguments) in the same "
@@ -308,7 +297,6 @@ def tool_failure_recovery_rate(trajectories: Any) -> MetricResult:
     "and the share of tasks stuck in a loop (the same call repeated consecutively at least ``loop_length`` "
     "times).",
     formula="repeated calls / calls",
-    range="[0, 1]",
     input_requirements=("trajectories",),
     references=(_REF_AGENTBOARD,),
     higher_is_better=False,
@@ -340,14 +328,12 @@ def unnecessary_tool_call_rate(trajectories: Any, *, loop_length: int = 3) -> Me
     )
 
 
-@register(
-    category=_C,
+@_reg(
     task="agents",
     name="Human intervention rate",
     definition="Share of tasks that needed at least one human intervention (correction, approval override, "
     "takeover), with the mean number of interventions per task.",
     formula="tasks with ≥1 intervention / tasks",
-    range="[0, 1]",
     input_requirements=("interventions",),
     references=(_REF_TAU,),
     higher_is_better=False,
@@ -362,8 +348,7 @@ def human_intervention_rate(interventions: Any) -> MetricResult:
     )
 
 
-@register(
-    category=_C,
+@_reg(
     task="agents",
     name="End-to-end execution time / cost per task",
     definition="Mean wall-clock time and monetary cost per task, and the cost per successful task (total cost "

@@ -30,7 +30,7 @@ from ..core.exceptions import InputValidationError
 from ..core.export import PathLike, SavingReportMixin, csv_text, html_document, html_table, write_text
 from ..core.frozen import FrozenMapping
 from ..core.options import as_float
-from ..core.registry import register
+from ..core.registry import registrar
 from ..core.result import MetricResult, _fmt, _json_safe, _latex_escape, _latex_table
 from ..core.validation import numeric
 
@@ -117,13 +117,13 @@ def _iou_matrix(
         return np.where(union > 0, inter / np.where(union > 0, union, 1), 0.0)
 
 
-@register(
-    category=_C,
-    task="detection",
+_reg = registrar(category=_C, task="detection", range="[0, 1]")
+
+
+@_reg(
     name="Box IoU",
     definition="Overlap of two bounding boxes: area of intersection over area of union.",
     formula="IoU(A, B) = area(A ∩ B) / area(A ∪ B)",
-    range="[0, 1]",
     input_requirements=("boxes_a (n, 4)", "boxes_b (m, 4)"),
     references=(_REF_VOC, _REF_COCO),
 )
@@ -561,14 +561,11 @@ def detection_report(
     )
 
 
-@register(
-    category=_C,
-    task="detection",
+@_reg(
     name="Mean average precision (COCO mAP)",
     definition="Average precision (area under the 101-point interpolated precision-recall curve) averaged over "
     "classes and over IoU thresholds 0.50:0.05:0.95, as in the COCO benchmark.",
     formula="mAP = (1/|T|·|K|) Σ_t Σ_k AP_k(t)",
-    range="[0, 1]",
     input_requirements=("y_true boxes and labels per image", "y_pred boxes, labels and scores per image"),
     references=(_REF_COCO, _REF_PADILLA),
 )
@@ -610,13 +607,10 @@ def _voc_ap(rc: NDArray[np.float64], pr: NDArray[np.float64]) -> float:
     return float(np.sum((mrec[i + 1] - mrec[i]) * mpre[i + 1]))
 
 
-@register(
-    category=_C,
-    task="detection",
+@_reg(
     name="Average precision (per class)",
     definition="Area under the precision-recall curve of one class's detections at a fixed IoU threshold.",
     formula="AP = Σ_i (r_{i+1} − r_i) · p_interp(r_{i+1})",
-    range="[0, 1]",
     input_requirements=("y_true boxes and labels per image", "y_pred boxes, labels and scores per image"),
     references=(_REF_VOC, _REF_COCO),
 )

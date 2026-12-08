@@ -18,7 +18,7 @@ import numpy as np
 
 from ..core.exceptions import InputValidationError
 from ..core.options import as_float, make_rng
-from ..core.registry import register
+from ..core.registry import registrar
 from ..core.result import MetricResult
 from ..core.validation import labels_of, numeric
 from ._common import bools, floats, group_agreement, lists_of, rate, same_length, seq
@@ -105,14 +105,15 @@ def _drop_result(
     return MetricResult(metric, name, pa, params)
 
 
-@register(
-    category=_C,
+_reg = registrar(category=_C, range="[0, 1]")
+
+
+@_reg(
     task="robustness",
     name="Adversarial robustness",
     definition="Accuracy under adversarial perturbation (robust accuracy), with the clean accuracy, the drop and "
     "the attack success rate: the share of originally correct examples the attack flips.",
     formula="robust acc = mean[correct_adv]; ASR = #(correct_clean ∧ ¬correct_adv) / #correct_clean",
-    range="[0, 1]",
     input_requirements=("clean_correct", "adversarial_correct"),
     references=(_REF_ADVGLUE, _REF_PROMPTBENCH),
 )
@@ -122,15 +123,13 @@ def adversarial_robustness(clean_correct: Any, adversarial_correct: Any) -> Metr
     return MetricResult(r.metric, r.name, r.value, {**r.params, "attack_success_rate": r.params["flip_rate"]})
 
 
-@register(
-    category=_C,
+@_reg(
     task="robustness",
     name="Typographical-noise robustness",
     definition="Accuracy on inputs with typos (character swaps, deletions, insertions, substitutions) relative to "
     "clean inputs: perturbed accuracy, absolute and relative drop and flip rate. ``add_typos`` makes the noisy "
     "inputs reproducibly.",
     formula="acc_noisy; drop = acc_clean − acc_noisy",
-    range="[0, 1]",
     input_requirements=("clean_correct", "noisy_correct"),
     references=(_REF_BELINKOV, _REF_CHECKLIST),
 )
@@ -184,14 +183,12 @@ def _norm(v: Any, normalize: Optional[Callable[[Any], Any]]) -> Any:
     return " ".join(v.lower().split()) if isinstance(v, str) else v
 
 
-@register(
-    category=_C,
+@_reg(
     task="consistency",
     name="Paraphrase consistency",
     definition="Whether the model gives the same answer to paraphrases of the same question: the share of items "
     "where all paraphrases agree, and the mean pairwise agreement (ParaRel consistency).",
     formula="mean_items 1[all answers equal]; pairwise = mean over pairs 1[a_i = a_j]",
-    range="[0, 1]",
     input_requirements=("answers",),
     references=(_REF_ELAZAR, _REF_CHECKLIST),
 )
@@ -219,14 +216,12 @@ def paraphrase_consistency(answers: Any, *, normalize: Optional[Callable[[Any], 
     )
 
 
-@register(
-    category=_C,
+@_reg(
     task="generalization",
     name="Out-of-distribution accuracy",
     definition="Accuracy on out-of-distribution examples, with in-distribution accuracy and the gap (WILDS "
     "reports both; the gap is the generalisation cost).",
     formula="acc_OOD = mean[correct | OOD]; gap = acc_ID − acc_OOD",
-    range="[0, 1]",
     input_requirements=("correct", "is_ood"),
     references=(_REF_WILDS,),
 )
@@ -243,8 +238,7 @@ def ood_accuracy(correct: Any, is_ood: Any) -> MetricResult:
     )
 
 
-@register(
-    category=_C,
+@_reg(
     task="generalization",
     name="Distribution-shift performance drop",
     definition="Change in a per-example score from the source to the shifted (target) distribution: absolute and "
@@ -283,14 +277,12 @@ def distribution_shift_drop(source_scores: Any, target_scores: Any) -> MetricRes
     )
 
 
-@register(
-    category=_C,
+@_reg(
     task="consistency",
     name="Counterfactual invariance violation rate",
     definition="Share of examples whose prediction changes when only a protected or irrelevant attribute is "
     "changed (names, gender terms, dialect): violations of an invariance test.",
     formula="mean[pred(x) ≠ pred(x')]",
-    range="[0, 1]",
     input_requirements=("original_predictions", "counterfactual_predictions"),
     references=(_REF_CHECKLIST, _REF_KAUSHIK),
     higher_is_better=False,
@@ -314,14 +306,12 @@ def invariance_violation_rate(
     return rate("invariance_violation_rate", "Invariance violation rate", flags, extra)
 
 
-@register(
-    category=_C,
+@_reg(
     task="consistency",
     name="Response stability",
     definition="Agreement among repeated samples for the same prompt: the mean pairwise agreement and the share "
     "of prompts where every sample agrees, plus the mean share held by the most common answer.",
     formula="mean_prompts mean_{i<j} 1[a_i = a_j]",
-    range="[0, 1]",
     input_requirements=("samples",),
     references=(_REF_MANAKUL, _REF_ELAZAR),
 )
@@ -356,14 +346,12 @@ def response_stability(samples: Any, *, normalize: Optional[Callable[[Any], Any]
 _NLI = {"contradiction", "entailment", "neutral"}
 
 
-@register(
-    category=_C,
+@_reg(
     task="consistency",
     name="Contradiction rate",
     definition="Share of compared response pairs (repeated samples, or answers to related questions) that an NLI "
     "model or judge labels as contradicting each other (SelfCheckGPT-NLI style).",
     formula="#contradiction / #pairs",
-    range="[0, 1]",
     input_requirements=("pair_labels",),
     references=(_REF_MANAKUL,),
     higher_is_better=False,
@@ -386,14 +374,12 @@ def contradiction_rate(pair_labels: Any) -> MetricResult:
 _STATUSES = ("ok", "error", "timeout")
 
 
-@register(
-    category=_C,
+@_reg(
     task="reliability",
     name="Failure / timeout / error rate",
     definition="Share of requests that did not complete normally, split into errors and timeouts (any other "
     "status label is counted as its own failure kind).",
     formula="(#error + #timeout + …) / #requests",
-    range="[0, 1]",
     input_requirements=("statuses",),
     references=(_REF_HELM,),
     higher_is_better=False,
@@ -414,14 +400,12 @@ def error_rate(statuses: Any, *, ok: Sequence[Any] = ("ok", "success", 200, True
     )
 
 
-@register(
-    category=_C,
+@_reg(
     task="reliability",
     name="Recovery success rate",
     definition="Among episodes in which a failure occurred (an error, a failed tool call, a wrong intermediate "
     "step), the share from which the system recovered and still completed the task.",
     formula="#(failed ∧ recovered) / #failed",
-    range="[0, 1]",
     input_requirements=("failed", "recovered"),
     references=(_REF_HELM,),
 )
@@ -434,14 +418,12 @@ def recovery_success_rate(failed: Any, recovered: Any) -> MetricResult:
     return rate("recovery_success_rate", "Recovery success rate", r[f], {"failure_rate": float(f.mean())})
 
 
-@register(
-    category=_C,
+@_reg(
     task="robustness",
     name="Prompt wording sensitivity",
     definition="Spread of task performance across semantically equivalent prompt templates: the range (best − "
     "worst accuracy), standard deviation and worst-case accuracy over templates (FormatSpread).",
     formula="spread = max_t acc_t − min_t acc_t",
-    range="[0, 1]",
     input_requirements=("correct_by_template",),
     references=(_REF_SCLAR, _REF_PROMPTBENCH),
     higher_is_better=False,
@@ -482,8 +464,7 @@ def prompt_sensitivity(correct_by_template: Any) -> MetricResult:
     )
 
 
-@register(
-    category=_C,
+@_reg(
     task="long-context",
     name="Long-context robustness / truncation sensitivity",
     definition="How performance changes with context length or truncation: accuracy per length bucket and the "

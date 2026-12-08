@@ -10,7 +10,7 @@ import numpy as np
 
 from .._native import Vocab, core
 from ..core.exceptions import InputValidationError
-from ..core.registry import register
+from ..core.registry import registrar
 from ..core.result import MetricResult
 from ._common import _seq, as_references, check_positive_int, per_item
 from .qa import _norm, normalize_answers
@@ -31,14 +31,15 @@ def _pass_at_k(n: int, c: int, k: int) -> float:
     return float(1.0 - np.prod(1.0 - k / np.arange(n - c + 1, n + 1)))
 
 
-@register(
-    category=_C,
+_reg = registrar(category=_C, range="[0, 1]")
+
+
+@_reg(
     task="sampling",
     name="pass@k",
     definition="Probability that at least one of k samples drawn without replacement from the n generated for "
     "a problem passes its tests, estimated without bias from the c passing samples and averaged over problems.",
     formula="pass@k = mean_problems [1 − C(n − c, k) / C(n, k)]",
-    range="[0, 1]",
     input_requirements=("n_samples", "n_correct"),
     references=(_REF_CHEN,),
 )
@@ -65,14 +66,12 @@ def pass_at_k(n_samples: Any, n_correct: Any, *, k: int = 1, average: Optional[s
     return MetricResult("pass_at_k", f"pass@{k}", value, {"k": k, "n_problems": int(c.size)})
 
 
-@register(
-    category=_C,
+@_reg(
     task="sampling",
     name="Majority-vote accuracy",
     definition="Accuracy of the most frequent answer among several samples per question (self-consistency); "
     "ties go to the answer seen first.",
     formula="mean_i [mode(samples_i) matches a reference]",
-    range="[0, 1]",
     input_requirements=("references", "samples"),
     references=(_REF_WANG,),
 )
@@ -241,15 +240,13 @@ def extract_answer(text: str, *, style: str = "gsm8k") -> Optional[str]:
     raise InputValidationError("style must be 'gsm8k', 'boxed', 'math', 'choice' or 'last_line'.")
 
 
-@register(
-    category=_C,
+@_reg(
     task="reasoning",
     name="Benchmark accuracy",
     definition="Share of benchmark questions answered correctly after extracting the final answer with the "
     "benchmark's convention (GSM8K '####' or last number, MATH \\boxed{}, multiple-choice letter) and "
     "comparing with the gold answer.",
     formula="mean_i [extract(output_i) = gold_i]",
-    range="[0, 1]",
     input_requirements=("references", "outputs"),
     references=(_REF_GSM8K, _REF_MATH),
 )

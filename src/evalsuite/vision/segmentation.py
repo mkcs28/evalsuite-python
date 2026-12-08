@@ -32,7 +32,7 @@ from ..core.exceptions import InputValidationError, UndefinedMetricWarning
 from ..core.export import PathLike, SavingReportMixin, csv_text, html_document, html_table, write_text
 from ..core.frozen import FrozenMapping
 from ..core.options import as_float, as_int
-from ..core.registry import register
+from ..core.registry import registrar
 from ..core.result import MetricResult, _fmt, _json_safe, _latex_escape, _latex_table
 from ..core.types import ArrayLike
 
@@ -344,15 +344,16 @@ def _overlap(
     return MetricResult(kind, name, value, params)
 
 
-@register(
-    category=_C,
-    task="segmentation",
+_reg = registrar(
+    category=_C, task="segmentation", input_requirements=("y_true mask", "y_pred mask"), range="[0, 1]"
+)
+
+
+@_reg(
     name="Dice coefficient",
     definition="Overlap between predicted and true region of a class: twice the intersection over the sum of "
     "the two areas (identical to the F1 score on pixels).",
     formula="Dice = 2|A ∩ B| / (|A| + |B|) = 2TP / (2TP + FP + FN)",
-    range="[0, 1]",
-    input_requirements=("y_true mask", "y_pred mask"),
     references=(_REF_DICE, _REF_MAIER),
 )
 def dice(
@@ -390,14 +391,10 @@ def dice(
     )
 
 
-@register(
-    category=_C,
-    task="segmentation",
+@_reg(
     name="Intersection over union (Jaccard)",
     definition="Overlap between predicted and true region of a class: intersection over union.",
     formula="IoU = |A ∩ B| / |A ∪ B| = TP / (TP + FP + FN)",
-    range="[0, 1]",
-    input_requirements=("y_true mask", "y_pred mask"),
     references=(_REF_JACCARD, _REF_VOC),
 )
 def iou(
@@ -430,15 +427,11 @@ def iou(
     )
 
 
-@register(
-    category=_C,
-    task="segmentation",
+@_reg(
     name="Mean intersection over union (mIoU)",
     definition="IoU of each class from pixel counts summed over the dataset, averaged over the classes that "
     "occur: the standard semantic segmentation benchmark score.",
     formula="mIoU = (1/K) Σ_k TP_k / (TP_k + FP_k + FN_k)",
-    range="[0, 1]",
-    input_requirements=("y_true mask", "y_pred mask"),
     references=(_REF_VOC, _REF_LONG),
 )
 def miou(
@@ -462,14 +455,10 @@ def miou(
     return MetricResult("miou", "mIoU", float(r), r.params)
 
 
-@register(
-    category=_C,
-    task="segmentation",
+@_reg(
     name="Pixel accuracy",
     definition="Proportion of (non-ignored) pixels whose class is predicted correctly.",
     formula="Σ_k TP_k / N_pixels",
-    range="[0, 1]",
-    input_requirements=("y_true mask", "y_pred mask"),
     references=(_REF_LONG,),
 )
 def pixel_accuracy(y_true: Masks, y_pred: Masks, *, ignore_index: Optional[int] = None) -> MetricResult:
@@ -484,15 +473,11 @@ def pixel_accuracy(y_true: Masks, y_pred: Masks, *, ignore_index: Optional[int] 
     return MetricResult("pixel_accuracy", "Pixel accuracy", correct / total, {"ignore_index": ignore_index})
 
 
-@register(
-    category=_C,
-    task="segmentation",
+@_reg(
     name="Mean pixel accuracy",
     definition="Per-class pixel recall (correct pixels of the class over its true pixels), averaged over the "
     "classes that occur in the truth.",
     formula="(1/K) Σ_k TP_k / (TP_k + FN_k)",
-    range="[0, 1]",
-    input_requirements=("y_true mask", "y_pred mask"),
     references=(_REF_LONG,),
 )
 def mean_pixel_accuracy(
@@ -681,15 +666,12 @@ def _surface_metric(
     return MetricResult(metric, name, float(finite.mean()), params)
 
 
-@register(
-    category=_C,
-    task="segmentation",
+@_reg(
     name="Hausdorff distance",
     definition="Largest distance from a point on one boundary to the nearest point on the other (in pixels, "
     "or physical units with spacing); percentile=95 gives the robust HD95.",
     formula="HD = max(max_{a∈∂A} d(a, ∂B), max_{b∈∂B} d(b, ∂A))",
     range="[0, ∞)",
-    input_requirements=("y_true mask", "y_pred mask"),
     references=(_REF_HD, _REF_MAIER),
     higher_is_better=False,
 )
@@ -731,15 +713,12 @@ def hausdorff_distance(
     )
 
 
-@register(
-    category=_C,
-    task="segmentation",
+@_reg(
     name="Average symmetric surface distance",
     definition="Mean distance from every boundary point of each mask to the nearest boundary point of the "
     "other, pooled over both directions.",
     formula="ASSD = (Σ_{a∈∂A} d(a, ∂B) + Σ_{b∈∂B} d(b, ∂A)) / (|∂A| + |∂B|)",
     range="[0, ∞)",
-    input_requirements=("y_true mask", "y_pred mask"),
     references=(_REF_MAIER,),
     higher_is_better=False,
 )
@@ -784,15 +763,11 @@ def _boundary_region(mask: NDArray[np.bool_], d: int) -> NDArray[np.bool_]:
     return out
 
 
-@register(
-    category=_C,
-    task="segmentation",
+@_reg(
     name="Boundary IoU",
     definition="IoU computed only on the pixels within distance d of each mask's contour, so it is sensitive "
     "to boundary quality and fair across object sizes; d is a fraction of the image diagonal.",
     formula="BIoU = |(G_d ∩ G) ∩ (P_d ∩ P)| / |(G_d ∩ G) ∪ (P_d ∩ P)|",
-    range="[0, 1]",
-    input_requirements=("y_true mask", "y_pred mask"),
     references=(_REF_BIOU,),
 )
 def boundary_iou(

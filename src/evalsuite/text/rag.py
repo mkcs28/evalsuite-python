@@ -16,7 +16,7 @@ import numpy as np
 
 from ..core.exceptions import InputValidationError
 from ..core.options import as_list
-from ..core.registry import register
+from ..core.registry import registrar
 from ..core.result import MetricResult
 from ..core.validation import numeric
 from ._common import per_item
@@ -69,15 +69,15 @@ def _finish(
     )
 
 
-@register(
-    category=_C,
-    task="rag",
+_reg = registrar(category=_C, task="rag", range="[0, 1]")
+
+
+@_reg(
     name="Context precision",
     definition="How well the retriever ranks useful chunks first: the mean of precision@k at the rank of each "
     "relevant chunk, over the retrieved list (RAGAS context precision; average precision over retrieved "
     "chunks).",
     formula="Σ_k (precision@k · rel_k) / Σ_k rel_k",
-    range="[0, 1]",
     input_requirements=("chunk_relevance",),
     references=(_REF_RAGAS,),
 )
@@ -97,14 +97,11 @@ def context_precision(chunk_relevance: Any, *, average: Optional[str] = "mean") 
     return _finish("context_precision", "Context precision", per, average, {})
 
 
-@register(
-    category=_C,
-    task="rag",
+@_reg(
     name="Context recall",
     definition="Share of the reference answer's claims that can be attributed to the retrieved context (RAGAS "
     "context recall): did retrieval find the evidence needed?",
     formula="reference claims supported by the context / reference claims",
-    range="[0, 1]",
     input_requirements=("claim_attributed",),
     references=(_REF_RAGAS, _REF_RAGCHECKER),
 )
@@ -117,14 +114,11 @@ def context_recall(claim_attributed: Any, *, average: Optional[str] = "mean") ->
     return _finish("context_recall", "Context recall", per, average, {})
 
 
-@register(
-    category=_C,
-    task="rag",
+@_reg(
     name="Context relevance",
     definition="Share of the retrieved context that is relevant to the question (per chunk or per sentence), "
     "a measure of retrieval noise (ARES context relevance).",
     formula="relevant units / retrieved units",
-    range="[0, 1]",
     input_requirements=("unit_relevance",),
     references=(_REF_ARES,),
 )
@@ -136,8 +130,7 @@ def context_relevance(unit_relevance: Any, *, average: Optional[str] = "mean") -
     return _finish("context_relevance", "Context relevance", per, average, {})
 
 
-@register(
-    category=_C,
+@_reg(
     task="operations",
     name="Latency summary",
     definition="Distribution of a latency (retrieval, time to first token, end-to-end): mean and the 50th, "
@@ -173,14 +166,11 @@ def _wilson(k: float, n: int, z: float = 1.959963984540054) -> tuple[float, floa
     return float(centre - half), float(centre + half)
 
 
-@register(
-    category=_C,
-    task="rag",
+@_reg(
     name="Task success rate",
     definition="Share of requests the whole system resolved to specification (end-to-end query resolution, "
     "tool-assisted task success), with a Wilson 95% interval.",
     formula="successful tasks / tasks",
-    range="[0, 1]",
     input_requirements=("success",),
     references=(_REF_WILSON,),
 )
@@ -202,9 +192,7 @@ def task_success_rate(success: Any) -> MetricResult:
 _STAGES = ("retrieval", "generation", "evidence", "orchestration", "other")
 
 
-@register(
-    category=_C,
-    task="rag",
+@_reg(
     name="Failure attribution",
     definition="Distribution of failed requests over the stage that caused them: retrieval (evidence not "
     "found), evidence (found but insufficient or conflicting), generation (evidence ignored or misused), "
