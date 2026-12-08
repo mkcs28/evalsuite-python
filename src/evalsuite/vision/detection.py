@@ -27,7 +27,7 @@ from numpy.typing import NDArray
 
 from .._native import array_view, core
 from ..core.exceptions import InputValidationError
-from ..core.export import PathLike, SavingReportMixin, csv_text, html_document, html_table
+from ..core.export import PathLike, SavingReportMixin, csv_text, html_document, html_table, write_text
 from ..core.frozen import FrozenMapping
 from ..core.options import as_float
 from ..core.registry import register
@@ -494,10 +494,7 @@ class DetectionReport(SavingReportMixin):
         rows: list[list[Any]] = [[k, "", float(v)] for k, v in self.values.items()]
         rows += [["ap", c, float(v)] for c, v in self.per_class.items()]
         text = csv_text(["measure", "class", "value"], rows)
-        if path is not None:
-            with open(path, "w", encoding="utf-8", newline="") as fh:
-                fh.write(text)
-        return text
+        return write_text(text, path)
 
     def to_html(self, *, digits: int = 3, full: bool = True) -> str:
         body = html_table(["Measure", "Value"], self._rows(digits), caption="COCO summary")

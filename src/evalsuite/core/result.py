@@ -14,7 +14,7 @@ from typing import TYPE_CHECKING, Any, Optional, Union
 
 import numpy as np
 
-from ..core.export import ReportMixin
+from ..core.export import ReportMixin, write_text
 from .frozen import FrozenMapping
 
 if TYPE_CHECKING:
@@ -197,10 +197,7 @@ class MetricResult(ReportMixin):
         from .export import csv_text
 
         text = csv_text(["metric", "name", "label", "value"], self._rows())
-        if path is not None:
-            with open(path, "w", encoding="utf-8", newline="") as fh:
-                fh.write(text)
-        return text
+        return write_text(text, path)
 
     def to_html(self, *, digits: int = 4, full: bool = False) -> str:
         """HTML table (``full=True``: a standalone page)."""
@@ -366,10 +363,7 @@ class EvaluationResult(Mapping[str, MetricResult], ReportMixin):
         from .export import csv_text
 
         text = csv_text(["metric", "name", "label", "value"], self._csv_rows())
-        if path is not None:
-            with open(path, "w", encoding="utf-8", newline="") as fh:
-                fh.write(text)
-        return text
+        return write_text(text, path)
 
     def _meta_line(self) -> str:
         return (

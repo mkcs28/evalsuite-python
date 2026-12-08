@@ -13,15 +13,14 @@ Bland & Altman (1999) standard errors; Lin's CCC uses the Fisher-z interval of L
 
 from __future__ import annotations
 
-import json
 import math
 from dataclasses import dataclass, field
-from typing import Any, Optional
+from typing import Any
 
 import numpy as np
 
 from .core.exceptions import InputValidationError
-from .core.export import ReportMixin
+from .core.export import MarkdownHtmlMixin, NanJsonMixin, ReportMixin
 from .core.options import as_float
 from .core.validation import numeric
 
@@ -59,7 +58,7 @@ class ICCForm:
 
 
 @dataclass(repr=False, frozen=True)
-class ICCResult(ReportMixin):
+class ICCResult(NanJsonMixin, MarkdownHtmlMixin, ReportMixin):
     """All six ICC forms for a subjects × raters table. Index by form name (``result["ICC2"]``)."""
 
     forms: tuple[ICCForm, ...]
@@ -102,15 +101,6 @@ class ICCResult(ReportMixin):
             }
         )
         return out
-
-    def to_json(self, *, indent: Optional[int] = 2) -> str:
-        return json.dumps(self.to_dict(), indent=indent)
-
-    def to_html(self, *, digits: int = 3) -> str:
-        """The Markdown tables as an HTML fragment (escaped), e.g. for :func:`evalsuite.html_report`."""
-        from .html_report import _markdown_tables
-
-        return _markdown_tables(self.to_markdown(digits=digits))
 
     def to_markdown(self, *, digits: int = 3) -> str:
         d = digits
@@ -245,7 +235,7 @@ def icc(
 
 
 @dataclass(repr=False, frozen=True)
-class BlandAltman(ReportMixin):
+class BlandAltman(NanJsonMixin, MarkdownHtmlMixin, ReportMixin):
     """Bland–Altman analysis of two measurement methods on the same subjects."""
 
     n: int
@@ -290,15 +280,6 @@ class BlandAltman(ReportMixin):
             {k: v for k, v in self.__dict__.items() if k not in ("means", "differences")}
         )
         return out
-
-    def to_json(self, *, indent: Optional[int] = 2) -> str:
-        return json.dumps(self.to_dict(), indent=indent)
-
-    def to_html(self, *, digits: int = 3) -> str:
-        """The Markdown tables as an HTML fragment (escaped), e.g. for :func:`evalsuite.html_report`."""
-        from .html_report import _markdown_tables
-
-        return _markdown_tables(self.to_markdown(digits=digits))
 
     def to_markdown(self, *, digits: int = 3) -> str:
         d = digits

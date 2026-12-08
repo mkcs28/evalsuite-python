@@ -20,7 +20,6 @@ evaluating only on cases that happened to be labelled when labelling depends on 
 from __future__ import annotations
 
 import functools
-import json
 import math
 from dataclasses import dataclass
 from typing import Any, Optional, Union, cast
@@ -28,7 +27,7 @@ from typing import Any, Optional, Union, cast
 import numpy as np
 
 from .core.exceptions import InputValidationError
-from .core.export import ReportMixin
+from .core.export import MarkdownHtmlMixin, NanJsonMixin, ReportMixin
 from .core.options import MAX_DRAWS, as_float, as_int
 from .core.result import MetricResult
 from .core.validation import numeric
@@ -228,7 +227,7 @@ def equivalence_test(
 
 
 @dataclass(repr=False, frozen=True)
-class NemenyiResult(ReportMixin):
+class NemenyiResult(NanJsonMixin, MarkdownHtmlMixin, ReportMixin):
     """Friedman test, average ranks, critical difference and pairwise Nemenyi p-values."""
 
     models: tuple[str, ...]
@@ -274,9 +273,6 @@ class NemenyiResult(ReportMixin):
         )
         return out
 
-    def to_json(self, *, indent: Optional[int] = 2) -> str:
-        return json.dumps(self.to_dict(), indent=indent)
-
     def to_markdown(self, *, digits: int = 3) -> str:
         d = digits
         head = "| Model | Avg rank | " + " | ".join(self.models) + " |"
@@ -286,11 +282,6 @@ class NemenyiResult(ReportMixin):
             cells = " | ".join("—" if i == j else f"{self.p_values[i, j]:.{d}g}" for j in range(len(self.models)))
             rows.append(f"| {m} | {self.average_ranks[i]:.{d}f} | {cells} |")
         return "\n".join(rows) + f"\n\nCritical difference: {self.critical_difference:.{d}f}\n"
-
-    def to_html(self, *, digits: int = 3) -> str:
-        from .html_report import _markdown_tables
-
-        return _markdown_tables(self.to_markdown(digits=digits))
 
 
 @functools.lru_cache(maxsize=64)
@@ -427,7 +418,7 @@ def ipw_metric(
 
 
 @dataclass(repr=False, frozen=True)
-class ClusteredComparison(ReportMixin):
+class ClusteredComparison(NanJsonMixin, ReportMixin):
     """Models compared on clustered data (several items per patient, site or reader) with a model that accounts
     for the clustering. ``rows``: one per non-reference model with the estimate against the reference, its
     interval and p-value (Holm-adjusted across models in ``p_adjusted``)."""
@@ -464,9 +455,6 @@ class ClusteredComparison(ReportMixin):
             "n_clusters": self.n_clusters,
             "level": self.level,
         }
-
-    def to_json(self, *, indent: Optional[int] = 2) -> str:
-        return json.dumps(self.to_dict(), indent=indent)
 
     def to_markdown(self) -> str:
         head = f"| model | {self.effect} | CI low | CI high | p | p (Holm) |\n|---|---|---|---|---|---|"

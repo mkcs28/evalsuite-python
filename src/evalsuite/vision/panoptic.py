@@ -15,7 +15,6 @@ classes that occur. This follows panopticapi's ``pq_compute`` line for line.
 
 from __future__ import annotations
 
-import json
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from typing import Any, Optional
@@ -23,7 +22,7 @@ from typing import Any, Optional
 import numpy as np
 
 from ..core.exceptions import InputValidationError
-from ..core.export import ReportMixin
+from ..core.export import NanJsonMixin, ReportMixin
 
 __all__ = ["PanopticReport", "panoptic_quality"]
 
@@ -31,7 +30,7 @@ _OFFSET = 256 * 256 * 256
 
 
 @dataclass(repr=False, frozen=True)
-class PanopticReport(ReportMixin):
+class PanopticReport(NanJsonMixin, ReportMixin):
     """``overall``, ``things`` and ``stuff``: {"pq", "sq", "rq", "n"} (n = classes averaged); ``per_class``:
     class -> {"pq", "sq", "rq", "tp", "fp", "fn"}."""
 
@@ -62,9 +61,6 @@ class PanopticReport(ReportMixin):
             "per_class": {str(k): dict(v) for k, v in self.per_class.items()},
             "n_images": self.n_images,
         }
-
-    def to_json(self, *, indent: Optional[int] = 2) -> str:
-        return json.dumps(self.to_dict(), indent=indent)
 
     def to_markdown(self) -> str:
         rows = ["| | PQ | SQ | RQ | classes |", "| --- | ---: | ---: | ---: | ---: |"]

@@ -16,7 +16,6 @@ reference distribution.
 
 from __future__ import annotations
 
-import json
 import math
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
@@ -26,7 +25,7 @@ import numpy as np
 
 from ._native import core as _core_mod
 from .core.exceptions import InputValidationError
-from .core.export import ReportMixin
+from .core.export import MarkdownHtmlMixin, NanJsonMixin, ReportMixin
 from .core.options import as_float, as_int
 from .core.result import MetricResult
 from .core.validation import numeric
@@ -344,7 +343,7 @@ def diebold_mariano(
 
 
 @dataclass(repr=False, frozen=True)
-class ForecastReport(ReportMixin):
+class ForecastReport(NanJsonMixin, MarkdownHtmlMixin, ReportMixin):
     """Accuracy of several forecasts of one series, with Diebold–Mariano tests against a baseline."""
 
     rows: tuple[dict[str, Any], ...]
@@ -376,15 +375,6 @@ class ForecastReport(ReportMixin):
 
         out: dict[str, Any] = _json_safe({"rows": list(self.rows), "settings": dict(self.settings)})
         return out
-
-    def to_json(self, *, indent: Optional[int] = 2) -> str:
-        return json.dumps(self.to_dict(), indent=indent)
-
-    def to_html(self, *, digits: int = 3) -> str:
-        """The Markdown tables as an HTML fragment (escaped), e.g. for :func:`evalsuite.html_report`."""
-        from .html_report import _markdown_tables
-
-        return _markdown_tables(self.to_markdown(digits=digits))
 
     def to_markdown(self, *, digits: int = 3) -> str:
         d = digits

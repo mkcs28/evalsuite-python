@@ -29,7 +29,7 @@ from numpy.typing import NDArray
 
 from .._native import array_view, core
 from ..core.exceptions import InputValidationError, UndefinedMetricWarning
-from ..core.export import PathLike, SavingReportMixin, csv_text, html_document, html_table
+from ..core.export import PathLike, SavingReportMixin, csv_text, html_document, html_table, write_text
 from ..core.frozen import FrozenMapping
 from ..core.options import as_float, as_int
 from ..core.registry import register
@@ -956,10 +956,7 @@ class SegmentationReport(SavingReportMixin):
     def to_csv(self, path: Optional[PathLike] = None) -> str:
         cols = ["class", "name", *_REPORT_COLUMNS, "support"]
         text = csv_text(cols, [[r[c] for c in cols] for r in self.rows])
-        if path is not None:
-            with open(path, "w", encoding="utf-8", newline="") as fh:
-                fh.write(text)
-        return text
+        return write_text(text, path)
 
     def to_html(self, *, digits: int = 4, full: bool = True) -> str:
         summary = [

@@ -6,7 +6,7 @@ from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Any, Optional, cast
 
 from ..core.exceptions import InputValidationError
-from ..core.export import PathLike, SavingReportMixin, csv_text, html_document, html_table
+from ..core.export import PathLike, SavingReportMixin, csv_text, html_document, html_table, write_text
 from ..core.frozen import FrozenMapping
 from ..core.result import _fmt, _json_safe, _latex_escape, _latex_table
 from ._common import as_references, as_texts
@@ -80,10 +80,7 @@ class TextReport(SavingReportMixin):
 
     def to_csv(self, path: Optional[PathLike] = None) -> str:
         text = csv_text(["metric", "value"], [[k, float(v)] for k, v in self.values.items()])
-        if path is not None:
-            with open(path, "w", encoding="utf-8", newline="") as fh:
-                fh.write(text)
-        return text
+        return write_text(text, path)
 
     def to_html(self, *, digits: int = 4, full: bool = True) -> str:
         body = html_table(["Metric", "Value", "Scale"], self._rows(digits), caption="Text generation metrics")

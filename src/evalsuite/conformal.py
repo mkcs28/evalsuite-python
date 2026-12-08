@@ -29,7 +29,6 @@ per set size, and set sizes / interval widths — the checks reviewers ask for.
 
 from __future__ import annotations
 
-import json
 import math
 from collections.abc import Mapping
 from dataclasses import dataclass, field
@@ -38,7 +37,7 @@ from typing import Any, Optional
 import numpy as np
 
 from .core.exceptions import InputValidationError
-from .core.export import ReportMixin
+from .core.export import MarkdownHtmlMixin, NanJsonMixin, ReportMixin
 from .core.options import as_float, as_int
 from .core.validation import numeric
 
@@ -108,7 +107,7 @@ def _class_scores(p: np.ndarray, method: str, lam: float, k_reg: int) -> np.ndar
 
 
 @dataclass(repr=False, frozen=True)
-class ConformalSets(ReportMixin):
+class ConformalSets(NanJsonMixin, MarkdownHtmlMixin, ReportMixin):
     """Conformal prediction sets for classification."""
 
     sets: np.ndarray = field(repr=False)  # n_test × k booleans
@@ -183,9 +182,6 @@ class ConformalSets(ReportMixin):
         )
         return out
 
-    def to_json(self, *, indent: Optional[int] = 2) -> str:
-        return json.dumps(self.to_dict(), indent=indent)
-
     def to_markdown(self, *, digits: int = 3) -> str:
         d = digits
         rows = ["| Quantity | Value |", "| --- | ---: |"]
@@ -199,11 +195,6 @@ class ConformalSets(ReportMixin):
             c = self.coverage
             rows.append(f"| Empirical coverage | {c['coverage']:.{d}f} ({c['low']:.{d}f}–{c['high']:.{d}f}) |")
         return "\n".join(rows) + "\n"
-
-    def to_html(self, *, digits: int = 3) -> str:
-        from .html_report import _markdown_tables
-
-        return _markdown_tables(self.to_markdown(digits=digits))
 
 
 def _probs(p: Any, what: str) -> np.ndarray:
@@ -336,7 +327,7 @@ def conformal_classification(
 
 
 @dataclass(repr=False, frozen=True)
-class ConformalIntervals(ReportMixin):
+class ConformalIntervals(NanJsonMixin, MarkdownHtmlMixin, ReportMixin):
     """Conformal prediction intervals for regression."""
 
     lower: np.ndarray = field(repr=False)
@@ -390,9 +381,6 @@ class ConformalIntervals(ReportMixin):
         )
         return out
 
-    def to_json(self, *, indent: Optional[int] = 2) -> str:
-        return json.dumps(self.to_dict(), indent=indent)
-
     def to_markdown(self, *, digits: int = 3) -> str:
         d = digits
         rows = ["| Quantity | Value |", "| --- | ---: |"]
@@ -401,11 +389,6 @@ class ConformalIntervals(ReportMixin):
             c = self.coverage
             rows.append(f"| Empirical coverage | {c['coverage']:.{d}f} ({c['low']:.{d}f}–{c['high']:.{d}f}) |")
         return "\n".join(rows) + "\n"
-
-    def to_html(self, *, digits: int = 3) -> str:
-        from .html_report import _markdown_tables
-
-        return _markdown_tables(self.to_markdown(digits=digits))
 
 
 def _vec(x: Any, what: str) -> np.ndarray:
@@ -513,7 +496,7 @@ def conformal_regression(
 
 
 @dataclass(repr=False, frozen=True)
-class RiskControl(ReportMixin):
+class RiskControl(NanJsonMixin, ReportMixin):
     """A threshold chosen by conformal risk control: ``lambda_hat`` keeps the expected loss at or below
     ``alpha``."""
 
@@ -544,9 +527,6 @@ class RiskControl(ReportMixin):
             "test_risk": self.test_risk,
             "loss": self.loss,
         }
-
-    def to_json(self, *, indent: Optional[int] = 2) -> str:
-        return json.dumps(self.to_dict(), indent=indent)
 
     def to_markdown(self) -> str:
         rows = "\n".join(f"| {k} | {v} |" for k, v in self.to_dict().items())

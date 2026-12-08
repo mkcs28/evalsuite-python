@@ -18,7 +18,6 @@ same way (``es.drift_report({"score": ref_scores}, {"score": live_scores})``).
 
 from __future__ import annotations
 
-import json
 import math
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
@@ -27,7 +26,7 @@ from typing import Any, Optional
 import numpy as np
 
 from .core.exceptions import InputValidationError
-from .core.export import ReportMixin
+from .core.export import NanJsonMixin, ReportMixin
 from .core.options import as_float, as_int
 from .core.validation import labels_of
 
@@ -142,7 +141,7 @@ def _two_prop_p(x1: int, n1: int, x2: int, n2: int) -> float:
 
 
 @dataclass(repr=False, frozen=True)
-class DriftReport(ReportMixin):
+class DriftReport(NanJsonMixin, ReportMixin):
     """Per-feature drift results. ``features`` rows carry the test, statistic, raw and Holm-adjusted p-values,
     PSI, a distance, missing-rate change and whether the feature drifted."""
 
@@ -192,9 +191,6 @@ class DriftReport(ReportMixin):
 
         out: dict[str, Any] = _json_safe({"features": list(self.features), "settings": dict(self.settings)})
         return out
-
-    def to_json(self, *, indent: Optional[int] = 2) -> str:
-        return json.dumps(self.to_dict(), indent=indent)
 
     def to_dataframe(self) -> Any:
         import pandas as pd

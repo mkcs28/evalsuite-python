@@ -15,7 +15,6 @@ k-fold cross-validation, where training sets overlap.
 
 from __future__ import annotations
 
-import json
 import math
 from collections.abc import Callable
 from dataclasses import dataclass, field
@@ -24,7 +23,7 @@ from typing import Any, Optional, Union
 import numpy as np
 
 from .core.exceptions import EvalSuiteError, InputValidationError
-from .core.export import ReportMixin
+from .core.export import MarkdownHtmlMixin, NanJsonMixin, ReportMixin
 from .core.options import MAX_DRAWS, as_float, as_int, make_rng
 from .core.validation import numeric
 
@@ -32,7 +31,7 @@ __all__ = ["BayesComparison", "bayes_compare", "bayes_correlated_ttest"]
 
 
 @dataclass(repr=False, frozen=True)
-class BayesComparison(ReportMixin):
+class BayesComparison(NanJsonMixin, MarkdownHtmlMixin, ReportMixin):
     """Posterior of ``metric(A) − metric(B)`` and the decision probabilities."""
 
     metric: str
@@ -96,15 +95,6 @@ class BayesComparison(ReportMixin):
             {k: v for k, v in self.__dict__.items() if k != "_draws"} | {"decision": self.decision()}
         )
         return out
-
-    def to_json(self, *, indent: Optional[int] = 2) -> str:
-        return json.dumps(self.to_dict(), indent=indent)
-
-    def to_html(self, *, digits: int = 3) -> str:
-        """The Markdown tables as an HTML fragment (escaped), e.g. for :func:`evalsuite.html_report`."""
-        from .html_report import _markdown_tables
-
-        return _markdown_tables(self.to_markdown(digits=digits))
 
     def to_markdown(self, *, digits: int = 3) -> str:
         d = digits

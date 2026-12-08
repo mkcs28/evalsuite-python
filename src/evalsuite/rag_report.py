@@ -30,7 +30,7 @@ from typing import Any, Optional
 import numpy as np
 
 from .core.exceptions import InputValidationError
-from .core.export import ReportMixin
+from .core.export import MarkdownHtmlMixin, ReportMixin
 from .core.options import as_float, as_int
 
 __all__ = ["RAGReport", "rag_report"]
@@ -45,7 +45,7 @@ _ADVICE = {
 
 
 @dataclass(repr=False, frozen=True, eq=False)
-class RAGReport(ReportMixin):
+class RAGReport(MarkdownHtmlMixin, ReportMixin):
     """Result of :func:`rag_report`."""
 
     metrics: Mapping[str, Mapping[str, Any]]
@@ -87,12 +87,6 @@ class RAGReport(ReportMixin):
             }
         )
         return out
-
-    def to_html(self, *, digits: int = 3) -> str:
-        """The Markdown tables as an HTML fragment (escaped), e.g. for :func:`evalsuite.html_report`."""
-        from .html_report import _markdown_tables
-
-        return _markdown_tables(self.to_markdown(digits=digits))
 
     def to_markdown(self, *, digits: int = 3) -> str:
         d = digits

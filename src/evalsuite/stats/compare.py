@@ -10,7 +10,7 @@ from typing import TYPE_CHECKING, Any, Optional, cast
 import numpy as np
 
 from ..core.exceptions import InputValidationError
-from ..core.export import ReportMixin
+from ..core.export import ReportMixin, write_text
 from ..core.frozen import FrozenMapping
 from ..core.options import MAX_DRAWS, as_float, as_int, make_rng
 from ..core.registry import metric_info
@@ -187,10 +187,7 @@ class ComparisonResult(ReportMixin):
         else:
             raise InputValidationError("which must be 'estimates' or 'tests'.")
         text = csv_text(header, rows)
-        if path is not None:
-            with open(path, "w", encoding="utf-8", newline="") as fh:
-                fh.write(text)
-        return text
+        return write_text(text, path)
 
     def to_html(self, *, digits: int = 3, full: bool = False) -> str:
         """Estimates table (best value per metric in bold) and the pairwise tests table."""

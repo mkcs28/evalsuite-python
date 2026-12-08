@@ -18,7 +18,6 @@ scoring weight.
 from __future__ import annotations
 
 import itertools
-import json
 import math
 from collections.abc import Mapping
 from dataclasses import dataclass
@@ -27,7 +26,7 @@ from typing import Any, Optional
 import numpy as np
 
 from .core.exceptions import InputValidationError
-from .core.export import ReportMixin
+from .core.export import NanJsonMixin, ReportMixin
 from .core.options import as_float, as_int
 from .core.validation import numeric
 
@@ -125,7 +124,7 @@ def _bins(name: str, v: np.ndarray, n_bins: int, max_levels: int) -> list[tuple[
 
 
 @dataclass(repr=False, frozen=True)
-class SliceReport(ReportMixin):
+class SliceReport(NanJsonMixin, ReportMixin):
     """Slices ordered by how much worse their loss is than the rest. Each row: ``slice`` (description), ``n``,
     ``loss`` (mean loss inside), ``rest`` (mean loss outside), ``difference``, ``ci_low`` / ``ci_high`` (Welch
     interval of the difference), ``p_value`` and ``p_adjusted``; ``failing`` marks adjusted p < alpha with a
@@ -171,9 +170,6 @@ class SliceReport(ReportMixin):
             "correction": self.correction,
             "rows": [dict(r) for r in self.rows],
         }
-
-    def to_json(self, *, indent: Optional[int] = 2) -> str:
-        return json.dumps(self.to_dict(), indent=indent)
 
     def to_dataframe(self) -> Any:
         import pandas as pd

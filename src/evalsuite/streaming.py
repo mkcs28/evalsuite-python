@@ -17,7 +17,6 @@ analytic ones (Wilson for proportions, Hanley–McNeil for ROC AUC, normal for m
 
 from __future__ import annotations
 
-import json
 import math
 from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
@@ -26,7 +25,7 @@ from typing import Any, Optional
 import numpy as np
 
 from .core.exceptions import InputValidationError
-from .core.export import ReportMixin
+from .core.export import NanJsonMixin, ReportMixin
 from .core.options import as_float
 from .core.validation import numeric
 
@@ -34,7 +33,7 @@ __all__ = ["StreamingClassification", "StreamingRegression", "StreamingResult", 
 
 
 @dataclass(repr=False, frozen=True)
-class StreamingResult(ReportMixin):
+class StreamingResult(NanJsonMixin, ReportMixin):
     """Metrics from a streaming evaluation: ``metrics`` maps name -> {"value", "low", "high"}."""
 
     task: str
@@ -64,9 +63,6 @@ class StreamingResult(ReportMixin):
             "level": self.level,
             "metrics": {k: dict(v) for k, v in self.metrics.items()},
         }
-
-    def to_json(self, *, indent: Optional[int] = 2) -> str:
-        return json.dumps(self.to_dict(), indent=indent)
 
     def to_markdown(self) -> str:
         rows = ["| Metric | Value | CI |", "| --- | ---: | --- |"]

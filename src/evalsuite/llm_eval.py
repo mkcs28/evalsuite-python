@@ -35,7 +35,7 @@ from typing import Any, Optional, Union
 import numpy as np
 
 from .core.exceptions import InputValidationError, OptionalDependencyError
-from .core.export import ReportMixin
+from .core.export import MarkdownHtmlMixin, NanJsonMixin, ReportMixin
 from .core.options import MAX_DRAWS, as_float, as_int, as_list, make_rng
 
 __all__ = [
@@ -432,7 +432,7 @@ def _mean_ci(
     return float(np.quantile(m, a)), float(np.quantile(m, 1 - a))
 
 
-class _Report(ReportMixin):
+class _Report(NanJsonMixin, MarkdownHtmlMixin, ReportMixin):
     rows: Any
     settings: Any
 
@@ -441,9 +441,6 @@ class _Report(ReportMixin):
 
         out: dict[str, Any] = _json_safe({"rows": list(self.rows), "settings": dict(self.settings)})
         return out
-
-    def to_json(self, *, indent: Optional[int] = 2) -> str:
-        return json.dumps(self.to_dict(), indent=indent)
 
     def to_markdown(self, *, digits: int = 3) -> str:
         d = digits
@@ -463,11 +460,6 @@ class _Report(ReportMixin):
                 cells.append(cell)
             rows.append("| " + " | ".join(cells) + " |")
         return "\n".join(rows) + "\n"
-
-    def to_html(self, *, digits: int = 3) -> str:
-        from .html_report import _markdown_tables
-
-        return _markdown_tables(self.to_markdown(digits=digits))
 
     def summary(self, *, digits: int = 3) -> str:
         return self.to_markdown(digits=digits)

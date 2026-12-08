@@ -19,7 +19,6 @@ logistic recalibration on the external data would recover (Steyerberg, Clinical 
 from __future__ import annotations
 
 # ruff: noqa: E501  (long f-strings of report text)
-import json
 import math
 from collections.abc import Sequence
 from dataclasses import dataclass
@@ -28,7 +27,7 @@ from typing import Any, Optional
 import numpy as np
 
 from .core.exceptions import InputValidationError
-from .core.export import ReportMixin
+from .core.export import MarkdownHtmlMixin, NanJsonMixin, ReportMixin
 from .core.options import MAX_DRAWS, as_float, as_int, make_rng
 from .core.validation import numeric
 
@@ -88,7 +87,7 @@ def _idi(y: np.ndarray, old: np.ndarray, new: np.ndarray) -> float:
 
 
 @dataclass(repr=False, frozen=True)
-class ReclassificationResult(ReportMixin):
+class ReclassificationResult(NanJsonMixin, MarkdownHtmlMixin, ReportMixin):
     """NRI (categorical and continuous) and IDI with p-values and bootstrap intervals."""
 
     rows: tuple[dict[str, Any], ...]
@@ -120,9 +119,6 @@ class ReclassificationResult(ReportMixin):
         out: dict[str, Any] = _json_safe({"rows": list(self.rows), "table": self.table, "settings": self.settings})
         return out
 
-    def to_json(self, *, indent: Optional[int] = 2) -> str:
-        return json.dumps(self.to_dict(), indent=indent)
-
     def to_markdown(self, *, digits: int = 3) -> str:
         d = digits
         rows = ["| Measure | Estimate | CI | p |", "| --- | ---: | --- | ---: |"]
@@ -139,11 +135,6 @@ class ReclassificationResult(ReportMixin):
                 for lab, line in zip(t["labels"], t[grp]):
                     rows.append(f"| {lab} | " + " | ".join(str(v) for v in line) + " |")
         return "\n".join(rows) + "\n"
-
-    def to_html(self, *, digits: int = 3) -> str:
-        from .html_report import _markdown_tables
-
-        return _markdown_tables(self.to_markdown(digits=digits))
 
 
 def reclassification(
@@ -232,7 +223,7 @@ def reclassification(
 
 
 @dataclass(repr=False, frozen=True)
-class ExternalValidation(ReportMixin):
+class ExternalValidation(NanJsonMixin, MarkdownHtmlMixin, ReportMixin):
     """Performance at the development and the external site, and what recalibration would recover."""
 
     rows: tuple[dict[str, Any], ...]
@@ -269,19 +260,11 @@ class ExternalValidation(ReportMixin):
         )
         return out
 
-    def to_json(self, *, indent: Optional[int] = 2) -> str:
-        return json.dumps(self.to_dict(), indent=indent)
-
     def to_markdown(self, *, digits: int = 3) -> str:
         d = digits
         rows = ["| Measure | Development | External |", "| --- | --- | --- |"]
         rows += [f"| {r['name']} | {_fmt(r['dev'], d)} | {_fmt(r['ext'], d)} |" for r in self.rows]
         return "\n".join(rows) + "\n"
-
-    def to_html(self, *, digits: int = 3) -> str:
-        from .html_report import _markdown_tables
-
-        return _markdown_tables(self.to_markdown(digits=digits))
 
 
 def _fmt(v: Any, d: int) -> str:

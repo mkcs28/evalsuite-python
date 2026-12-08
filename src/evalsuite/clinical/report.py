@@ -11,7 +11,7 @@ from numpy.typing import NDArray
 
 from .. import _special as special
 from ..core.exceptions import InputValidationError
-from ..core.export import PathLike, SavingReportMixin, csv_text, html_document, html_table
+from ..core.export import PathLike, SavingReportMixin, csv_text, html_document, html_table, write_text
 from ..core.frozen import FrozenMapping
 from ..core.options import MAX_DRAWS, as_float, as_int, make_rng
 from ..core.result import _fmt, _json_safe, _latex_escape, _latex_table
@@ -129,10 +129,7 @@ class DiagnosticReport(SavingReportMixin):
     def to_csv(self, path: Optional[PathLike] = None) -> str:
         rows = [[k, v.estimate, v.low, v.high, v.level, v.method] for k, v in self.estimates.items()]
         text = csv_text(["measure", "estimate", "low", "high", "level", "method"], rows)
-        if path is not None:
-            with open(path, "w", encoding="utf-8", newline="") as fh:
-                fh.write(text)
-        return text
+        return write_text(text, path)
 
     def to_html(self, *, digits: int = 3, full: bool = True) -> str:
         c = self.counts
@@ -332,10 +329,7 @@ class DecisionCurve(SavingReportMixin):
             for i, t in enumerate(self.thresholds)
         ]
         text = csv_text(["threshold", *names, "treat_all", "treat_none"], rows)
-        if path is not None:
-            with open(path, "w", encoding="utf-8", newline="") as fh:
-                fh.write(text)
-        return text
+        return write_text(text, path)
 
     def __repr__(self) -> str:
         return (

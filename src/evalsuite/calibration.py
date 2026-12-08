@@ -23,7 +23,7 @@ from .classification.metrics import (
     expected_calibration_error,
 )
 from .core.exceptions import EvalSuiteError, InputValidationError, StatisticalTestError, UnsupportedTaskError
-from .core.export import PathLike, SavingReportMixin, csv_text, html_document, html_table
+from .core.export import PathLike, SavingReportMixin, csv_text, html_document, html_table, write_text
 from .core.frozen import FrozenMapping
 from .core.options import MAX_DRAWS, as_float, as_int, make_rng
 from .core.registry import register
@@ -334,10 +334,7 @@ class CalibrationReport(SavingReportMixin):
 
     def to_csv(self, path: Optional[PathLike] = None) -> str:
         text = csv_text(["measure", "value"], [[k, float(v)] for k, v in self.values.items()])
-        if path is not None:
-            with open(path, "w", encoding="utf-8", newline="") as fh:
-                fh.write(text)
-        return text
+        return write_text(text, path)
 
     def to_html(self, *, digits: int = 4, full: bool = True) -> str:
         body = html_table(["Measure", "Value", "Ideal"], self._rows(digits), caption="Calibration")

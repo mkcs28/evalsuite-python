@@ -18,7 +18,6 @@ subgroup counts and duplicates.
 from __future__ import annotations
 
 import hashlib
-import json
 import math
 import re
 from collections.abc import Mapping, Sequence
@@ -28,7 +27,7 @@ from typing import Any, Optional
 import numpy as np
 
 from .core.exceptions import InputValidationError
-from .core.export import ReportMixin
+from .core.export import MarkdownHtmlMixin, NanJsonMixin, ReportMixin
 from .core.options import as_float
 from .core.validation import labels_of, numeric
 
@@ -182,7 +181,7 @@ def _near_text(train: np.ndarray, test: np.ndarray, threshold: float, k: int) ->
 
 
 @dataclass(repr=False, frozen=True)
-class LeakageReport(ReportMixin):
+class LeakageReport(NanJsonMixin, MarkdownHtmlMixin, ReportMixin):
     """Overlap between a training and a test set. ``findings`` lists each check with the affected test rows."""
 
     findings: tuple[dict[str, Any], ...]
@@ -223,18 +222,10 @@ class LeakageReport(ReportMixin):
         )
         return out
 
-    def to_json(self, *, indent: Optional[int] = 2) -> str:
-        return json.dumps(self.to_dict(), indent=indent)
-
     def to_markdown(self, *, digits: int = 3) -> str:
         rows = ["| Check | Count | Detail |", "| --- | ---: | --- |"]
         rows += [f"| {f['kind']} | {f['count']} | {f['detail']} |" for f in self.findings]
         return "\n".join(rows) + "\n"
-
-    def to_html(self, *, digits: int = 3) -> str:
-        from .html_report import _markdown_tables
-
-        return _markdown_tables(self.to_markdown(digits=digits))
 
 
 def leakage_report(
@@ -394,7 +385,7 @@ def leakage_report(
 
 
 @dataclass(repr=False, frozen=True)
-class LabelIssues(ReportMixin):
+class LabelIssues(NanJsonMixin, MarkdownHtmlMixin, ReportMixin):
     """Examples whose given label looks wrong, ranked by how unlikely the label is under the model."""
 
     indices: np.ndarray
@@ -432,9 +423,6 @@ class LabelIssues(ReportMixin):
         )
         return out
 
-    def to_json(self, *, indent: Optional[int] = 2) -> str:
-        return json.dumps(self.to_dict(), indent=indent)
-
     def to_markdown(self, *, digits: int = 3) -> str:
         rows = ["| Row | Given | Suggested | p(given label) |", "| ---: | --- | --- | ---: |"]
         rows += [
@@ -442,11 +430,6 @@ class LabelIssues(ReportMixin):
             for i, g, s, c in zip(self.indices, self.given, self.suggested, self.self_confidence)
         ]
         return "\n".join(rows) + "\n"
-
-    def to_html(self, *, digits: int = 3) -> str:
-        from .html_report import _markdown_tables
-
-        return _markdown_tables(self.to_markdown(digits=digits))
 
 
 def label_issues(y: Any, pred_probs: Any, *, classes: Any = None) -> LabelIssues:
@@ -498,7 +481,7 @@ def _confident_learning_flags(yi: np.ndarray, p: np.ndarray) -> np.ndarray:
 
 
 @dataclass(repr=False, frozen=True)
-class LabelIssueRows(ReportMixin):
+class LabelIssueRows(NanJsonMixin, MarkdownHtmlMixin, ReportMixin):
     """Rows with a suspicious label: ``indices`` (most suspicious first), a ``score`` per row (lower = more
     suspicious) and a plain ``detail`` per row."""
 
@@ -533,20 +516,12 @@ class LabelIssueRows(ReportMixin):
         )
         return out
 
-    def to_json(self, *, indent: Optional[int] = 2) -> str:
-        return json.dumps(self.to_dict(), indent=indent)
-
     def to_markdown(self, *, digits: int = 3) -> str:
         rows = ["| Row | Score | Detail |", "| ---: | ---: | --- |"]
         rows += [
             f"| {int(i)} | {s:.{digits}g} | {d} |" for i, s, d in zip(self.indices, self.scores, self.details)
         ]
         return "\n".join(rows) + "\n"
-
-    def to_html(self, *, digits: int = 3) -> str:
-        from .html_report import _markdown_tables
-
-        return _markdown_tables(self.to_markdown(digits=digits))
 
 
 def label_issues_multilabel(y: Any, pred_probs: Any, *, labels: Optional[Sequence[Any]] = None) -> LabelIssueRows:
@@ -616,7 +591,7 @@ def label_issues_regression(y: Any, pred: Any, *, threshold: float = 3.5) -> Lab
 
 
 @dataclass(repr=False, frozen=True)
-class DatasetCard(ReportMixin):
+class DatasetCard(NanJsonMixin, MarkdownHtmlMixin, ReportMixin):
     """A summary of a data set for a paper's methods section or a model card."""
 
     n: int
@@ -652,9 +627,6 @@ class DatasetCard(ReportMixin):
         )
         return out
 
-    def to_json(self, *, indent: Optional[int] = 2) -> str:
-        return json.dumps(self.to_dict(), indent=indent)
-
     def to_markdown(self, *, digits: int = 3) -> str:
         rows = ["| Column | Type | Missing | Summary |", "| --- | --- | ---: | --- |"]
         for c in self.columns:
@@ -664,11 +636,6 @@ class DatasetCard(ReportMixin):
             rows += ["", "| Target class | Count | Share |", "| --- | ---: | ---: |"]
             rows += [f"| {k} | {v} | {v / self.n:.1%} |" for k, v in self.target["counts"].items()]
         return "\n".join(rows) + "\n"
-
-    def to_html(self, *, digits: int = 3) -> str:
-        from .html_report import _markdown_tables
-
-        return _markdown_tables(self.to_markdown(digits=digits))
 
 
 def dataset_card(
@@ -773,7 +740,7 @@ def _near_text_within(
 
 
 @dataclass(repr=False, frozen=True)
-class DataIssues(ReportMixin):
+class DataIssues(NanJsonMixin, ReportMixin):
     """Problems inside one data set. ``findings``: one entry per check with ``kind``, ``count``, ``detail`` and
     the affected ``rows`` (and ``pairs`` / ``groups`` / ``columns`` where relevant)."""
 
@@ -807,9 +774,6 @@ class DataIssues(ReportMixin):
             {"n": self.n, "findings": list(self.findings), "settings": dict(self.settings)}
         )
         return out
-
-    def to_json(self, *, indent: Optional[int] = 2) -> str:
-        return json.dumps(self.to_dict(), indent=indent)
 
     def to_markdown(self) -> str:
         rows = ["| Check | Count | Detail |", "| --- | ---: | --- |"]
@@ -1027,7 +991,7 @@ def data_issues(
 
 
 @dataclass(repr=False, frozen=True)
-class AnnotatorReport(ReportMixin):
+class AnnotatorReport(NanJsonMixin, MarkdownHtmlMixin, ReportMixin):
     """Quality of each annotator. ``rows``: per annotator the number of items, agreement with the majority of
     the other annotators (leave-one-out) with a Wilson interval, Cohen's kappa against that consensus, and
     whether the annotator agrees clearly less than the rest (``flagged``; Holm-adjusted two-proportion test).
@@ -1070,9 +1034,6 @@ class AnnotatorReport(ReportMixin):
         )
         return out
 
-    def to_json(self, *, indent: Optional[int] = 2) -> str:
-        return json.dumps(self.to_dict(), indent=indent)
-
     def to_markdown(self, *, digits: int = 3) -> str:
         d = digits
         rows = [
@@ -1087,11 +1048,6 @@ class AnnotatorReport(ReportMixin):
             for r in self.rows
         ]
         return "\n".join(rows) + "\n"
-
-    def to_html(self, *, digits: int = 3) -> str:
-        from .html_report import _markdown_tables
-
-        return _markdown_tables(self.to_markdown(digits=digits))
 
 
 def annotator_report(ratings: Any, *, alpha: float = 0.05, level: float = 0.95) -> AnnotatorReport:

@@ -30,7 +30,7 @@ from typing import TYPE_CHECKING, Any, Optional, cast
 import numpy as np
 
 from .core.exceptions import InputValidationError, OptionalDependencyError
-from .core.export import ReportMixin
+from .core.export import ReportMixin, write_text
 from .core.frozen import FrozenMapping
 from .core.options import make_rng
 from .core.result import _json_safe, _latex_escape, _latex_table
@@ -890,10 +890,7 @@ class BenchmarkResult(ReportMixin):
 
         rows = [[r.get(h) if r.get(h) is not None else float("nan") for h in _HEADER] for r in self.rows]
         text = csv_text(list(_HEADER), rows)
-        if path is not None:
-            with open(path, "w", encoding="utf-8", newline="") as fh:
-                fh.write(text)
-        return text
+        return write_text(text, path)
 
     def to_markdown(self, *, digits: int = 3) -> str:
         lines = [

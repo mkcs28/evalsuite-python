@@ -16,7 +16,6 @@ against a baseline with Holm adjustment.
 
 from __future__ import annotations
 
-import json
 import math
 import warnings
 from collections.abc import Mapping, Sequence
@@ -26,7 +25,7 @@ from typing import Any, Optional
 import numpy as np
 
 from .core.exceptions import InputValidationError
-from .core.export import ReportMixin
+from .core.export import MarkdownHtmlMixin, NanJsonMixin, ReportMixin
 from .core.options import MAX_DRAWS, as_float, as_int, make_rng
 
 __all__ = [
@@ -162,7 +161,7 @@ def _all_metrics(Y: np.ndarray, P: np.ndarray, S: Optional[np.ndarray], M: np.nd
 
 
 @dataclass(repr=False, frozen=True)
-class MultilabelReport(ReportMixin):
+class MultilabelReport(NanJsonMixin, MarkdownHtmlMixin, ReportMixin):
     """Multi-label metrics with bootstrap intervals (``metrics[name] = {value, low, high}``) and per-label rows."""
 
     metrics: dict[str, dict[str, float]]
@@ -191,15 +190,6 @@ class MultilabelReport(ReportMixin):
             {"metrics": self.metrics, "labels": list(self.labels), "settings": dict(self.settings)}
         )
         return out
-
-    def to_json(self, *, indent: Optional[int] = 2) -> str:
-        return json.dumps(self.to_dict(), indent=indent)
-
-    def to_html(self, *, digits: int = 3) -> str:
-        """The Markdown tables as an HTML fragment (escaped), e.g. for :func:`evalsuite.html_report`."""
-        from .html_report import _markdown_tables
-
-        return _markdown_tables(self.to_markdown(digits=digits))
 
     def to_markdown(self, *, digits: int = 3) -> str:
         d = digits
@@ -350,7 +340,7 @@ def _per_query(rel: Mapping[str, float], ranked: list[str], k: int) -> dict[str,
 
 
 @dataclass(repr=False, frozen=True)
-class RankingReport(ReportMixin):
+class RankingReport(NanJsonMixin, MarkdownHtmlMixin, ReportMixin):
     """Retrieval / recommendation metrics per system with intervals and tests against a baseline."""
 
     systems: tuple[dict[str, Any], ...]
@@ -383,15 +373,6 @@ class RankingReport(ReportMixin):
 
         out: dict[str, Any] = _json_safe({"systems": list(self.systems), "settings": dict(self.settings)})
         return out
-
-    def to_json(self, *, indent: Optional[int] = 2) -> str:
-        return json.dumps(self.to_dict(), indent=indent)
-
-    def to_html(self, *, digits: int = 3) -> str:
-        """The Markdown tables as an HTML fragment (escaped), e.g. for :func:`evalsuite.html_report`."""
-        from .html_report import _markdown_tables
-
-        return _markdown_tables(self.to_markdown(digits=digits))
 
     def to_markdown(self, *, digits: int = 3) -> str:
         d = digits

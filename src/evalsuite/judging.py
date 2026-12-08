@@ -33,7 +33,7 @@ import numpy as np
 
 from . import _stats as stats
 from .core.exceptions import InputValidationError
-from .core.export import ReportMixin
+from .core.export import MarkdownHtmlMixin, NanJsonMixin, ReportMixin
 from .core.options import MAX_DRAWS, as_float, as_int, make_rng
 
 __all__ = ["JudgeReport", "RubricReport", "judge_report", "rubric_report"]
@@ -95,7 +95,7 @@ def _binom(k: int, n: int) -> float:
 
 
 @dataclass(repr=False, frozen=True, eq=False)
-class JudgeReport(ReportMixin):
+class JudgeReport(MarkdownHtmlMixin, ReportMixin):
     """Result of :func:`judge_report`."""
 
     models: tuple[dict[str, Any], ...]
@@ -132,12 +132,6 @@ class JudgeReport(ReportMixin):
             }
         )
         return out
-
-    def to_html(self, *, digits: int = 3) -> str:
-        """The Markdown tables as an HTML fragment (escaped), e.g. for :func:`evalsuite.html_report`."""
-        from .html_report import _markdown_tables
-
-        return _markdown_tables(self.to_markdown(digits=digits))
 
     def to_markdown(self, *, digits: int = 3) -> str:
         d = digits
@@ -390,7 +384,7 @@ def judge_report(
 
 
 @dataclass(repr=False, frozen=True, eq=False)
-class RubricReport(ReportMixin):
+class RubricReport(MarkdownHtmlMixin, NanJsonMixin, ReportMixin):
     """Result of :func:`rubric_report`."""
 
     scores: tuple[dict[str, Any], ...]
@@ -417,15 +411,6 @@ class RubricReport(ReportMixin):
                 f"({self.human['low']:.{d}f}–{self.human['high']:.{d}f}), n={self.human['n']}"
             )
         return "\n".join(lines)
-
-    def to_html(self, *, digits: int = 3) -> str:
-        """The Markdown tables as an HTML fragment (escaped), e.g. for :func:`evalsuite.html_report`."""
-        from .html_report import _markdown_tables
-
-        return _markdown_tables(self.to_markdown(digits=digits))
-
-    def to_json(self, *, indent: Optional[int] = 2) -> str:
-        return json.dumps(self.to_dict(), indent=indent)
 
     def to_markdown(self, *, digits: int = 3) -> str:
         d = digits

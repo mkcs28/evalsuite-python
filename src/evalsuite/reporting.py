@@ -8,7 +8,7 @@ from typing import TYPE_CHECKING, Any, Optional, cast
 import numpy as np
 
 from .core.context import ClassificationContext
-from .core.export import ReportMixin
+from .core.export import ReportMixin, write_text
 from .core.frozen import FrozenMapping
 from .core.result import _fmt, _json_safe, _latex_escape, _latex_table
 from .core.types import ArrayLike, ZeroDivision
@@ -103,10 +103,7 @@ class ClassificationReport(ReportMixin):
             for r in (*self.rows, *self.summary_rows)
         ]
         text = csv_text(["label", *_COLUMNS], rows)
-        if path is not None:
-            with open(path, "w", encoding="utf-8", newline="") as fh:
-                fh.write(text)
-        return text
+        return write_text(text, path)
 
     def to_markdown(self, *, digits: int = 4) -> str:
         header, rows = self._table(digits)

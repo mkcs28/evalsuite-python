@@ -145,3 +145,26 @@ class SavingReportMixin(ReportMixin):
                 "text": self.summary,  # type: ignore[attr-defined]
             },
         )
+
+
+class NanJsonMixin:
+    """``to_json()`` from the report's own ``to_dict()``, keeping NaN as ``NaN``."""
+
+    __slots__ = ()
+
+    def to_json(self, *, indent: Optional[int] = 2) -> str:
+        import json
+
+        return json.dumps(self.to_dict(), indent=indent)  # type: ignore[attr-defined]
+
+
+class MarkdownHtmlMixin:
+    """``to_html()`` rendered from the report's own ``to_markdown()`` tables."""
+
+    __slots__ = ()
+
+    def to_html(self, *, digits: int = 3) -> str:
+        """The Markdown tables as an HTML fragment (escaped), e.g. for :func:`evalsuite.html_report`."""
+        from ..html_report import _markdown_tables
+
+        return _markdown_tables(self.to_markdown(digits=digits))  # type: ignore[attr-defined]
