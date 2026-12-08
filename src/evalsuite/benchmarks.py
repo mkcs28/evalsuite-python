@@ -940,7 +940,7 @@ def run_benchmarks(
     detection vs scikit-learn, SciPy, pycocotools), ``"llm"`` (v0.4.0 text, retrieval, agreement and structured
     output vs sacreBLEU, rouge-score, NLTK, ranx, krippendorff, jsonschema), ``"all"`` (default: the four
     workload suites) or ``"metrics"`` (one row for every registered metric and statistics function, against a
-    reference library or the textbook formula where one exists; see ``scripts/bench_metrics.py`` in the source repository).
+    reference library or the textbook formula where one exists; from a source checkout: scripts/bench_metrics.py).
     ``compare_sklearn=False`` times EvalSuite alone. Rows keep ``sklearn_ms``/``sklearn_peak_mb`` for rows
     whose reference is scikit-learn, for compatibility with 0.1.x.
     """
