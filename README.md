@@ -21,10 +21,10 @@ other platform a pure-Python version installs instead and gives exactly the same
 ## Benchmarks
 
 Every registered metric is run on the same data as its reference library, and the two results are compared.
-On EvalSuite 2.1.9 (Python 3.13, Linux x86_64, 10,000 samples, fastest of 5 runs):
+On EvalSuite 2.2.0 (Python 3.13, Linux x86_64, 10,000 samples, fastest of 5 runs):
 
-- **92 metrics compared with a reference library, all 92 faster.** The slowest is 1.2× and the typical
-  (geometric-mean) speed-up is **7.8×**.
+- **92 metrics compared with a reference library, all 92 faster.** The slowest is 1.3× and the typical
+  (geometric-mean) speed-up is **8.3×**.
 - **Every result agrees with its reference.** The largest difference is 1.4e-14.
 - CI fails if any metric becomes slower than its reference library or disagrees with it.
 
@@ -32,47 +32,48 @@ On EvalSuite 2.1.9 (Python 3.13, Linux x86_64, 10,000 samples, fastest of 5 runs
 
 | Reference library | Metrics compared | Slowest | Typical (geometric mean) | Fastest |
 | --- | ---: | ---: | ---: | ---: |
-| scikit-learn | 43 | 1.8× | 9.7× | 123.8× |
-| SciPy | 15 | 1.3× | 4.6× | 11.5× |
-| statsmodels | 7 | 1.2× | 4.1× | 7.8× |
-| ranx | 6 | 24.8× | 27.0× | 28.7× |
-| sacreBLEU | 5 | 8.2× | 12.8× | 26.6× |
-| rouge-score | 4 | 5.7× | 6.6× | 7.4× |
-| jsonschema | 2 | 1.9× | 2.1× | 2.3× |
-| pycocotools | 2 | 39.2× | 42.1× | 45.3× |
+| scikit-learn | 43 | 1.8× | 9.8× | 121.4× |
+| SciPy | 15 | 2.3× | 5.5× | 13.1× |
+| statsmodels | 7 | 1.4× | 4.5× | 12.0× |
+| ranx | 6 | 20.2× | 24.9× | 27.9× |
+| sacreBLEU | 5 | 8.7× | 13.9× | 31.7× |
+| rouge-score | 4 | 7.0× | 7.2× | 7.5× |
+| jsonschema | 2 | 2.6× | 2.8× | 3.0× |
+| pycocotools | 2 | 42.0× | 44.8× | 47.8× |
 | baycomp | 1 | 1.8× | 1.8× | 1.8× |
 | radon | 1 | 2.4× | 2.4× | 2.4× |
-| scikit-posthocs | 1 | 1.4× | 1.4× | 1.4× |
-| cleanlab | 1 | 1.8× | 1.8× | 1.8× |
-| properscoring | 1 | 2.8× | 2.8× | 2.8× |
-| pingouin | 1 | 83.5× | 83.5× | 83.5× |
-| krippendorff | 1 | 1.2× | 1.2× | 1.2× |
-| NLTK | 1 | 5.4× | 5.4× | 5.4× |
+| scikit-posthocs | 1 | 1.3× | 1.3× | 1.3× |
+| cleanlab | 1 | 3.6× | 3.6× | 3.6× |
+| properscoring | 1 | 2.4× | 2.4× | 2.4× |
+| pingouin | 1 | 83.4× | 83.4× | 83.4× |
+| krippendorff | 1 | 1.4× | 1.4× | 1.4× |
+| NLTK | 1 | 5.3× | 5.3× | 5.3× |
 
 ### Highlights
 
 | Metric | Compared with | Speed-up |
 | --- | --- | ---: |
-| Label ranking average precision | scikit-learn | 123.8× |
-| Intraclass correlation (ICC) | pingouin | 83.5× |
-| COCO mean average precision | pycocotools | 39.2× |
-| Sensitivity | scikit-learn | 49.9× |
-| Accuracy | scikit-learn | 20.0× |
-| Cohen's kappa | scikit-learn | 22.2× |
-| nDCG@k | ranx | 26.8× |
-| TER | sacreBLEU | 20.2× |
-| Dice | scikit-learn | 12.7× |
-| Corpus BLEU | sacreBLEU | 8.2× |
-| ROUGE-L | rouge-score | 7.4× |
-| t-test | SciPy | 7.7× |
-| Matthews correlation | scikit-learn | 9.4× |
-| Proportion confidence interval | statsmodels | 7.8× |
+| Label ranking average precision | scikit-learn | 121.4× |
+| Intraclass correlation (ICC) | pingouin | 83.4× |
+| COCO mean average precision | pycocotools | 42.0× |
+| Sensitivity | scikit-learn | 29.4× |
+| Accuracy | scikit-learn | 20.1× |
+| Cohen's kappa | scikit-learn | 23.3× |
+| nDCG@k | ranx | 25.1× |
+| TER | sacreBLEU | 15.8× |
+| Dice | scikit-learn | 14.8× |
+| Corpus BLEU | sacreBLEU | 12.9× |
+| ROUGE-L | rouge-score | 7.5× |
+| t-test | SciPy | 9.6× |
+| Matthews correlation | scikit-learn | 8.8× |
+| Proportion confidence interval | statsmodels | 9.9× |
 
 ### Confidence intervals
 
 For 1,000 resamples of 1,000 samples, a bootstrap interval takes 6.5 ms for F1, accuracy, MCC and the other
 confusion-matrix metrics (10 ms with BCa), 7 ms for MAE, RMSE and R² (15 ms with BCa), and 9–16 ms with BCa for
-Cohen's kappa, log loss and Brier score. Before 2.1.8 these took 110–280 ms. The intervals are identical.
+Cohen's kappa, log loss and Brier score. For 200 texts, a BLEU interval takes 10 ms and a ROUGE-L interval 4 ms.
+Before 2.1.8 these took 110 ms to 730 ms. The intervals are identical.
 
 The full per-metric table is in [docs/parity.md](https://github.com/mkcs28/evalsuite-python/blob/main/docs/parity.md), and more detail is in
 [BENCHMARKS.md](https://github.com/mkcs28/evalsuite-python/blob/main/BENCHMARKS.md).
@@ -80,6 +81,7 @@ The full per-metric table is in [docs/parity.md](https://github.com/mkcs28/evals
 ## Links
 
 - PyPI: https://pypi.org/project/evalsuite-python/
+- Module notes and usage sketches: [docs/modules.md](https://github.com/mkcs28/evalsuite-python/blob/main/docs/modules.md)
 - Usage guide (examples for every area): [docs/usage.md](https://github.com/mkcs28/evalsuite-python/blob/main/docs/usage.md)
 - Changelog: [CHANGELOG.md](https://github.com/mkcs28/evalsuite-python/blob/main/CHANGELOG.md)
 - Example notebooks: [notebooks/README.md](https://github.com/mkcs28/evalsuite-python/blob/main/notebooks/README.md)
