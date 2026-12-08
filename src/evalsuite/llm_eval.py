@@ -35,6 +35,7 @@ from typing import Any, Optional, Union
 import numpy as np
 
 from .core.exceptions import InputValidationError, OptionalDependencyError
+from .core.export import ReportMixin
 from .core.options import MAX_DRAWS, as_float, as_int, as_list, make_rng
 
 __all__ = [
@@ -431,7 +432,7 @@ def _mean_ci(
     return float(np.quantile(m, a)), float(np.quantile(m, 1 - a))
 
 
-class _Report:
+class _Report(ReportMixin):
     rows: Any
     settings: Any
 
@@ -471,23 +472,16 @@ class _Report:
     def summary(self, *, digits: int = 3) -> str:
         return self.to_markdown(digits=digits)
 
-    def __repr__(self) -> str:
-        return self.summary()
-
 
 # ------------------------------------------------------------------------------------------------ agents
 
 
 @dataclass(frozen=True, repr=False)
-class AgentReport(_Report):
+class AgentReport(_Report, ReportMixin):
     """Agent evaluation per system: success rate, steps, tool use, cost and latency with intervals."""
 
     rows: tuple[dict[str, Any], ...]
     settings: Mapping[str, Any]
-
-    def _repr_html_(self) -> str:
-        """Rich display in Jupyter and other notebooks."""
-        return str(self.to_html())
 
     def summary(self, *, digits: int = 3) -> str:
         d = digits
@@ -581,16 +575,12 @@ def _two_prop_p(p1: float, n1: int, p2: float, n2: int) -> float:
 
 
 @dataclass(frozen=True, repr=False)
-class ConversationReport(_Report):
+class ConversationReport(_Report, ReportMixin):
     """Per-turn and per-dialogue scores with dialogue-level (cluster) bootstrap intervals."""
 
     rows: tuple[dict[str, Any], ...]
     by_turn: tuple[dict[str, Any], ...]
     settings: Mapping[str, Any]
-
-    def _repr_html_(self) -> str:
-        """Rich display in Jupyter and other notebooks."""
-        return str(self.to_html())
 
     def summary(self, *, digits: int = 3) -> str:
         d = digits
@@ -689,15 +679,11 @@ def conversation_report(
 
 
 @dataclass(frozen=True, repr=False)
-class CostQualityReport(_Report):
+class CostQualityReport(_Report, ReportMixin):
     """Quality, cost and latency per model, and quality per unit cost."""
 
     rows: tuple[dict[str, Any], ...]
     settings: Mapping[str, Any]
-
-    def _repr_html_(self) -> str:
-        """Rich display in Jupyter and other notebooks."""
-        return str(self.to_html())
 
     def pareto(self) -> list[str]:
         """Models not beaten on both quality and cost by another model."""
@@ -768,15 +754,11 @@ def cost_quality_report(
 
 
 @dataclass(frozen=True, repr=False)
-class ContaminationReport(_Report):
+class ContaminationReport(_Report, ReportMixin):
     """Benchmark items whose text overlaps a training corpus."""
 
     rows: tuple[dict[str, Any], ...]
     settings: Mapping[str, Any]
-
-    def _repr_html_(self) -> str:
-        """Rich display in Jupyter and other notebooks."""
-        return str(self.to_html())
 
     @property
     def contaminated(self) -> list[Any]:

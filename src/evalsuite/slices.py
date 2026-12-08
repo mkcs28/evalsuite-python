@@ -27,6 +27,7 @@ from typing import Any, Optional
 import numpy as np
 
 from .core.exceptions import InputValidationError
+from .core.export import ReportMixin
 from .core.options import as_float, as_int
 from .core.validation import numeric
 
@@ -123,8 +124,8 @@ def _bins(name: str, v: np.ndarray, n_bins: int, max_levels: int) -> list[tuple[
     return out
 
 
-@dataclass(frozen=True)
-class SliceReport:
+@dataclass(repr=False, frozen=True)
+class SliceReport(ReportMixin):
     """Slices ordered by how much worse their loss is than the rest. Each row: ``slice`` (description), ``n``,
     ``loss`` (mean loss inside), ``rest`` (mean loss outside), ``difference``, ``ci_low`` / ``ci_high`` (Welch
     interval of the difference), ``p_value`` and ``p_adjusted``; ``failing`` marks adjusted p < alpha with a
@@ -159,9 +160,6 @@ class SliceReport:
                 f"p(adj)={r['p_adjusted']:.3g}{mark}"
             )
         return "\n".join(lines)
-
-    def __repr__(self) -> str:
-        return self.summary()
 
     def to_dict(self) -> dict[str, Any]:
         return {
@@ -201,10 +199,6 @@ class SliceReport:
         from .html_report import _markdown_tables
 
         return _markdown_tables(self.to_markdown(k))
-
-    def _repr_html_(self) -> str:
-        """Rich display in Jupyter and other notebooks."""
-        return str(self.to_html())
 
 
 def find_failing_slices(

@@ -28,6 +28,7 @@ from typing import Any, Optional
 import numpy as np
 
 from .core.exceptions import InputValidationError
+from .core.export import ReportMixin
 from .core.options import as_float
 from .core.validation import labels_of, numeric
 
@@ -180,16 +181,12 @@ def _near_text(train: np.ndarray, test: np.ndarray, threshold: float, k: int) ->
     return out
 
 
-@dataclass(frozen=True)
-class LeakageReport:
+@dataclass(repr=False, frozen=True)
+class LeakageReport(ReportMixin):
     """Overlap between a training and a test set. ``findings`` lists each check with the affected test rows."""
 
     findings: tuple[dict[str, Any], ...]
     settings: Mapping[str, Any]
-
-    def _repr_html_(self) -> str:
-        """Rich display in Jupyter and other notebooks."""
-        return str(self.to_html())
 
     @property
     def leaked_rows(self) -> list[int]:
@@ -217,9 +214,6 @@ class LeakageReport:
             if f["count"]:
                 lines.append(f"  {f['kind']:<22} {f['count']:>6}  {f['detail']}")
         return "\n".join(lines)
-
-    def __repr__(self) -> str:
-        return self.summary()
 
     def to_dict(self) -> dict[str, Any]:
         from .core.result import _json_safe
@@ -399,8 +393,8 @@ def leakage_report(
 # ------------------------------------------------------------------------------------------------ label issues
 
 
-@dataclass(frozen=True)
-class LabelIssues:
+@dataclass(repr=False, frozen=True)
+class LabelIssues(ReportMixin):
     """Examples whose given label looks wrong, ranked by how unlikely the label is under the model."""
 
     indices: np.ndarray
@@ -412,10 +406,6 @@ class LabelIssues:
     confident_joint: np.ndarray
     n: int
 
-    def _repr_html_(self) -> str:
-        """Rich display in Jupyter and other notebooks."""
-        return str(self.to_html())
-
     def summary(self) -> str:
         lines = [
             f"Label issues (confident learning): {self.indices.size} of {self.n} examples "
@@ -424,9 +414,6 @@ class LabelIssues:
         for i, g, s, c in list(zip(self.indices, self.given, self.suggested, self.self_confidence))[:10]:
             lines.append(f"  row {int(i):<7} labelled {g!s:<10} looks like {s!s:<10} (p(label)={c:.3f})")
         return "\n".join(lines)
-
-    def __repr__(self) -> str:
-        return self.summary()
 
     def to_dict(self) -> dict[str, Any]:
         from .core.result import _json_safe
@@ -510,8 +497,8 @@ def _confident_learning_flags(yi: np.ndarray, p: np.ndarray) -> np.ndarray:
     return np.asarray((n_conf > 0) & (pred != yi) & (argmax != yi))
 
 
-@dataclass(frozen=True)
-class LabelIssueRows:
+@dataclass(repr=False, frozen=True)
+class LabelIssueRows(ReportMixin):
     """Rows with a suspicious label: ``indices`` (most suspicious first), a ``score`` per row (lower = more
     suspicious) and a plain ``detail`` per row."""
 
@@ -522,10 +509,6 @@ class LabelIssueRows:
     n: int
     method: str
 
-    def _repr_html_(self) -> str:
-        """Rich display in Jupyter and other notebooks."""
-        return str(self.to_html())
-
     def summary(self) -> str:
         lines = [
             f"Label issues ({self.kind}, {self.method}): {self.indices.size} of {self.n} examples "
@@ -534,9 +517,6 @@ class LabelIssueRows:
         for i, d in list(zip(self.indices, self.details))[:10]:
             lines.append(f"  row {int(i):<7} {d}")
         return "\n".join(lines)
-
-    def __repr__(self) -> str:
-        return self.summary()
 
     def to_dict(self) -> dict[str, Any]:
         from .core.result import _json_safe
@@ -635,8 +615,8 @@ def label_issues_regression(y: Any, pred: Any, *, threshold: float = 3.5) -> Lab
 # -------------------------------------------------------------------------------------------------- data cards
 
 
-@dataclass(frozen=True)
-class DatasetCard:
+@dataclass(repr=False, frozen=True)
+class DatasetCard(ReportMixin):
     """A summary of a data set for a paper's methods section or a model card."""
 
     n: int
@@ -644,10 +624,6 @@ class DatasetCard:
     target: Optional[dict[str, Any]]
     groups: dict[str, dict[str, int]]
     duplicates: int
-
-    def _repr_html_(self) -> str:
-        """Rich display in Jupyter and other notebooks."""
-        return str(self.to_html())
 
     def summary(self) -> str:
         lines = [f"Data set: {self.n} rows, {len(self.columns)} columns, {self.duplicates} duplicate rows"]
@@ -661,9 +637,6 @@ class DatasetCard:
             extra = f"mean {c['mean']:.3g}, SD {c['sd']:.3g}" if "mean" in c else f"{c['unique']} distinct"
             lines.append(f"  {c['name']:<20} {c['type']:<11} missing {c['missing']:.1%}  {extra}")
         return "\n".join(lines)
-
-    def __repr__(self) -> str:
-        return self.summary()
 
     def to_dict(self) -> dict[str, Any]:
         from .core.result import _json_safe
@@ -799,18 +772,14 @@ def _near_text_within(
     return count, sorted(rows), sorted(examples)
 
 
-@dataclass(frozen=True)
-class DataIssues:
+@dataclass(repr=False, frozen=True)
+class DataIssues(ReportMixin):
     """Problems inside one data set. ``findings``: one entry per check with ``kind``, ``count``, ``detail`` and
     the affected ``rows`` (and ``pairs`` / ``groups`` / ``columns`` where relevant)."""
 
     findings: tuple[dict[str, Any], ...]
     n: int
     settings: Mapping[str, Any]
-
-    def _repr_html_(self) -> str:
-        """Rich display in Jupyter and other notebooks."""
-        return str(self.to_html())
 
     @property
     def clean(self) -> bool:
@@ -830,9 +799,6 @@ class DataIssues:
             mark = "!" if f["count"] else " "
             lines.append(f"  {mark} {f['kind']:<28} {f['count']:>6}  {f['detail']}")
         return "\n".join(lines)
-
-    def __repr__(self) -> str:
-        return self.summary()
 
     def to_dict(self) -> dict[str, Any]:
         from .core.result import _json_safe
@@ -1060,8 +1026,8 @@ def data_issues(
 # ----------------------------------------------------------------------------------------------- annotators
 
 
-@dataclass(frozen=True)
-class AnnotatorReport:
+@dataclass(repr=False, frozen=True)
+class AnnotatorReport(ReportMixin):
     """Quality of each annotator. ``rows``: per annotator the number of items, agreement with the majority of
     the other annotators (leave-one-out) with a Wilson interval, Cohen's kappa against that consensus, and
     whether the annotator agrees clearly less than the rest (``flagged``; Holm-adjusted two-proportion test).
@@ -1072,10 +1038,6 @@ class AnnotatorReport:
     n_items: int
     n_annotators: int
     level: float
-
-    def _repr_html_(self) -> str:
-        """Rich display in Jupyter and other notebooks."""
-        return str(self.to_html())
 
     @property
     def flagged(self) -> list[Any]:
@@ -1093,9 +1055,6 @@ class AnnotatorReport:
                 f"({r['low']:.3f}–{r['high']:.3f})  kappa {r['kappa']:.3f}  p(adj)={r['p_adjusted']:.3g}{mark}"
             )
         return "\n".join(lines)
-
-    def __repr__(self) -> str:
-        return self.summary()
 
     def to_dict(self) -> dict[str, Any]:
         from .core.result import _json_safe

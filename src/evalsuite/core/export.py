@@ -98,3 +98,50 @@ def save_as(path: PathLike, writers: dict[str, Callable[[], str]]) -> str:
     with open(p, "w", encoding="utf-8", newline="") as fh:
         fh.write(writers[fmt]())
     return p
+
+
+def write_text(text: str, path: Optional[PathLike]) -> str:
+    """Write ``text`` to ``path`` (UTF-8, no newline translation) when a path is given; return the text."""
+    if path is not None:
+        with open(path, "w", encoding="utf-8", newline="") as fh:
+            fh.write(text)
+    return text
+
+
+class ReportMixin:
+    """The output methods every report shares, built on the report's own ``summary()``, ``to_dict()`` and
+    (for :meth:`save`) ``to_csv()``, ``to_markdown()``, ``to_latex()`` and ``to_html()``."""
+
+    __slots__ = ()
+
+    def __repr__(self) -> str:
+        return str(self.summary())  # type: ignore[attr-defined]
+
+    def _repr_html_(self) -> str:
+        """Rich display in Jupyter and other notebooks."""
+        return str(self.to_html())  # type: ignore[attr-defined]
+
+    def to_json(self, *, indent: Optional[int] = 2) -> str:
+        import json
+
+        return json.dumps(self.to_dict(), indent=indent, allow_nan=False)  # type: ignore[attr-defined]
+
+
+class SavingReportMixin(ReportMixin):
+    """:class:`ReportMixin` plus :meth:`save` in the six standard formats."""
+
+    __slots__ = ()
+
+    def save(self, path: PathLike) -> str:
+        """Write the report to ``path``; the format follows the extension (.json, .csv, .md, .tex, .html, .txt)."""
+        return save_as(
+            path,
+            {
+                "json": self.to_json,
+                "csv": self.to_csv,  # type: ignore[attr-defined]
+                "markdown": self.to_markdown,  # type: ignore[attr-defined]
+                "latex": self.to_latex,  # type: ignore[attr-defined]
+                "html": self.to_html,  # type: ignore[attr-defined]
+                "text": self.summary,  # type: ignore[attr-defined]
+            },
+        )

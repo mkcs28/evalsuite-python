@@ -28,6 +28,7 @@ from typing import Any, Optional, Union, cast
 import numpy as np
 
 from .core.exceptions import InputValidationError
+from .core.export import ReportMixin
 from .core.options import MAX_DRAWS, as_float, as_int
 from .core.result import MetricResult
 from .core.validation import numeric
@@ -226,8 +227,8 @@ def equivalence_test(
 # ------------------------------------------------------------------------------------------------- Nemenyi
 
 
-@dataclass(frozen=True)
-class NemenyiResult:
+@dataclass(repr=False, frozen=True)
+class NemenyiResult(ReportMixin):
     """Friedman test, average ranks, critical difference and pairwise Nemenyi p-values."""
 
     models: tuple[str, ...]
@@ -237,10 +238,6 @@ class NemenyiResult:
     friedman: TestResult
     n_datasets: int
     alpha: float
-
-    def _repr_html_(self) -> str:
-        """Rich display in Jupyter and other notebooks."""
-        return str(self.to_html())
 
     def ranking(self) -> list[tuple[str, float]]:
         return sorted(zip(self.models, self.average_ranks), key=lambda x: x[1])
@@ -260,9 +257,6 @@ class NemenyiResult:
         ]
         lines += [f"    {m:<20} {r:.{d}f}" for m, r in self.ranking()]
         return "\n".join(lines)
-
-    def __repr__(self) -> str:
-        return self.summary()
 
     def to_dict(self) -> dict[str, Any]:
         from .core.result import _json_safe
@@ -432,8 +426,8 @@ def ipw_metric(
 # ----------------------------------------------------------------------------------------------- clustered
 
 
-@dataclass(frozen=True)
-class ClusteredComparison:
+@dataclass(repr=False, frozen=True)
+class ClusteredComparison(ReportMixin):
     """Models compared on clustered data (several items per patient, site or reader) with a model that accounts
     for the clustering. ``rows``: one per non-reference model with the estimate against the reference, its
     interval and p-value (Holm-adjusted across models in ``p_adjusted``)."""
@@ -458,9 +452,6 @@ class ClusteredComparison:
                 f"[{r['ci_low']:.4g}, {r['ci_high']:.4g}]  p={r['p_value']:.4g}  p(Holm)={r['p_adjusted']:.4g}"
             )
         return "\n".join(lines)
-
-    def __repr__(self) -> str:
-        return self.summary()
 
     def to_dict(self) -> dict[str, Any]:
         return {
@@ -490,10 +481,6 @@ class ClusteredComparison:
         from .html_report import _markdown_tables
 
         return _markdown_tables(self.to_markdown())
-
-    def _repr_html_(self) -> str:
-        """Rich display in Jupyter and other notebooks."""
-        return str(self.to_html())
 
 
 def clustered_comparison(

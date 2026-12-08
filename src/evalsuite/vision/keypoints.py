@@ -25,6 +25,7 @@ import numpy as np
 from numpy.typing import NDArray
 
 from ..core.exceptions import InputValidationError
+from ..core.export import ReportMixin
 from ..core.validation import numeric
 from .detection import _COCO_IOUS, _REC_THRS, _evaluate_images, _mean_valid, _Pair
 
@@ -131,8 +132,8 @@ def keypoint_oks(
     return _oks(gt, dt, a, _gt_boxes(gt, boxes), _sigmas(sigmas, gt.shape[1]))
 
 
-@dataclass(frozen=True)
-class KeypointReport:
+@dataclass(repr=False, frozen=True)
+class KeypointReport(ReportMixin):
     """COCO keypoint results: ``values`` holds ``ap``, ``ap_50``, ``ap_75``, ``ap_medium``, ``ap_large``, ``ar``,
     ``ar_50``, ``ar_75``, ``ar_medium`` and ``ar_large``."""
 
@@ -151,9 +152,6 @@ class KeypointReport:
             f"AP(L) {v['ap_large']:.3f}; AR {v['ar']:.3f}"
         )
 
-    def __repr__(self) -> str:
-        return self.summary()
-
     def to_dict(self) -> dict[str, Any]:
         return {"values": dict(self.values), "n_images": self.n_images, "n_objects": self.n_objects}
 
@@ -168,10 +166,6 @@ class KeypointReport:
         from ..html_report import _markdown_tables
 
         return _markdown_tables(self.to_markdown())
-
-    def _repr_html_(self) -> str:
-        """Rich display in Jupyter and other notebooks."""
-        return str(self.to_html())
 
 
 def keypoint_ap(

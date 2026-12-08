@@ -22,6 +22,7 @@ from typing import Any
 import numpy as np
 
 from .core.exceptions import InputValidationError, StatisticalTestError
+from .core.export import ReportMixin
 from .core.options import as_int
 from .core.validation import numeric
 
@@ -124,8 +125,8 @@ def _pava(x: np.ndarray, y: np.ndarray, w: np.ndarray) -> tuple[np.ndarray, np.n
     return ux, fitted
 
 
-@dataclass(frozen=True)
-class Calibrator:
+@dataclass(repr=False, frozen=True)
+class Calibrator(ReportMixin):
     """A fitted recalibration map. Call it (or ``transform``) on new probabilities."""
 
     method: str
@@ -177,9 +178,6 @@ class Calibrator:
     def summary(self) -> str:
         ps = ", ".join(f"{k}={v:.4g}" if isinstance(v, float) else f"{k}={v}" for k, v in self.params.items())
         return f"Calibrator({self.method}; {ps}; fitted on {self.n_fit} examples)"
-
-    def __repr__(self) -> str:
-        return self.summary()
 
 
 def _binary_inputs(y_true: Any, y_prob: Any, sample_weight: Any, pos_label: Any) -> tuple[np.ndarray, ...]:

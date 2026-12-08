@@ -22,7 +22,6 @@ The breakdown (with Wilson intervals) says where to invest, and ``examples`` lis
 
 from __future__ import annotations
 
-import json
 import math
 from collections.abc import Mapping
 from dataclasses import dataclass
@@ -31,6 +30,7 @@ from typing import Any, Optional
 import numpy as np
 
 from .core.exceptions import InputValidationError
+from .core.export import ReportMixin
 from .core.options import as_float, as_int
 
 __all__ = ["RAGReport", "rag_report"]
@@ -44,18 +44,14 @@ _ADVICE = {
 }
 
 
-@dataclass(frozen=True, eq=False)
-class RAGReport:
+@dataclass(repr=False, frozen=True, eq=False)
+class RAGReport(ReportMixin):
     """Result of :func:`rag_report`."""
 
     metrics: Mapping[str, Mapping[str, Any]]
     breakdown: Mapping[str, Mapping[str, Any]]
     examples: Mapping[str, tuple[Any, ...]]
     settings: Mapping[str, Any]
-
-    def _repr_html_(self) -> str:
-        """Rich display in Jupyter and other notebooks."""
-        return str(self.to_html())
 
     def summary(self, *, digits: int = 3) -> str:
         d = digits
@@ -75,9 +71,6 @@ class RAGReport:
             lines.append(f"  Biggest problem: {top} → {_ADVICE[top]}")
         return "\n".join(lines)
 
-    def __repr__(self) -> str:
-        return self.summary()
-
     def biggest_problem(self) -> Optional[str]:
         bad = {k: b["count"] for k, b in self.breakdown.items() if k != "correct" and b["count"]}
         return max(bad, key=lambda k: bad[k]) if bad else None
@@ -94,9 +87,6 @@ class RAGReport:
             }
         )
         return out
-
-    def to_json(self, *, indent: Optional[int] = 2) -> str:
-        return json.dumps(self.to_dict(), indent=indent, allow_nan=False)
 
     def to_html(self, *, digits: int = 3) -> str:
         """The Markdown tables as an HTML fragment (escaped), e.g. for :func:`evalsuite.html_report`."""

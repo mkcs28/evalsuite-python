@@ -26,14 +26,15 @@ from typing import Any, Optional
 import numpy as np
 
 from .core.exceptions import InputValidationError
+from .core.export import ReportMixin
 from .core.options import as_float
 from .core.validation import numeric
 
 __all__ = ["StreamingClassification", "StreamingRegression", "StreamingResult", "stream_evaluate"]
 
 
-@dataclass(frozen=True)
-class StreamingResult:
+@dataclass(repr=False, frozen=True)
+class StreamingResult(ReportMixin):
     """Metrics from a streaming evaluation: ``metrics`` maps name -> {"value", "low", "high"}."""
 
     task: str
@@ -55,9 +56,6 @@ class StreamingResult:
             )
             lines.append(f"  {k:<20} {m['value']:.4f}{ci}" if m["value"] is not None else f"  {k:<20} —")
         return "\n".join(lines)
-
-    def __repr__(self) -> str:
-        return self.summary()
 
     def to_dict(self) -> dict[str, Any]:
         return {
@@ -84,10 +82,6 @@ class StreamingResult:
         from .html_report import _markdown_tables
 
         return _markdown_tables(self.to_markdown())
-
-    def _repr_html_(self) -> str:
-        """Rich display in Jupyter and other notebooks."""
-        return str(self.to_html())
 
 
 def _z(level: float) -> float:

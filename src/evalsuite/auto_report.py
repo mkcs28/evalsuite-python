@@ -27,6 +27,7 @@ from typing import Any, Optional, Union
 import numpy as np
 
 from .core.exceptions import InputValidationError, OptionalDependencyError
+from .core.export import ReportMixin
 from .core.options import as_float, as_list
 from .core.validation import labels_of
 
@@ -76,8 +77,8 @@ def detect_models(columns: Sequence[str]) -> dict[str, dict[str, str]]:
     return out
 
 
-@dataclass(frozen=True)
-class AutoReport:
+@dataclass(repr=False, frozen=True)
+class AutoReport(ReportMixin):
     """The detected set-up, the results that went into the report, and the report's HTML."""
 
     task: str
@@ -96,9 +97,6 @@ class AutoReport:
         if self.path:
             lines.append(f"  Written to {self.path}")
         return "\n".join(lines)
-
-    def __repr__(self) -> str:
-        return self.summary()
 
     def to_dict(self) -> dict[str, Any]:
         def conv(v: Any) -> Any:

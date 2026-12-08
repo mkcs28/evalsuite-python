@@ -27,7 +27,7 @@ from numpy.typing import NDArray
 
 from .._native import array_view, core
 from ..core.exceptions import InputValidationError
-from ..core.export import PathLike, csv_text, html_document, html_table, save_as
+from ..core.export import PathLike, SavingReportMixin, csv_text, html_document, html_table
 from ..core.frozen import FrozenMapping
 from ..core.options import as_float
 from ..core.registry import register
@@ -420,18 +420,14 @@ _SUMMARY = (
 )
 
 
-@dataclass(frozen=True, eq=False)
-class DetectionReport:
+@dataclass(repr=False, frozen=True, eq=False)
+class DetectionReport(SavingReportMixin):
     """COCO summary (mAP@[.50:.95], mAP@.50, mAP@.75, by object size, and mean average recall) plus AP per
     class. ``report["map"]`` is the headline number; NaN marks a value with no ground truth to score."""
 
     values: Any
     per_class: Any
     params: Any = field(default_factory=dict)
-
-    def _repr_html_(self) -> str:
-        """Rich display in Jupyter and other notebooks."""
-        return str(self.to_html())
 
     def __post_init__(self) -> None:
         object.__setattr__(self, "values", FrozenMapping(dict(self.values)))
@@ -461,9 +457,6 @@ class DetectionReport:
         )
         return "\n".join(lines)
 
-    def __repr__(self) -> str:
-        return self.summary()
-
     def to_dict(self) -> dict[str, Any]:
         return cast(
             "dict[str, Any]",
@@ -475,9 +468,6 @@ class DetectionReport:
                 }
             ),
         )
-
-    def to_json(self, *, indent: Optional[int] = 2) -> str:
-        return json.dumps(self.to_dict(), indent=indent, allow_nan=False)
 
     def to_dataframe(self) -> pd.DataFrame:
         import pandas as pd
@@ -517,19 +507,6 @@ class DetectionReport:
             caption="Average precision per class",
         )
         return html_document("EvalSuite detection evaluation", body) if full else body
-
-    def save(self, path: PathLike) -> str:
-        return save_as(
-            path,
-            {
-                "json": self.to_json,
-                "csv": self.to_csv,
-                "markdown": self.to_markdown,
-                "latex": self.to_latex,
-                "html": self.to_html,
-                "text": self.summary,
-            },
-        )
 
 
 Detections = Sequence[Mapping[str, Any]]

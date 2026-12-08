@@ -26,6 +26,7 @@ from typing import Any, Optional
 import numpy as np
 
 from .core.exceptions import InputValidationError
+from .core.export import ReportMixin
 from .core.options import MAX_DRAWS, as_float, as_int, make_rng
 
 __all__ = [
@@ -160,17 +161,13 @@ def _all_metrics(Y: np.ndarray, P: np.ndarray, S: Optional[np.ndarray], M: np.nd
     return {k: out[k] for k in order if k in out}
 
 
-@dataclass(frozen=True)
-class MultilabelReport:
+@dataclass(repr=False, frozen=True)
+class MultilabelReport(ReportMixin):
     """Multi-label metrics with bootstrap intervals (``metrics[name] = {value, low, high}``) and per-label rows."""
 
     metrics: dict[str, dict[str, float]]
     labels: tuple[dict[str, Any], ...]
     settings: Mapping[str, Any]
-
-    def _repr_html_(self) -> str:
-        """Rich display in Jupyter and other notebooks."""
-        return str(self.to_html())
 
     def __getitem__(self, name: str) -> float:
         return float(self.metrics[name]["value"])
@@ -186,9 +183,6 @@ class MultilabelReport:
         if s.get("undefined"):
             lines.append(f"  Undefined on these data (left out): {', '.join(s['undefined'])}")
         return "\n".join(lines)
-
-    def __repr__(self) -> str:
-        return self.summary()
 
     def to_dict(self) -> dict[str, Any]:
         from .core.result import _json_safe
@@ -355,17 +349,13 @@ def _per_query(rel: Mapping[str, float], ranked: list[str], k: int) -> dict[str,
     }
 
 
-@dataclass(frozen=True)
-class RankingReport:
+@dataclass(repr=False, frozen=True)
+class RankingReport(ReportMixin):
     """Retrieval / recommendation metrics per system with intervals and tests against a baseline."""
 
     systems: tuple[dict[str, Any], ...]
     per_query: Mapping[str, Mapping[str, Mapping[str, float]]]
     settings: Mapping[str, Any]
-
-    def _repr_html_(self) -> str:
-        """Rich display in Jupyter and other notebooks."""
-        return str(self.to_html())
 
     def best(self, metric: str = "ndcg") -> str:
         return str(max(self.systems, key=lambda s: s[metric]["value"])["system"])
@@ -387,9 +377,6 @@ class RankingReport:
                 line += f"  | Δ{s['primary']} {t['difference']:+.{d}f} p_holm={t['p_adjusted']:.{d}g}"
             lines.append(line)
         return "\n".join(lines)
-
-    def __repr__(self) -> str:
-        return self.summary()
 
     def to_dict(self) -> dict[str, Any]:
         from .core.result import _json_safe

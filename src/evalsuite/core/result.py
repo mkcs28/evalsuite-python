@@ -14,6 +14,7 @@ from typing import TYPE_CHECKING, Any, Optional, Union
 
 import numpy as np
 
+from ..core.export import ReportMixin
 from .frozen import FrozenMapping
 
 if TYPE_CHECKING:
@@ -66,7 +67,7 @@ def _latex_escape(text: str) -> str:
 
 
 @dataclass(frozen=True, eq=False)
-class MetricResult:
+class MetricResult(ReportMixin):
     """One metric's value.
 
     ``value`` is a float, or a read-only array of per-class values when ``average=None``
@@ -78,10 +79,6 @@ class MetricResult:
     value: Union[float, np.ndarray]
     params: Mapping[str, Any] = field(default_factory=dict)
     labels: Optional[tuple[Any, ...]] = None
-
-    def _repr_html_(self) -> str:
-        """Rich display in Jupyter and other notebooks."""
-        return str(self.to_html())
 
     def __post_init__(self) -> None:
         if isinstance(self.value, np.ndarray):
@@ -142,9 +139,6 @@ class MetricResult:
         if self.params:
             out["params"] = _json_safe(dict(self.params))
         return out
-
-    def to_json(self, *, indent: Optional[int] = 2) -> str:
-        return json.dumps(self.to_dict(), indent=indent, allow_nan=False)
 
     @classmethod
     def from_dict(cls, data: Mapping[str, Any]) -> MetricResult:
@@ -236,8 +230,8 @@ def _latex_table(
     return "\n".join(lines)
 
 
-@dataclass(frozen=True, eq=False)
-class EvaluationResult(Mapping[str, MetricResult]):
+@dataclass(repr=False, frozen=True, eq=False)
+class EvaluationResult(Mapping[str, MetricResult], ReportMixin):
     """All metrics from one evaluation, keyed by metric id (e.g. ``"accuracy"``)."""
 
     task: str
@@ -250,10 +244,6 @@ class EvaluationResult(Mapping[str, MetricResult]):
     #: Paired comparison with the baseline (``evaluate(..., baseline_pred=...)``), or the bootstrap used for the
     #: intervals (``ci="bootstrap"``); a :class:`~evalsuite.ComparisonResult`.
     comparison: Optional[Any] = None
-
-    def _repr_html_(self) -> str:
-        """Rich display in Jupyter and other notebooks."""
-        return str(self.to_html())
 
     def __post_init__(self) -> None:
         object.__setattr__(self, "metrics", FrozenMapping(dict(self.metrics)))
@@ -293,9 +283,6 @@ class EvaluationResult(Mapping[str, MetricResult]):
                 lines.append(f"  {m.name:<{width}}  {_fmt(m.value, digits)}{_ci_text(m, digits)}")
         return "\n".join(lines)
 
-    def __repr__(self) -> str:
-        return self.summary()
-
     def to_dict(self) -> dict[str, Any]:
         out: dict[str, Any] = {
             "task": self.task,
@@ -309,9 +296,6 @@ class EvaluationResult(Mapping[str, MetricResult]):
         if self.confusion_matrix is not None:
             out["confusion_matrix"] = _json_safe(self.confusion_matrix)
         return out
-
-    def to_json(self, *, indent: Optional[int] = 2) -> str:
-        return json.dumps(self.to_dict(), indent=indent, allow_nan=False)
 
     def _scalar_rows(self) -> list[MetricResult]:
         return [m for m in self.metrics.values() if not isinstance(m.value, np.ndarray)]

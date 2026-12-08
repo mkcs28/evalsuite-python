@@ -33,6 +33,7 @@ import numpy as np
 
 from . import _stats as stats
 from .core.exceptions import InputValidationError
+from .core.export import ReportMixin
 from .core.options import MAX_DRAWS, as_float, as_int, make_rng
 
 __all__ = ["JudgeReport", "RubricReport", "judge_report", "rubric_report"]
@@ -93,18 +94,14 @@ def _binom(k: int, n: int) -> float:
     return float(stats.binomtest(k, n, 0.5).pvalue) if n else math.nan
 
 
-@dataclass(frozen=True, eq=False)
-class JudgeReport:
+@dataclass(repr=False, frozen=True, eq=False)
+class JudgeReport(ReportMixin):
     """Result of :func:`judge_report`."""
 
     models: tuple[dict[str, Any], ...]
     win_matrix: Mapping[str, Mapping[str, float]]
     checks: Mapping[str, Mapping[str, Any]]
     settings: Mapping[str, Any]
-
-    def _repr_html_(self) -> str:
-        """Rich display in Jupyter and other notebooks."""
-        return str(self.to_html())
 
     def summary(self, *, digits: int = 3) -> str:
         d = digits
@@ -123,9 +120,6 @@ class JudgeReport:
             lines.append(f"  {c['label']}: {c['text']}{flag}")
         return "\n".join(lines)
 
-    def __repr__(self) -> str:
-        return self.summary()
-
     def to_dict(self) -> dict[str, Any]:
         from .core.result import _json_safe
 
@@ -138,9 +132,6 @@ class JudgeReport:
             }
         )
         return out
-
-    def to_json(self, *, indent: Optional[int] = 2) -> str:
-        return json.dumps(self.to_dict(), indent=indent, allow_nan=False)
 
     def to_html(self, *, digits: int = 3) -> str:
         """The Markdown tables as an HTML fragment (escaped), e.g. for :func:`evalsuite.html_report`."""
@@ -398,18 +389,14 @@ def judge_report(
     )
 
 
-@dataclass(frozen=True, eq=False)
-class RubricReport:
+@dataclass(repr=False, frozen=True, eq=False)
+class RubricReport(ReportMixin):
     """Result of :func:`rubric_report`."""
 
     scores: tuple[dict[str, Any], ...]
     reliability: Mapping[str, Any]
     human: Mapping[str, Any]
     settings: Mapping[str, Any]
-
-    def _repr_html_(self) -> str:
-        """Rich display in Jupyter and other notebooks."""
-        return str(self.to_html())
 
     def summary(self, *, digits: int = 3) -> str:
         d = digits
@@ -430,9 +417,6 @@ class RubricReport:
                 f"({self.human['low']:.{d}f}–{self.human['high']:.{d}f}), n={self.human['n']}"
             )
         return "\n".join(lines)
-
-    def __repr__(self) -> str:
-        return self.summary()
 
     def to_html(self, *, digits: int = 3) -> str:
         """The Markdown tables as an HTML fragment (escaped), e.g. for :func:`evalsuite.html_report`."""

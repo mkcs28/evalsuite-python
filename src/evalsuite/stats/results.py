@@ -8,6 +8,7 @@ from collections.abc import Mapping
 from dataclasses import dataclass, field
 from typing import Any, Optional, cast
 
+from ..core.export import ReportMixin
 from ..core.frozen import FrozenMapping
 from ..core.result import _json_safe
 
@@ -19,7 +20,7 @@ def _f(x: float, digits: int = 4) -> str:
 
 
 @dataclass(frozen=True, eq=False)
-class ConfidenceInterval:
+class ConfidenceInterval(ReportMixin):
     """A point estimate with a confidence interval.
 
     ``method`` names the procedure (for example ``"bootstrap-bca"``, ``"wilson"``, ``"delong"``) and
@@ -103,12 +104,9 @@ class ConfidenceInterval:
     def from_json(cls, text: str) -> ConfidenceInterval:
         return cls.from_dict(json.loads(text))
 
-    def to_json(self, *, indent: Optional[int] = 2) -> str:
-        return json.dumps(self.to_dict(), indent=indent, allow_nan=False)
-
 
 @dataclass(frozen=True, eq=False)
-class TestResult:
+class TestResult(ReportMixin):
     """Outcome of a statistical test: statistic, p-value and what was tested."""
 
     __test__ = False  # not a pytest test class
@@ -148,6 +146,3 @@ class TestResult:
         if self.ci is not None:
             out["ci"] = self.ci.to_dict()
         return cast("dict[str, Any]", _json_safe(out))
-
-    def to_json(self, *, indent: Optional[int] = 2) -> str:
-        return json.dumps(self.to_dict(), indent=indent, allow_nan=False)

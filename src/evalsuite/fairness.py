@@ -16,7 +16,6 @@ tests). Groups smaller than ``min_group_size`` are listed but not tested. The ga
 from __future__ import annotations
 
 import html as _html
-import json
 import math
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
@@ -25,6 +24,7 @@ from typing import Any, Optional, Union
 import numpy as np
 
 from .core.exceptions import InputValidationError
+from .core.export import ReportMixin
 from .core.options import MAX_DRAWS, as_float, as_int, make_rng
 from .core.validation import numeric
 
@@ -62,18 +62,14 @@ def _rate(c: Mapping[str, int], key: str) -> float:
     return c[num] / c[den] if c[den] else math.nan
 
 
-@dataclass(frozen=True, eq=False)
-class FairnessReport:
+@dataclass(repr=False, frozen=True, eq=False)
+class FairnessReport(ReportMixin):
     """Per-group metrics, gap measures and tests (see :func:`fairness_report`)."""
 
     groups: tuple[dict[str, Any], ...]
     gaps: tuple[dict[str, Any], ...]
     tests: tuple[dict[str, Any], ...]
     settings: Mapping[str, Any]
-
-    def _repr_html_(self) -> str:
-        """Rich display in Jupyter and other notebooks."""
-        return str(self.to_html())
 
     def summary(self, *, digits: int = 3) -> str:
         d = digits
@@ -114,9 +110,6 @@ class FairnessReport:
             )
         return "\n".join(lines)
 
-    def __repr__(self) -> str:
-        return self.summary()
-
     def to_dict(self) -> dict[str, Any]:
         from .core.result import _json_safe
 
@@ -129,9 +122,6 @@ class FairnessReport:
             }
         )
         return out
-
-    def to_json(self, *, indent: Optional[int] = 2) -> str:
-        return json.dumps(self.to_dict(), indent=indent, allow_nan=False)
 
     def to_markdown(self, *, digits: int = 3) -> str:
         d = digits

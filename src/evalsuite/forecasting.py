@@ -26,6 +26,7 @@ import numpy as np
 
 from ._native import core as _core_mod
 from .core.exceptions import InputValidationError
+from .core.export import ReportMixin
 from .core.options import as_float, as_int
 from .core.result import MetricResult
 from .core.validation import numeric
@@ -342,16 +343,12 @@ def diebold_mariano(
     )
 
 
-@dataclass(frozen=True)
-class ForecastReport:
+@dataclass(repr=False, frozen=True)
+class ForecastReport(ReportMixin):
     """Accuracy of several forecasts of one series, with Diebold–Mariano tests against a baseline."""
 
     rows: tuple[dict[str, Any], ...]
     settings: Mapping[str, Any]
-
-    def _repr_html_(self) -> str:
-        """Rich display in Jupyter and other notebooks."""
-        return str(self.to_html())
 
     def best(self, metric: str = "mase") -> str:
         key = metric if any(metric in r for r in self.rows) else "mae"
@@ -373,9 +370,6 @@ class ForecastReport:
                 f"sMAPE {r['smape']:.{d}f}{extra}{dm}"
             )
         return "\n".join(lines)
-
-    def __repr__(self) -> str:
-        return self.summary()
 
     def to_dict(self) -> dict[str, Any]:
         from .core.result import _json_safe

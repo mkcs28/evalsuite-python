@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import json
 import math
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Any, Optional, cast
@@ -12,7 +11,7 @@ from numpy.typing import NDArray
 
 from .. import _special as special
 from ..core.exceptions import InputValidationError
-from ..core.export import PathLike, csv_text, html_document, html_table, save_as
+from ..core.export import PathLike, SavingReportMixin, csv_text, html_document, html_table
 from ..core.frozen import FrozenMapping
 from ..core.options import MAX_DRAWS, as_float, as_int, make_rng
 from ..core.result import _fmt, _json_safe, _latex_escape, _latex_table
@@ -40,8 +39,8 @@ _ROWS = (
 )
 
 
-@dataclass(frozen=True, eq=False)
-class DiagnosticReport:
+@dataclass(repr=False, frozen=True, eq=False)
+class DiagnosticReport(SavingReportMixin):
     """Every diagnostic accuracy measure for one binary test, each with a confidence interval.
 
     Index it by name: ``report["lr_positive"]`` is a :class:`ConfidenceInterval`. ``counts`` holds the 2×2
@@ -52,10 +51,6 @@ class DiagnosticReport:
     counts: Any
     level: float
     params: Any = field(default_factory=dict)
-
-    def _repr_html_(self) -> str:
-        """Rich display in Jupyter and other notebooks."""
-        return str(self.to_html())
 
     def __post_init__(self) -> None:
         object.__setattr__(self, "estimates", FrozenMapping(dict(self.estimates)))
@@ -98,9 +93,6 @@ class DiagnosticReport:
             )
         return "\n".join(lines)
 
-    def __repr__(self) -> str:
-        return self.summary()
-
     def to_dict(self) -> dict[str, Any]:
         return cast(
             "dict[str, Any]",
@@ -113,9 +105,6 @@ class DiagnosticReport:
                 }
             ),
         )
-
-    def to_json(self, *, indent: Optional[int] = 2) -> str:
-        return json.dumps(self.to_dict(), indent=indent, allow_nan=False)
 
     def to_dataframe(self) -> pd.DataFrame:
         import pandas as pd
@@ -154,19 +143,6 @@ class DiagnosticReport:
             caption="2×2 table",
         )
         return html_document("EvalSuite diagnostic accuracy", body) if full else body
-
-    def save(self, path: PathLike) -> str:
-        return save_as(
-            path,
-            {
-                "json": self.to_json,
-                "csv": self.to_csv,
-                "markdown": self.to_markdown,
-                "latex": self.to_latex,
-                "html": self.to_html,
-                "text": self.summary,
-            },
-        )
 
 
 def _log_ratio_ci(est: float, se: float, z: float, level: float, method: str, name: str) -> ConfidenceInterval:
@@ -243,7 +219,7 @@ def diagnostic_report(
 
 
 @dataclass(frozen=True, eq=False)
-class DecisionCurve:
+class DecisionCurve(SavingReportMixin):
     """Net benefit of one or more models, of treating everyone and of treating no one, per threshold."""
 
     thresholds: NDArray[np.float64]
@@ -348,9 +324,6 @@ class DecisionCurve:
                 }
             ),
         )
-
-    def to_json(self, *, indent: Optional[int] = 2) -> str:
-        return json.dumps(self.to_dict(), indent=indent, allow_nan=False)
 
     def to_csv(self, path: Optional[PathLike] = None) -> str:
         names = list(self.net_benefit)

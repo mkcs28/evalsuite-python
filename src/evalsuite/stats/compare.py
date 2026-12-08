@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import itertools
-import json
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Any, Optional, cast
@@ -11,6 +10,7 @@ from typing import TYPE_CHECKING, Any, Optional, cast
 import numpy as np
 
 from ..core.exceptions import InputValidationError
+from ..core.export import ReportMixin
 from ..core.frozen import FrozenMapping
 from ..core.options import MAX_DRAWS, as_float, as_int, make_rng
 from ..core.registry import metric_info
@@ -49,8 +49,8 @@ def _needs_prob(name: str) -> bool:
     return info is not None and "y_prob" in info.input_requirements
 
 
-@dataclass(frozen=True, eq=False)
-class ComparisonResult:
+@dataclass(repr=False, frozen=True, eq=False)
+class ComparisonResult(ReportMixin):
     """Per-model estimates with confidence intervals, and pairwise tests with adjusted p-values."""
 
     models: tuple[str, ...]
@@ -58,10 +58,6 @@ class ComparisonResult:
     estimates: tuple[Mapping[str, Any], ...]
     tests: tuple[Mapping[str, Any], ...]
     settings: Mapping[str, Any] = field(default_factory=dict)
-
-    def _repr_html_(self) -> str:
-        """Rich display in Jupyter and other notebooks."""
-        return str(self.to_html())
 
     def __post_init__(self) -> None:
         object.__setattr__(self, "estimates", tuple(FrozenMapping(dict(r)) for r in self.estimates))
@@ -107,9 +103,6 @@ class ComparisonResult:
         lines.append(f"\n* significant at α = {self.settings['alpha']} after correction")
         return "\n".join(lines)
 
-    def __repr__(self) -> str:
-        return self.summary()
-
     def to_dict(self) -> dict[str, Any]:
         return cast(
             "dict[str, Any]",
@@ -123,9 +116,6 @@ class ComparisonResult:
                 }
             ),
         )
-
-    def to_json(self, *, indent: Optional[int] = 2) -> str:
-        return json.dumps(self.to_dict(), indent=indent, allow_nan=False)
 
     def to_dataframe(self, which: str = "estimates") -> pd.DataFrame:
         """``"estimates"`` (one row per model and metric) or ``"tests"`` (one row per comparison)."""

@@ -24,14 +24,15 @@ from typing import Any, Optional, Union
 import numpy as np
 
 from .core.exceptions import EvalSuiteError, InputValidationError
+from .core.export import ReportMixin
 from .core.options import MAX_DRAWS, as_float, as_int, make_rng
 from .core.validation import numeric
 
 __all__ = ["BayesComparison", "bayes_compare", "bayes_correlated_ttest"]
 
 
-@dataclass(frozen=True)
-class BayesComparison:
+@dataclass(repr=False, frozen=True)
+class BayesComparison(ReportMixin):
     """Posterior of ``metric(A) − metric(B)`` and the decision probabilities."""
 
     metric: str
@@ -56,10 +57,6 @@ class BayesComparison:
         if callable(self._draws):
             object.__setattr__(self, "_draws", np.asarray(self._draws()))
         return np.asarray(self._draws)
-
-    def _repr_html_(self) -> str:
-        """Rich display in Jupyter and other notebooks."""
-        return str(self.to_html())
 
     @property
     def p_rope_or_better(self) -> float:
@@ -91,9 +88,6 @@ class BayesComparison:
                 f"  Decision at 0.95: {self.decision()}",
             ]
         )
-
-    def __repr__(self) -> str:
-        return self.summary()
 
     def to_dict(self) -> dict[str, Any]:
         from .core.result import _json_safe

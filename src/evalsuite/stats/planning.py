@@ -27,6 +27,7 @@ from typing import Any, Optional
 from .. import _stats as optimize
 from .. import _stats as stats
 from ..core.exceptions import InputValidationError
+from ..core.export import ReportMixin
 from ..core.options import as_float
 
 __all__ = [
@@ -42,8 +43,8 @@ __all__ = [
 ]
 
 
-@dataclass(frozen=True)
-class SampleSize:
+@dataclass(repr=False, frozen=True)
+class SampleSize(ReportMixin):
     """A planned sample size with the assumptions behind it."""
 
     n: int
@@ -62,9 +63,6 @@ class SampleSize:
         a = ", ".join(f"{k}={v:g}" if isinstance(v, float) else f"{k}={v}" for k, v in self.assumptions.items())
         extra = "".join(f"\n  {k}: {v}" for k, v in self.details.items())
         return f"n = {self.n} {self.what} ({self.method}; {a}){extra}"
-
-    def __repr__(self) -> str:
-        return self.summary()
 
 
 def _number(name: str, x: Any) -> float:

@@ -27,6 +27,7 @@ from typing import Any, Optional
 import numpy as np
 
 from .core.exceptions import InputValidationError
+from .core.export import ReportMixin
 from .core.options import MAX_DRAWS, as_float, as_int, make_rng
 from .core.result import MetricResult
 from .core.validation import numeric
@@ -558,8 +559,8 @@ def _with_bootstrap(
     return MetricResult(name=base.name, value=base.value, metric=base.metric, params=params)
 
 
-@dataclass(frozen=True)
-class SurvivalCalibration:
+@dataclass(repr=False, frozen=True)
+class SurvivalCalibration(ReportMixin):
     """Calibration of predicted survival at ``time``. ``groups``: per risk group the number of subjects, the
     mean predicted survival, the Kaplan–Meier observed survival with its Greenwood interval. ``oe_ratio``:
     observed / expected events (1 = calibrated in the large); ``ici``: mean absolute difference between
@@ -587,9 +588,6 @@ class SurvivalCalibration:
                 f"({g['low']:.3f}–{g['high']:.3f})"
             )
         return "\n".join(lines)
-
-    def __repr__(self) -> str:
-        return self.summary()
 
     def to_dict(self) -> dict[str, Any]:
         return {
@@ -624,10 +622,6 @@ class SurvivalCalibration:
         from .html_report import _markdown_tables
 
         return _markdown_tables(self.to_markdown())
-
-    def _repr_html_(self) -> str:
-        """Rich display in Jupyter and other notebooks."""
-        return str(self.to_html())
 
 
 def _km_at(t: np.ndarray, e: np.ndarray, at: float) -> tuple[float, float]:

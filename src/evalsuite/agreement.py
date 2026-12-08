@@ -21,6 +21,7 @@ from typing import Any, Optional
 import numpy as np
 
 from .core.exceptions import InputValidationError
+from .core.export import ReportMixin
 from .core.options import as_float
 from .core.validation import numeric
 
@@ -57,8 +58,8 @@ class ICCForm:
     high: float
 
 
-@dataclass(frozen=True)
-class ICCResult:
+@dataclass(repr=False, frozen=True)
+class ICCResult(ReportMixin):
     """All six ICC forms for a subjects × raters table. Index by form name (``result["ICC2"]``)."""
 
     forms: tuple[ICCForm, ...]
@@ -66,10 +67,6 @@ class ICCResult:
     n_raters: int
     level: float
     anova: dict[str, float] = field(default_factory=dict)
-
-    def _repr_html_(self) -> str:
-        """Rich display in Jupyter and other notebooks."""
-        return str(self.to_html())
 
     def __getitem__(self, name: str) -> ICCForm:
         for f in self.forms:
@@ -91,9 +88,6 @@ class ICCResult:
             )
         lines.append("  Koo & Li (2016): <0.5 poor, 0.5–0.75 moderate, 0.75–0.9 good, >0.9 excellent.")
         return "\n".join(lines)
-
-    def __repr__(self) -> str:
-        return self.summary()
 
     def to_dict(self) -> dict[str, Any]:
         from .core.result import _json_safe
@@ -250,8 +244,8 @@ def icc(
     return ICCResult(forms, n, k, lv, anova)
 
 
-@dataclass(frozen=True)
-class BlandAltman:
+@dataclass(repr=False, frozen=True)
+class BlandAltman(ReportMixin):
     """Bland–Altman analysis of two measurement methods on the same subjects."""
 
     n: int
@@ -271,10 +265,6 @@ class BlandAltman:
     means: np.ndarray = field(repr=False)
     differences: np.ndarray = field(repr=False)
 
-    def _repr_html_(self) -> str:
-        """Rich display in Jupyter and other notebooks."""
-        return str(self.to_html())
-
     def summary(self, *, digits: int = 3) -> str:
         d = digits
         pct = f"{self.level * 100:g}%"
@@ -292,9 +282,6 @@ class BlandAltman:
                 f"(p={self.proportional_bias_p:.{d}g})",
             ]
         )
-
-    def __repr__(self) -> str:
-        return self.summary()
 
     def to_dict(self) -> dict[str, Any]:
         from .core.result import _json_safe

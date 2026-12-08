@@ -42,6 +42,7 @@ from typing import Any, Optional, Union
 import numpy as np
 
 from .core.exceptions import InputValidationError
+from .core.export import ReportMixin
 from .core.options import MAX_DRAWS, as_float, as_int, make_rng
 
 Records = Union[str, "os.PathLike[str]", Iterable[Mapping[str, Any]], Any]
@@ -156,8 +157,8 @@ def _ngrams(text: str, n: int) -> set[tuple[str, ...]]:
     return {tuple(toks[i : i + n]) for i in range(len(toks) - n + 1)}
 
 
-@dataclass(frozen=True, eq=False)
-class Leaderboard:
+@dataclass(repr=False, frozen=True, eq=False)
+class Leaderboard(ReportMixin):
     """Scores with intervals, paired tests, rank groups, per-category results and data checks."""
 
     rows: tuple[dict[str, Any], ...]
@@ -165,10 +166,6 @@ class Leaderboard:
     categories: Mapping[str, tuple[dict[str, Any], ...]]
     checks: Mapping[str, Any]
     settings: Mapping[str, Any] = field(default_factory=dict)
-
-    def _repr_html_(self) -> str:
-        """Rich display in Jupyter and other notebooks."""
-        return str(self.to_html())
 
     def summary(self, *, digits: int = 3) -> str:
         pct = f"{self.settings['level'] * 100:g}%"
@@ -226,9 +223,6 @@ class Leaderboard:
                 out.append(("judge", f"{m}: verdicts agree under swapped order only {v['value']:.0%} of the time"))
         return out
 
-    def __repr__(self) -> str:
-        return self.summary()
-
     def to_dict(self) -> dict[str, Any]:
         from .core.result import _json_safe
 
@@ -242,9 +236,6 @@ class Leaderboard:
             }
         )
         return out
-
-    def to_json(self, *, indent: Optional[int] = 2) -> str:
-        return json.dumps(self.to_dict(), indent=indent, allow_nan=False)
 
     def to_markdown(self, *, digits: int = 3) -> str:
         pct = f"{self.settings['level'] * 100:g}%"

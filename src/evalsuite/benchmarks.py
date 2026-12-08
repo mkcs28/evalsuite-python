@@ -18,7 +18,6 @@ from __future__ import annotations
 
 import contextlib
 import importlib
-import json
 import platform
 import re
 import time
@@ -31,6 +30,7 @@ from typing import TYPE_CHECKING, Any, Optional, cast
 import numpy as np
 
 from .core.exceptions import InputValidationError, OptionalDependencyError
+from .core.export import ReportMixin
 from .core.frozen import FrozenMapping
 from .core.options import make_rng
 from .core.result import _json_safe, _latex_escape, _latex_table
@@ -745,8 +745,8 @@ def _geomean(values: Sequence[float]) -> Optional[float]:
     return float(np.exp(np.mean(np.log(vals)))) if vals else None
 
 
-@dataclass(frozen=True, eq=False)
-class BenchmarkResult:
+@dataclass(repr=False, frozen=True, eq=False)
+class BenchmarkResult(ReportMixin):
     """Rows of timings (milliseconds), peak memory (MiB) and agreement, plus the environment they ran in."""
 
     rows: tuple[Any, ...]
@@ -867,9 +867,6 @@ class BenchmarkResult:
         overall = ["Overall", oline(self._OVERALL_TITLES), *(oline(c) for c in ocells), ""]
         return "\n".join([head, "", *overall, line(self._TITLES), *(line(c) for c in cells), "", note])
 
-    def __repr__(self) -> str:
-        return self.summary()
-
     def to_dict(self) -> dict[str, Any]:
         return cast(
             "dict[str, Any]",
@@ -881,9 +878,6 @@ class BenchmarkResult:
                 }
             ),
         )
-
-    def to_json(self, *, indent: Optional[int] = 2) -> str:
-        return json.dumps(self.to_dict(), indent=indent, allow_nan=False)
 
     def to_dataframe(self) -> pd.DataFrame:
         import pandas as pd

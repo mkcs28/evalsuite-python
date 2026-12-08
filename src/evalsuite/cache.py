@@ -26,6 +26,7 @@ from pathlib import Path
 from typing import Any, Optional, Union
 
 from .core.exceptions import InputValidationError
+from .core.export import ReportMixin
 
 __all__ = ["CacheInfo", "cache_dir", "cache_info", "clear_cache"]
 
@@ -108,8 +109,8 @@ def _entries(root: Path) -> list[tuple[Path, int, float]]:
     return out
 
 
-@dataclass(frozen=True)
-class CacheInfo:
+@dataclass(repr=False, frozen=True)
+class CacheInfo(ReportMixin):
     """What the cache holds."""
 
     path: str
@@ -136,9 +137,6 @@ class CacheInfo:
         for e in sorted(self.entries, key=lambda e: -e["size_bytes"])[:15]:
             lines.append(f"  {_human(e['size_bytes']):>9}  {e['days_unused']:6.1f} days unused  {e['name']}")
         return "\n".join(lines)
-
-    def __repr__(self) -> str:
-        return self.summary()
 
 
 def _human(n: float) -> str:

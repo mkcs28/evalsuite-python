@@ -27,6 +27,7 @@ from typing import Any, Optional
 import numpy as np
 
 from .core.exceptions import InputValidationError
+from .core.export import ReportMixin
 from .core.options import as_float, as_int
 from .core.validation import labels_of
 
@@ -140,17 +141,13 @@ def _two_prop_p(x1: int, n1: int, x2: int, n2: int) -> float:
     return float(2 * stats.norm.sf(abs(z)))
 
 
-@dataclass(frozen=True)
-class DriftReport:
+@dataclass(repr=False, frozen=True)
+class DriftReport(ReportMixin):
     """Per-feature drift results. ``features`` rows carry the test, statistic, raw and Holm-adjusted p-values,
     PSI, a distance, missing-rate change and whether the feature drifted."""
 
     features: tuple[dict[str, Any], ...]
     settings: Mapping[str, Any]
-
-    def _repr_html_(self) -> str:
-        """Rich display in Jupyter and other notebooks."""
-        return str(self.to_html())
 
     def drifted(self) -> list[str]:
         """Names of the drifted features, largest PSI first."""
@@ -189,9 +186,6 @@ class DriftReport:
                 )
             )
         return "\n".join(lines)
-
-    def __repr__(self) -> str:
-        return self.summary()
 
     def to_dict(self) -> dict[str, Any]:
         from .core.result import _json_safe

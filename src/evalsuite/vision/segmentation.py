@@ -18,7 +18,6 @@ Input conventions (stated once, applied everywhere):
 from __future__ import annotations
 
 import functools
-import json
 import math
 import warnings
 from collections.abc import Mapping, Sequence
@@ -30,7 +29,7 @@ from numpy.typing import NDArray
 
 from .._native import array_view, core
 from ..core.exceptions import InputValidationError, UndefinedMetricWarning
-from ..core.export import PathLike, csv_text, html_document, html_table, save_as
+from ..core.export import PathLike, SavingReportMixin, csv_text, html_document, html_table
 from ..core.frozen import FrozenMapping
 from ..core.options import as_float, as_int
 from ..core.registry import register
@@ -868,18 +867,14 @@ def per_image_scores(
 _REPORT_COLUMNS = ("dice", "iou", "boundary_iou", "hd95", "assd")
 
 
-@dataclass(frozen=True, eq=False)
-class SegmentationReport:
+@dataclass(repr=False, frozen=True, eq=False)
+class SegmentationReport(SavingReportMixin):
     """Every segmentation measure in one object: dataset-level summary values plus a per-class table
     (Dice, IoU, Boundary IoU, HD95, ASSD and pixel support)."""
 
     values: Any
     rows: tuple[Any, ...]
     params: Any = field(default_factory=dict)
-
-    def _repr_html_(self) -> str:
-        """Rich display in Jupyter and other notebooks."""
-        return str(self.to_html())
 
     def __post_init__(self) -> None:
         object.__setattr__(self, "values", FrozenMapping(dict(self.values)))
@@ -926,9 +921,6 @@ class SegmentationReport:
         ]
         return "\n".join(lines)
 
-    def __repr__(self) -> str:
-        return self.summary()
-
     def to_dict(self) -> dict[str, Any]:
         return cast(
             "dict[str, Any]",
@@ -940,9 +932,6 @@ class SegmentationReport:
                 }
             ),
         )
-
-    def to_json(self, *, indent: Optional[int] = 2) -> str:
-        return json.dumps(self.to_dict(), indent=indent, allow_nan=False)
 
     def to_dataframe(self) -> pd.DataFrame:
         import pandas as pd
@@ -985,19 +974,6 @@ class SegmentationReport:
         html = html_table(["Measure", "Value"], summary, caption="Summary")
         html += "\n" + html_table(header, body, caption="Per class")
         return html_document("EvalSuite segmentation evaluation", html) if full else html
-
-    def save(self, path: PathLike) -> str:
-        return save_as(
-            path,
-            {
-                "json": self.to_json,
-                "csv": self.to_csv,
-                "markdown": self.to_markdown,
-                "latex": self.to_latex,
-                "html": self.to_html,
-                "text": self.summary,
-            },
-        )
 
 
 def segmentation_report(

@@ -28,6 +28,7 @@ from typing import Any, Optional
 import numpy as np
 
 from .core.exceptions import InputValidationError
+from .core.export import ReportMixin
 from .core.options import MAX_DRAWS, as_float, as_int, make_rng
 from .core.validation import numeric
 
@@ -86,17 +87,13 @@ def _idi(y: np.ndarray, old: np.ndarray, new: np.ndarray) -> float:
     return float((new[e].mean() - old[e].mean()) - (new[ne].mean() - old[ne].mean()))
 
 
-@dataclass(frozen=True)
-class ReclassificationResult:
+@dataclass(repr=False, frozen=True)
+class ReclassificationResult(ReportMixin):
     """NRI (categorical and continuous) and IDI with p-values and bootstrap intervals."""
 
     rows: tuple[dict[str, Any], ...]
     table: Optional[dict[str, Any]]
     settings: dict[str, Any]
-
-    def _repr_html_(self) -> str:
-        """Rich display in Jupyter and other notebooks."""
-        return str(self.to_html())
 
     def __getitem__(self, name: str) -> dict[str, Any]:
         for r in self.rows:
@@ -116,9 +113,6 @@ class ReclassificationResult:
                 f"  {r['name']:<28} {r['value']:+.{d}f} ({r['low']:+.{d}f} to {r['high']:+.{d}f})  p={r['p_value']:.{d}g}"
             )
         return "\n".join(lines)
-
-    def __repr__(self) -> str:
-        return self.summary()
 
     def to_dict(self) -> dict[str, Any]:
         from .core.result import _json_safe
@@ -237,17 +231,13 @@ def reclassification(
 # ---------------------------------------------------------------------------------------- external validation
 
 
-@dataclass(frozen=True)
-class ExternalValidation:
+@dataclass(repr=False, frozen=True)
+class ExternalValidation(ReportMixin):
     """Performance at the development and the external site, and what recalibration would recover."""
 
     rows: tuple[dict[str, Any], ...]
     recalibration: dict[str, Any]
     settings: dict[str, Any]
-
-    def _repr_html_(self) -> str:
-        """Rich display in Jupyter and other notebooks."""
-        return str(self.to_html())
 
     def summary(self, *, digits: int = 3) -> str:
         d = digits
@@ -270,9 +260,6 @@ class ExternalValidation:
                 f"  ROC AUC difference (external − development): p={s['auc_difference_p']:.{d}g} (unpaired DeLong)"
             )
         return "\n".join(lines)
-
-    def __repr__(self) -> str:
-        return self.summary()
 
     def to_dict(self) -> dict[str, Any]:
         from .core.result import _json_safe

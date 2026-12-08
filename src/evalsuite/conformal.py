@@ -38,6 +38,7 @@ from typing import Any, Optional
 import numpy as np
 
 from .core.exceptions import InputValidationError
+from .core.export import ReportMixin
 from .core.options import as_float, as_int
 from .core.validation import numeric
 
@@ -106,8 +107,8 @@ def _class_scores(p: np.ndarray, method: str, lam: float, k_reg: int) -> np.ndar
     return out
 
 
-@dataclass(frozen=True)
-class ConformalSets:
+@dataclass(repr=False, frozen=True)
+class ConformalSets(ReportMixin):
     """Conformal prediction sets for classification."""
 
     sets: np.ndarray = field(repr=False)  # n_test × k booleans
@@ -119,10 +120,6 @@ class ConformalSets:
     coverage: Optional[dict[str, Any]] = None
     by_group: Optional[dict[str, dict[str, Any]]] = None
     by_size: Optional[dict[int, dict[str, Any]]] = None
-
-    def _repr_html_(self) -> str:
-        """Rich display in Jupyter and other notebooks."""
-        return str(self.to_html())
 
     @property
     def sizes(self) -> np.ndarray:
@@ -165,9 +162,6 @@ class ConformalSets:
                         f"    {k!s:<12} {c['coverage']:.{d}f} ({c['low']:.{d}f}–{c['high']:.{d}f}), n={c['n']}"
                     )
         return "\n".join(lines)
-
-    def __repr__(self) -> str:
-        return self.summary()
 
     def to_dict(self) -> dict[str, Any]:
         from .core.result import _json_safe
@@ -341,8 +335,8 @@ def conformal_classification(
 # -------------------------------------------------------------------------------------------------- regression
 
 
-@dataclass(frozen=True)
-class ConformalIntervals:
+@dataclass(repr=False, frozen=True)
+class ConformalIntervals(ReportMixin):
     """Conformal prediction intervals for regression."""
 
     lower: np.ndarray = field(repr=False)
@@ -353,10 +347,6 @@ class ConformalIntervals:
     n_calibration: int
     coverage: Optional[dict[str, Any]] = None
     by_group: Optional[dict[str, dict[str, Any]]] = None
-
-    def _repr_html_(self) -> str:
-        """Rich display in Jupyter and other notebooks."""
-        return str(self.to_html())
 
     @property
     def widths(self) -> np.ndarray:
@@ -383,9 +373,6 @@ class ConformalIntervals:
             for k, c in self.by_group.items():
                 lines.append(f"    {k:<12} {_cov_text(c, d)}")
         return "\n".join(lines)
-
-    def __repr__(self) -> str:
-        return self.summary()
 
     def to_dict(self) -> dict[str, Any]:
         from .core.result import _json_safe
@@ -525,8 +512,8 @@ def conformal_regression(
 # ---------------------------------------------------------------------------------------------- risk control
 
 
-@dataclass(frozen=True)
-class RiskControl:
+@dataclass(repr=False, frozen=True)
+class RiskControl(ReportMixin):
     """A threshold chosen by conformal risk control: ``lambda_hat`` keeps the expected loss at or below
     ``alpha``."""
 
@@ -546,9 +533,6 @@ class RiskControl:
         if self.test_risk is not None:
             line += f"; test risk {self.test_risk:.{digits}g}"
         return line
-
-    def __repr__(self) -> str:
-        return self.summary()
 
     def to_dict(self) -> dict[str, Any]:
         return {
@@ -572,10 +556,6 @@ class RiskControl:
         from .html_report import _markdown_tables
 
         return _markdown_tables(self.to_markdown())
-
-    def _repr_html_(self) -> str:
-        """Rich display in Jupyter and other notebooks."""
-        return str(self.to_html())
 
 
 def conformal_risk_control(

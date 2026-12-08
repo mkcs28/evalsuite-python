@@ -2,13 +2,13 @@
 
 from __future__ import annotations
 
-import json
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Any, Optional, cast
 
 import numpy as np
 
 from .core.context import ClassificationContext
+from .core.export import ReportMixin
 from .core.frozen import FrozenMapping
 from .core.result import _fmt, _json_safe, _latex_escape, _latex_table
 from .core.types import ArrayLike, ZeroDivision
@@ -22,8 +22,8 @@ __all__ = ["ClassificationReport", "classification_report"]
 _COLUMNS = ("precision", "recall", "f1", "specificity", "support")
 
 
-@dataclass(frozen=True, eq=False)
-class ClassificationReport:
+@dataclass(repr=False, frozen=True, eq=False)
+class ClassificationReport(ReportMixin):
     """Per-class rows plus summary rows (``accuracy``, ``micro avg``, ``macro avg``, ``weighted avg``)."""
 
     target_type: str
@@ -31,10 +31,6 @@ class ClassificationReport:
     summary_rows: tuple[dict[str, Any], ...]
     n_samples: int
     params: Any = field(default_factory=dict)
-
-    def _repr_html_(self) -> str:
-        """Rich display in Jupyter and other notebooks."""
-        return str(self.to_html())
 
     def __post_init__(self) -> None:
         object.__setattr__(self, "rows", tuple(FrozenMapping(dict(r)) for r in self.rows))
@@ -79,9 +75,6 @@ class ClassificationReport:
             lines.append(fmt(r))
         return "\n".join(lines)
 
-    def __repr__(self) -> str:
-        return self.summary()
-
     def to_dict(self) -> dict[str, Any]:
         return cast(
             "dict[str, Any]",
@@ -95,9 +88,6 @@ class ClassificationReport:
                 }
             ),
         )
-
-    def to_json(self, *, indent: Optional[int] = 2) -> str:
-        return json.dumps(self.to_dict(), indent=indent, allow_nan=False)
 
     def to_dataframe(self) -> pd.DataFrame:
         import pandas as pd
