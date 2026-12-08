@@ -6,7 +6,7 @@ Module notes and examples: docs/modules.md#evalsuiteclassificationmetrics.
 from __future__ import annotations
 
 import math
-from typing import Any, Literal, Optional
+from typing import Any, Literal, Optional, Protocol
 
 import numpy as np
 
@@ -87,6 +87,44 @@ def _fbeta_fn(beta: float) -> Any:
 _AVG_DOC = "average, labels, pos_label, sample_weight, zero_division"
 
 
+class _AveragedMetric(Protocol):
+    def __call__(
+        self,
+        y_true: ArrayLike,
+        y_pred: ArrayLike,
+        *,
+        average: Optional[str] = "auto",
+        labels: Optional[ArrayLike] = None,
+        pos_label: Any = None,
+        sample_weight: Optional[ArrayLike] = None,
+        zero_division: ZeroDivision = "warn",
+    ) -> MetricResult: ...
+
+
+def _averaged_metric(core: Any, metric: str, name: str, doc: str) -> _AveragedMetric:
+    """A public confusion-matrix metric (precision, recall, F1, ...) from its per-class function: one signature
+    and one body for the whole family."""
+
+    def fn(
+        y_true: ArrayLike,
+        y_pred: ArrayLike,
+        *,
+        average: Optional[str] = "auto",
+        labels: Optional[ArrayLike] = None,
+        pos_label: Any = None,
+        sample_weight: Optional[ArrayLike] = None,
+        zero_division: ZeroDivision = "warn",
+    ) -> MetricResult:
+        ctx = _ctx(y_true, y_pred, labels=labels, sample_weight=sample_weight)
+        return averaged(
+            ctx, core, metric=metric, name=name, average=average, pos_label=pos_label, zero_division=zero_division
+        )
+
+    fn.__name__ = fn.__qualname__ = metric
+    fn.__doc__ = doc
+    return fn
+
+
 # ---- label-based metrics --------------------------------------------------------------------------
 _reg = registrar(
     category=_C, task="binary, multiclass, multilabel", input_requirements=("y_true", "y_pred"), range="[0, 1]"
@@ -116,143 +154,51 @@ def _accuracy(ctx: ClassificationContext) -> MetricResult:
     return MetricResult("accuracy", "Accuracy", float(np.average(correct, weights=ctx.weights)))
 
 
-@_reg(
+precision = _reg(
     name="Precision",
     definition="Of the observations predicted positive, the proportion that are truly positive.",
     formula="TP / (TP + FP)",
     references=(_REF_SOKOLOVA,),
-)
-def precision(
-    y_true: ArrayLike,
-    y_pred: ArrayLike,
-    *,
-    average: Optional[str] = "auto",
-    labels: Optional[ArrayLike] = None,
-    pos_label: Any = None,
-    sample_weight: Optional[ArrayLike] = None,
-    zero_division: ZeroDivision = "warn",
-) -> MetricResult:
-    """Precision (positive predictive value)."""
-    ctx = _ctx(y_true, y_pred, labels=labels, sample_weight=sample_weight)
-    return averaged(
-        ctx,
-        _precision,
-        metric="precision",
-        name="Precision",
-        average=average,
-        pos_label=pos_label,
-        zero_division=zero_division,
-    )
+)(_averaged_metric(_precision, "precision", "Precision", "Precision (positive predictive value)."))
 
 
-@_reg(
+recall = _reg(
     name="Recall (sensitivity)",
     definition="Of the truly positive observations, the proportion predicted positive.",
     formula="TP / (TP + FN)",
     references=(_REF_SOKOLOVA,),
-)
-def recall(
-    y_true: ArrayLike,
-    y_pred: ArrayLike,
-    *,
-    average: Optional[str] = "auto",
-    labels: Optional[ArrayLike] = None,
-    pos_label: Any = None,
-    sample_weight: Optional[ArrayLike] = None,
-    zero_division: ZeroDivision = "warn",
-) -> MetricResult:
-    """Recall (sensitivity, true positive rate)."""
-    ctx = _ctx(y_true, y_pred, labels=labels, sample_weight=sample_weight)
-    return averaged(
-        ctx,
-        _recall,
-        metric="recall",
-        name="Recall",
-        average=average,
-        pos_label=pos_label,
-        zero_division=zero_division,
-    )
+)(_averaged_metric(_recall, "recall", "Recall", "Recall (sensitivity, true positive rate)."))
 
 
-@_reg(
+specificity = _reg(
     name="Specificity",
     definition="Of the truly negative observations, the proportion predicted negative.",
     formula="TN / (TN + FP)",
     references=(_REF_SOKOLOVA,),
-)
-def specificity(
-    y_true: ArrayLike,
-    y_pred: ArrayLike,
-    *,
-    average: Optional[str] = "auto",
-    labels: Optional[ArrayLike] = None,
-    pos_label: Any = None,
-    sample_weight: Optional[ArrayLike] = None,
-    zero_division: ZeroDivision = "warn",
-) -> MetricResult:
-    """Specificity (true negative rate). Per class, the class is treated as positive versus the rest."""
-    ctx = _ctx(y_true, y_pred, labels=labels, sample_weight=sample_weight)
-    return averaged(
-        ctx,
+)(
+    _averaged_metric(
         _specificity,
-        metric="specificity",
-        name="Specificity",
-        average=average,
-        pos_label=pos_label,
-        zero_division=zero_division,
+        "specificity",
+        "Specificity",
+        "Specificity (true negative rate). Per class, the class is treated as positive versus the rest.",
     )
+)
 
 
-@_reg(
+npv = _reg(
     name="Negative predictive value",
     definition="Of the observations predicted negative, the proportion that are truly negative.",
     formula="TN / (TN + FN)",
     references=(_REF_POWERS,),
-)
-def npv(
-    y_true: ArrayLike,
-    y_pred: ArrayLike,
-    *,
-    average: Optional[str] = "auto",
-    labels: Optional[ArrayLike] = None,
-    pos_label: Any = None,
-    sample_weight: Optional[ArrayLike] = None,
-    zero_division: ZeroDivision = "warn",
-) -> MetricResult:
-    """Negative predictive value."""
-    ctx = _ctx(y_true, y_pred, labels=labels, sample_weight=sample_weight)
-    return averaged(
-        ctx, _npv, metric="npv", name="NPV", average=average, pos_label=pos_label, zero_division=zero_division
-    )
+)(_averaged_metric(_npv, "npv", "NPV", "Negative predictive value."))
 
 
-@_reg(
+f1 = _reg(
     name="F1 score",
     definition="Harmonic mean of precision and recall.",
     formula="2·TP / (2·TP + FP + FN)",
     references=("van Rijsbergen CJ. Information Retrieval. 2nd ed. Butterworths; 1979.", _REF_SOKOLOVA),
-)
-def f1(
-    y_true: ArrayLike,
-    y_pred: ArrayLike,
-    *,
-    average: Optional[str] = "auto",
-    labels: Optional[ArrayLike] = None,
-    pos_label: Any = None,
-    sample_weight: Optional[ArrayLike] = None,
-    zero_division: ZeroDivision = "warn",
-) -> MetricResult:
-    """F1 score."""
-    ctx = _ctx(y_true, y_pred, labels=labels, sample_weight=sample_weight)
-    return averaged(
-        ctx,
-        _fbeta_fn(1.0),
-        metric="f1",
-        name="F1",
-        average=average,
-        pos_label=pos_label,
-        zero_division=zero_division,
-    )
+)(_averaged_metric(_fbeta_fn(1.0), "f1", "F1", "F1 score."))
 
 
 @_reg(
@@ -289,35 +235,14 @@ def fbeta(
     )
 
 
-@_reg(
+jaccard = _reg(
     name="Jaccard index",
     definition="Size of the intersection over the size of the union of predicted and true positives.",
     formula="TP / (TP + FP + FN)",
     references=(
         "Jaccard P. The distribution of the flora in the alpine zone. New Phytologist. 1912;11(2):37-50.",
     ),
-)
-def jaccard(
-    y_true: ArrayLike,
-    y_pred: ArrayLike,
-    *,
-    average: Optional[str] = "auto",
-    labels: Optional[ArrayLike] = None,
-    pos_label: Any = None,
-    sample_weight: Optional[ArrayLike] = None,
-    zero_division: ZeroDivision = "warn",
-) -> MetricResult:
-    """Jaccard index (intersection over union)."""
-    ctx = _ctx(y_true, y_pred, labels=labels, sample_weight=sample_weight)
-    return averaged(
-        ctx,
-        _jaccard,
-        metric="jaccard",
-        name="Jaccard",
-        average=average,
-        pos_label=pos_label,
-        zero_division=zero_division,
-    )
+)(_averaged_metric(_jaccard, "jaccard", "Jaccard", "Jaccard index (intersection over union)."))
 
 
 @_reg(
