@@ -15,33 +15,41 @@ pub fn surface_points(mask: &[bool], dims: &[usize]) -> Vec<[i64; 3]> {
     let strides = [n1 * n2, n2, 1];
     // Parallel over rows (slab × row), not only slabs, so 2-D images use every core; rows are collected in
     // order, so the points come out in the same (C) order as a serial scan.
+    let row_points = |r: usize| {
+        let (i, j) = (r / n1, r % n1);
+        let mut out = Vec::new();
+        let row = r * n2;
+        for k in 0..n2 {
+            let f = row + k;
+            if !mask[f] {
+                continue;
+            }
+            let idx = [i, j, k];
+            // Surface: on the image border along a real axis, or a face neighbour is background.
+            let border = (3 - nd..3).any(|ax| {
+                let p = idx[ax];
+                p == 0 || p + 1 == d3[ax] || !mask[f - strides[ax]] || !mask[f + strides[ax]]
+            });
+            if border {
+                out.push([i as i64, j as i64, k as i64]);
+            }
+        }
+        out
+    };
+    // Small images: a serial scan (thread hand-off costs more than the scan itself).
+    if n0 * n1 * n2 < SERIAL_BELOW {
+        return (0..n0 * n1).flat_map(row_points).collect();
+    }
     let per_slab: Vec<Vec<[i64; 3]>> = (0..n0 * n1)
         .into_par_iter()
         .with_min_len(16)
-        .map(|r| {
-            let (i, j) = (r / n1, r % n1);
-            let mut out = Vec::new();
-            let row = r * n2;
-            for k in 0..n2 {
-                let f = row + k;
-                if !mask[f] {
-                    continue;
-                }
-                let idx = [i, j, k];
-                // Surface: on the image border along a real axis, or a face neighbour is background.
-                let border = (3 - nd..3).any(|ax| {
-                    let p = idx[ax];
-                    p == 0 || p + 1 == d3[ax] || !mask[f - strides[ax]] || !mask[f + strides[ax]]
-                });
-                if border {
-                    out.push([i as i64, j as i64, k as i64]);
-                }
-            }
-            out
-        })
+        .map(row_points)
         .collect();
     per_slab.concat()
 }
+
+/// Images (or point sets) smaller than this are processed on the calling thread.
+const SERIAL_BELOW: usize = 1 << 16;
 
 #[inline]
 fn dist2(a: &[i64; 3], b: &[i64; 3], s: &[f64; 3], first: usize) -> f64 {
@@ -190,7 +198,8 @@ pub fn nearest(src: &[[i64; 3]], dst: &[[i64; 3]], dims: &[usize], spacing: &[f6
     for p in dst {
         occupied[((p[0] * d3[1] + p[1]) * d3[2] + p[2]) as usize] = true;
     }
-    let tree = KdTree::new(dst, first);
+    // The k-d tree is only needed for points with no surface point within SHELLS steps: built on first use.
+    let tree: std::sync::OnceLock<KdTree<'_>> = std::sync::OnceLock::new();
     // Unit spacing and coordinates below 2^26: squared distances are exact integers in f64.
     let exact = spacing.iter().all(|&x| x == 1.0)
         && src
@@ -198,50 +207,53 @@ pub fn nearest(src: &[[i64; 3]], dst: &[[i64; 3]], dims: &[usize], spacing: &[f6
             .chain(dst)
             .all(|p| p.iter().all(|&c| c < (1 << 26)));
     let min_s = spacing.iter().copied().fold(f64::INFINITY, f64::min);
-    src.par_iter()
-        .with_min_len(256)
-        .map(|q| {
-            let mut best = f64::INFINITY;
-            for r in 0..=SHELLS {
-                let span = |k: usize| -> (i64, i64) {
-                    if k < first {
-                        (0, 0)
-                    } else {
-                        ((q[k] - r).max(0), (q[k] + r).min(d3[k] - 1))
-                    }
-                };
-                let (a0, a1, a2) = (span(0), span(1), span(2));
-                for x in a0.0..=a0.1 {
-                    for y in a1.0..=a1.1 {
-                        let row = (x * d3[1] + y) * d3[2];
-                        let edge_xy = (x - q[0]).abs() == r || (y - q[1]).abs() == r;
-                        // Only the shell: interior z cells were visited at a smaller r unless x or y is on it.
-                        let mut z = a2.0;
-                        while z <= a2.1 {
-                            if edge_xy || (z - q[2]).abs() == r {
-                                if occupied[(row + z) as usize] {
-                                    let d = dist2(q, &[x, y, z], &s, first);
-                                    if d < best {
-                                        best = d;
-                                    }
+    let one = |q: &[i64; 3]| -> f64 {
+        let mut best = f64::INFINITY;
+        for r in 0..=SHELLS {
+            let span = |k: usize| -> (i64, i64) {
+                if k < first {
+                    (0, 0)
+                } else {
+                    ((q[k] - r).max(0), (q[k] + r).min(d3[k] - 1))
+                }
+            };
+            let (a0, a1, a2) = (span(0), span(1), span(2));
+            for x in a0.0..=a0.1 {
+                for y in a1.0..=a1.1 {
+                    let row = (x * d3[1] + y) * d3[2];
+                    let edge_xy = (x - q[0]).abs() == r || (y - q[1]).abs() == r;
+                    // Only the shell: interior z cells were visited at a smaller r unless x or y is on it.
+                    let mut z = a2.0;
+                    while z <= a2.1 {
+                        if edge_xy || (z - q[2]).abs() == r {
+                            if occupied[(row + z) as usize] {
+                                let d = dist2(q, &[x, y, z], &s, first);
+                                if d < best {
+                                    best = d;
                                 }
-                                z += 1;
-                            } else {
-                                z = q[2] + r; // jump across the interior to the far face
                             }
+                            z += 1;
+                        } else {
+                            z = q[2] + r; // jump across the interior to the far face
                         }
                     }
                 }
-                // Unvisited points are at least r + 1 index steps away along some axis.
-                let lb = (r + 1) as f64 * min_s;
-                let lb2 = lb * lb;
-                if (exact && best <= lb2) || best < lb2 * (1.0 - 1e-9) {
-                    return best.sqrt();
-                }
             }
-            tree.nearest(q, &s, first, exact).sqrt()
-        })
-        .collect()
+            // Unvisited points are at least r + 1 index steps away along some axis.
+            let lb = (r + 1) as f64 * min_s;
+            let lb2 = lb * lb;
+            if (exact && best <= lb2) || best < lb2 * (1.0 - 1e-9) {
+                return best.sqrt();
+            }
+        }
+        tree.get_or_init(|| KdTree::new(dst, first))
+            .nearest(q, &s, first, exact)
+            .sqrt()
+    };
+    if src.len() * (2 * SHELLS as usize + 1).pow(nd as u32) < SERIAL_BELOW {
+        return src.iter().map(one).collect();
+    }
+    src.par_iter().with_min_len(256).map(one).collect()
 }
 
 #[cfg(test)]

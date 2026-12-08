@@ -485,10 +485,45 @@ def _probability_losses(call: MetricCall) -> Optional[NDArray[np.float64]]:
         return None
 
 
+def _batch_text(call: MetricCall, indices: NDArray[np.int64]) -> Optional[NDArray[np.float64]]:
+    """Corpus BLEU from per-segment statistics summed per resample, and ROUGE (mean of per-item scores) from
+    the per-item scores gathered per resample: each text is scored once instead of once per resample."""
+    from ..text import generation as gen
+
+    name = getattr(call.fn, "__name__", "")
+    if getattr(gen, name, None) is not call.fn or call.weight is not None:
+        return None
+    refs, preds = call.y_true.tolist(), call.second.tolist()
+    try:
+        if name == "bleu":
+            kw = call.kwargs
+            if set(kw) - {"max_order", "smooth", "smooth_value", "lowercase", "tokenize", "effective_order"}:
+                return None
+            out = np.asarray(gen._bleu(refs, preds, resamples=indices, **kw).value, dtype=np.float64)
+        elif name in ("rouge_1", "rouge_2", "rouge_l", "rouge_lsum"):
+            kw = call.kwargs
+            if set(kw) - {"measure", "stemmer", "average"} or kw.get("average", "mean") != "mean":
+                return None
+            variant = {"rouge_1": "1", "rouge_2": "2", "rouge_l": "L", "rouge_lsum": "Lsum"}[name]
+            per = gen._rouge(variant, refs, preds, kw.get("measure", "fmeasure"), kw.get("stemmer"), gen._ITEMS)
+            items = np.asarray(per.value, dtype=np.float64)
+            out = np.empty(indices.shape[0])
+            step = max(1, _BATCH_ELEMENTS // max(1, indices.shape[1]))
+            for a in range(0, indices.shape[0], step):
+                out[a : a + step] = items[indices[a : a + step]].mean(axis=1)
+        else:
+            return None
+    except EvalSuiteError:
+        return None
+    return _checked(call, indices, out)
+
+
 def _batch_regression(call: MetricCall, indices: NDArray[np.int64]) -> Optional[NDArray[np.float64]]:
     from ..regression import metrics as reg
 
     name = getattr(call.fn, "__name__", "")
+    if call.items and indices.ndim == 2 and indices.shape[0] and indices.shape[1]:
+        return _batch_text(call, indices)
     if name in ("log_loss", "brier_score") and indices.ndim == 2 and indices.shape[0] and indices.shape[1]:
         losses = _probability_losses(call)
         if losses is None or losses.ndim != 1:

@@ -13,6 +13,7 @@ from collections.abc import Callable, Sequence
 from typing import Any, Literal, Optional, Protocol
 
 import numpy as np
+from numpy.typing import NDArray
 
 from .._native import PY_SUM_COMPENSATED, Vocab, core
 from ..core.exceptions import InputValidationError
@@ -215,6 +216,32 @@ def bleu(
     Statistics are summed over the corpus before the precisions are taken, which is what BLEU is defined on;
     averaging sentence BLEU is a different (and noisier) quantity: use :func:`sentence_bleu` for that.
     """
+    return _bleu(
+        references,
+        predictions,
+        max_order=max_order,
+        smooth=smooth,
+        smooth_value=smooth_value,
+        lowercase=lowercase,
+        tokenize=tokenize,
+        effective_order=effective_order,
+    )
+
+
+def _bleu(
+    references: Any,
+    predictions: Any,
+    *,
+    max_order: int = 4,
+    smooth: str = "exp",
+    smooth_value: Optional[float] = None,
+    lowercase: bool = False,
+    tokenize: Any = "13a",
+    effective_order: bool = False,
+    resamples: Optional[NDArray[np.int64]] = None,
+) -> MetricResult:
+    """:func:`bleu`; with ``resamples`` (rows of item indices), the corpus BLEU of every resample, from the
+    segment statistics summed per resample (exact integers), for the batched bootstrap."""
     if smooth_value is not None:
         smooth_value = as_float(smooth_value, "smooth_value", finite=False)
     preds = as_texts(predictions, "predictions")
@@ -223,9 +250,17 @@ def bleu(
     smooth = _check_smooth(smooth)
     tok = _tokenizer(tokenize)
     hyp_tok = _prep(preds, lowercase, tok)
+    segs = _bleu_segment_stats(hyp_tok, [_prep(rs, lowercase, tok) for rs in refs], order)
+    if resamples is not None:  # the batched bootstrap: corpus BLEU of every resample from summed statistics
+        seg = np.asarray(segs, dtype=np.int64)
+        out = np.empty(resamples.shape[0])
+        for r, idx in enumerate(resamples):
+            sums = np.bincount(idx, minlength=seg.shape[0]) @ seg  # exact integer sums
+            out[r] = _bleu_from_stats([float(v) for v in sums], order, smooth, smooth_value, effective_order)[0]
+        return MetricResult("bleu", "BLEU", out)
     acc = [0.0] * (2 + 2 * order)
-    for seg in _bleu_segment_stats(hyp_tok, [_prep(rs, lowercase, tok) for rs in refs], order):
-        for i, v in enumerate(seg):
+    for seg_stats in segs:
+        for i, v in enumerate(seg_stats):
             acc[i] += v
     stats = np.asarray(acc)
     score, precisions, bp = _bleu_from_stats(acc, order, smooth, smooth_value, effective_order)
@@ -838,6 +873,9 @@ def _rouge_triples_native(
     return out
 
 
+_ITEMS: Any = object()
+
+
 def _rouge(
     variant: str,
     references: Any,
@@ -879,6 +917,8 @@ def _rouge(
         best = max(range(len(triples)), key=lambda i: (triples[i][2], -i))  # highest F, first on ties
         scores.append(triples[best][k])
     arr = np.array(scores)
+    if average is _ITEMS:  # every item's score, for the batched bootstrap (not a public option)
+        return MetricResult("rouge", "ROUGE", arr)
     value: Any = arr if average is None else float(arr.mean())
     metric = {"1": "rouge_1", "2": "rouge_2", "L": "rouge_l", "Lsum": "rouge_lsum"}[variant]
     return MetricResult(metric, f"ROUGE-{variant}", value, {"measure": measure, "stemmer": stemmer is not None})
