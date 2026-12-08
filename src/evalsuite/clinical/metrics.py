@@ -15,7 +15,7 @@ from ..classification._common import positive_index
 from ..core.context import ClassificationContext
 from ..core.exceptions import InputValidationError, UndefinedMetricWarning, UnsupportedTaskError
 from ..core.options import as_float
-from ..core.registry import registrar
+from ..core.registry import metric
 from ..core.result import MetricResult
 from ..core.types import ArrayLike, ZeroDivision
 from ..core.validation import numeric, safe_divide, validate_zero_division
@@ -31,22 +31,6 @@ __all__ = [
 ]
 
 _C = "clinical"
-_REF_ALTMAN = "Altman DG, Bland JM. Diagnostic tests 1: sensitivity and specificity. BMJ. 1994;308(6943):1552."
-_REF_ALTMAN2 = "Altman DG, Bland JM. Diagnostic tests 2: predictive values. BMJ. 1994;309(6947):102."
-_REF_DEEKS = "Deeks JJ, Altman DG. Diagnostic tests 4: likelihood ratios. BMJ. 2004;329(7458):168-169."
-_REF_SIMEL = (
-    "Simel DL, Samsa GP, Matchar DB. Likelihood ratios with confidence: sample size estimation for "
-    "diagnostic test studies. J Clin Epidemiol. 1991;44(8):763-770."
-)
-_REF_GLAS = (
-    "Glas AS, Lijmer JG, Prins MH, Bonsel GJ, Bossuyt PMM. The diagnostic odds ratio: a single indicator "
-    "of test performance. J Clin Epidemiol. 2003;56(11):1129-1135."
-)
-_REF_YOUDEN = "Youden WJ. Index for rating diagnostic tests. Cancer. 1950;3(1):32-35."
-_REF_VICKERS = (
-    "Vickers AJ, Elkin EB. Decision curve analysis: a novel method for evaluating prediction models. "
-    "Med Decis Making. 2006;26(6):565-574."
-)
 
 
 def binary_counts(
@@ -86,16 +70,7 @@ def _params(pos_label: Any) -> dict[str, Any]:
     return {"pos_label": 1 if pos_label is None else pos_label}
 
 
-_reg = registrar(category=_C, task="binary", input_requirements=("y_true", "y_pred"))
-
-
-@_reg(
-    name="Sensitivity",
-    definition="Of the people with the condition, the proportion the test calls positive (true positive rate).",
-    formula="TP / (TP + FN)",
-    range="[0, 1]",
-    references=(_REF_ALTMAN,),
-)
+@metric("clinical")
 def sensitivity(
     y_true: ArrayLike,
     y_pred: ArrayLike,
@@ -113,14 +88,7 @@ def sensitivity(
     )
 
 
-@_reg(
-    name="Positive predictive value",
-    definition="Of the people the test calls positive, the proportion who have the condition. Depends on "
-    "prevalence.",
-    formula="TP / (TP + FP)",
-    range="[0, 1]",
-    references=(_REF_ALTMAN2,),
-)
+@metric("clinical")
 def ppv(
     y_true: ArrayLike,
     y_pred: ArrayLike,
@@ -150,13 +118,7 @@ def _need_both_classes(tp: float, fp: float, fn: float, tn: float, what: str) ->
         )
 
 
-@_reg(
-    name="Positive likelihood ratio",
-    definition="How much a positive result raises the odds of the condition: sensitivity / (1 − specificity).",
-    formula="LR+ = sensitivity / (1 − specificity)",
-    range="[0, ∞)",
-    references=(_REF_DEEKS, _REF_SIMEL),
-)
+@metric("clinical")
 def lr_positive(
     y_true: ArrayLike,
     y_pred: ArrayLike,
@@ -171,14 +133,7 @@ def lr_positive(
     return MetricResult("lr_positive", "LR+", _ratio(sens, 1 - spec, "LR+"), _params(pos_label))
 
 
-@_reg(
-    name="Negative likelihood ratio",
-    definition="How much a negative result lowers the odds of the condition: (1 − sensitivity) / specificity.",
-    formula="LR− = (1 − sensitivity) / specificity",
-    range="[0, ∞)",
-    references=(_REF_DEEKS, _REF_SIMEL),
-    higher_is_better=False,
-)
+@metric("clinical")
 def lr_negative(
     y_true: ArrayLike,
     y_pred: ArrayLike,
@@ -193,13 +148,7 @@ def lr_negative(
     return MetricResult("lr_negative", "LR−", _ratio(1 - sens, spec, "LR−"), _params(pos_label))
 
 
-@_reg(
-    name="Diagnostic odds ratio",
-    definition="Odds of a positive test in people with the condition divided by the odds in people without it.",
-    formula="DOR = (TP · TN) / (FP · FN) = LR+ / LR−",
-    range="[0, ∞)",
-    references=(_REF_GLAS,),
-)
+@metric("clinical")
 def diagnostic_odds_ratio(
     y_true: ArrayLike,
     y_pred: ArrayLike,
@@ -227,13 +176,7 @@ def diagnostic_odds_ratio(
     )
 
 
-@_reg(
-    name="Youden's J",
-    definition="Sensitivity + specificity − 1: 0 for a test no better than chance, 1 for a perfect test.",
-    formula="J = sensitivity + specificity − 1",
-    range="[−1, 1]",
-    references=(_REF_YOUDEN,),
-)
+@metric("clinical")
 def youden_j(
     y_true: ArrayLike,
     y_pred: ArrayLike,
@@ -316,15 +259,7 @@ def net_benefit_curve(
     return model, treat_all
 
 
-@_reg(
-    name="Net benefit",
-    definition="Clinical value of acting on the model at a threshold probability: true positives per person "
-    "minus false positives per person weighted by the odds of the threshold.",
-    formula="NB(pₜ) = TP/n − FP/n · pₜ / (1 − pₜ)",
-    range="(−∞, prevalence]",
-    input_requirements=("y_true", "y_prob", "threshold"),
-    references=(_REF_VICKERS,),
-)
+@metric("clinical")
 def net_benefit(
     y_true: ArrayLike,
     y_prob: ArrayLike,

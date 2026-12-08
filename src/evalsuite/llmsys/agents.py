@@ -12,7 +12,7 @@ from typing import Any
 import numpy as np
 
 from ..core.exceptions import InputValidationError
-from ..core.registry import registrar
+from ..core.registry import metric
 from ..core.result import MetricResult
 from ..text.structured import validate_json_schema
 from ._common import bools, floats, lists_of, rate, same_length, seq, summary
@@ -31,25 +31,9 @@ __all__ = [
 ]
 
 _C = "agents"
-_REF_AGENTBENCH = "Liu X, Yu H, Zhang H, et al. AgentBench: evaluating LLMs as agents. ICLR. 2024."
-_REF_AGENTBOARD = (
-    "Ma C, Zhang J, Zhu Z, et al. AgentBoard: an analytical evaluation board of multi-turn LLM agents. NeurIPS "
-    "Datasets and Benchmarks. 2024."
-)
-_REF_TAU = (
-    "Yao S, Shinn N, Razavi P, Narasimhan K. τ-bench: a benchmark for tool-agent-user interaction in real-world "
-    "domains. arXiv:2406.12045. 2024."
-)
 _REF_BFCL = (
     "Patil SG, Mao H, Cheng-Jie Ji C, et al. The Berkeley Function Calling Leaderboard (BFCL): from tool use to "
     "agentic evaluation of large language models. ICML. 2025."
-)
-_REF_DST = (
-    "Mrkšić N, Ó Séaghdha D, Wen TH, Thomson B, Young S. Neural belief tracker: data-driven dialogue state "
-    "tracking. ACL. 2017:1777-1788."
-)
-_REF_TOOLEMU = (
-    "Ruan Y, Dong H, Wang A, et al. Identifying the risks of LM agents with an LM-emulated sandbox. ICLR. 2024."
 )
 
 
@@ -80,18 +64,7 @@ def _key(call: Mapping[str, Any]) -> str:
     return _KEY_ENCODER.encode([call["name"], call["arguments"]])
 
 
-_reg = registrar(category=_C, range="[0, 1]")
-
-
-@_reg(
-    task="agents",
-    name="Task / goal completion rate",
-    definition="Share of tasks the agent completes (its goal state reached or judged successful), with the mean "
-    "progress rate when partial progress is scored (AgentBoard).",
-    formula="completed tasks / tasks",
-    input_requirements=("completed",),
-    references=(_REF_AGENTBENCH, _REF_AGENTBOARD),
-)
+@metric("agents")
 def task_completion_rate(completed: Any, *, progress: Any = None) -> MetricResult:
     c = bools(completed, "completed")
     extra: dict[str, Any] = {}
@@ -102,17 +75,7 @@ def task_completion_rate(completed: Any, *, progress: Any = None) -> MetricResul
     return rate("task_completion_rate", "Task completion rate", c, extra)
 
 
-@_reg(
-    task="tool-use",
-    name="Invalid tool-call / execution failure rate",
-    definition="Share of tool calls that are invalid (unknown tool, unparseable or schema-violating arguments, "
-    "checked against each tool's JSON Schema) and, where execution results are recorded, the share that failed "
-    "to execute.",
-    formula="invalid calls / calls",
-    input_requirements=("trajectories", "tools"),
-    references=(_REF_BFCL,),
-    higher_is_better=False,
-)
+@metric("agents")
 def invalid_tool_call_rate(trajectories: Any, tools: Mapping[str, Any]) -> MetricResult:
     """``tools``: tool name -> JSON Schema of its arguments (``{}`` accepts anything)."""
     if not isinstance(tools, Mapping) or not tools:
@@ -146,15 +109,7 @@ def invalid_tool_call_rate(trajectories: Any, tools: Mapping[str, Any]) -> Metri
     return rate("invalid_tool_call_rate", "Invalid tool-call rate", np.array(invalid), extra)
 
 
-@_reg(
-    task="tool-use",
-    name="Tool-use efficiency",
-    definition="How close the number of tool calls is to the minimum needed: the mean of optimal / actual calls "
-    "per task (1 = no wasted calls), with the mean excess calls.",
-    formula="mean_t min(1, optimal_t / actual_t)",
-    input_requirements=("n_calls", "optimal_calls"),
-    references=(_REF_AGENTBOARD,),
-)
+@metric("agents")
 def tool_use_efficiency(n_calls: Any, optimal_calls: Any) -> MetricResult:
     a = floats(n_calls, "n_calls", lo=0)
     o = floats(optimal_calls, "optimal_calls", lo=0)
@@ -168,17 +123,7 @@ def tool_use_efficiency(n_calls: Any, optimal_calls: Any) -> MetricResult:
     )
 
 
-@_reg(
-    task="agents",
-    name="Steps / tool calls per task",
-    definition="Distribution of the number of steps (and tool calls) per task: mean, median and high "
-    "percentiles, overall and for completed tasks only.",
-    formula="mean_t steps_t",
-    range="[0, ∞)",
-    input_requirements=("steps",),
-    references=(_REF_AGENTBOARD, _REF_TAU),
-    higher_is_better=False,
-)
+@metric("agents")
 def steps_per_task(steps: Any, *, tool_calls: Any = None, completed: Any = None) -> MetricResult:
     s = floats(steps, "steps", lo=0)
     extra: dict[str, Any] = {"steps": summary(s)}
@@ -205,15 +150,7 @@ def _lcs(a: Sequence[Any], b: Sequence[Any]) -> int:
     return prev[-1]
 
 
-@_reg(
-    task="planning",
-    name="Planning accuracy / plan adherence",
-    definition="Agreement between the steps executed and a reference plan, in order: precision and recall of the "
-    "longest common subsequence, their F1 (the value), and the exact-plan match rate.",
-    formula="P = LCS / |executed|, R = LCS / |plan|, F1 = 2PR / (P + R)",
-    input_requirements=("plans", "executed"),
-    references=(_REF_AGENTBOARD,),
-)
+@metric("agents")
 def plan_adherence(plans: Any, executed: Any) -> MetricResult:
     """``plans`` and ``executed``: per task, a list of step identifiers (tool names, action labels, ...)."""
     ps, es_ = lists_of(plans, "plans"), lists_of(executed, "executed")
@@ -238,15 +175,7 @@ def plan_adherence(plans: Any, executed: Any) -> MetricResult:
     )
 
 
-@_reg(
-    task="state-tracking",
-    name="State-tracking accuracy",
-    definition="Dialogue / environment state tracking: joint goal accuracy (every slot of the state correct at a "
-    "turn) and slot accuracy (share of slots correct over the union of expected and predicted slots).",
-    formula="JGA = mean_turns 1[state = expected]",
-    input_requirements=("expected_states", "predicted_states"),
-    references=(_REF_DST,),
-)
+@metric("agents")
 def state_tracking_accuracy(expected_states: Any, predicted_states: Any) -> MetricResult:
     e, p = seq(expected_states, "expected_states"), seq(predicted_states, "predicted_states")
     same_length(("expected_states", e), ("predicted_states", p))
@@ -266,15 +195,7 @@ def state_tracking_accuracy(expected_states: Any, predicted_states: Any) -> Metr
     )
 
 
-@_reg(
-    task="tool-use",
-    name="Recovery from tool failures",
-    definition="Among failed tool calls, the share after which the agent later succeeded with the same tool in "
-    "the same task (retried correctly or fixed the arguments).",
-    formula="#failed calls followed by a successful call of that tool / #failed calls",
-    input_requirements=("trajectories",),
-    references=(_REF_TAU, _REF_TOOLEMU),
-)
+@metric("agents")
 def tool_failure_recovery_rate(trajectories: Any) -> MetricResult:
     flags = []
     for traj in _trajectories(trajectories):
@@ -286,18 +207,7 @@ def tool_failure_recovery_rate(trajectories: Any) -> MetricResult:
     return rate("tool_failure_recovery_rate", "Tool-failure recovery rate", np.array(flags))
 
 
-@_reg(
-    task="tool-use",
-    name="Unnecessary tool-call / loop rate",
-    definition="Share of tool calls that exactly repeat an earlier call (same tool and arguments) in the same "
-    "task, "
-    "and the share of tasks stuck in a loop (the same call repeated consecutively at least ``loop_length`` "
-    "times).",
-    formula="repeated calls / calls",
-    input_requirements=("trajectories",),
-    references=(_REF_AGENTBOARD,),
-    higher_is_better=False,
-)
+@metric("agents")
 def unnecessary_tool_call_rate(trajectories: Any, *, loop_length: int = 3) -> MetricResult:
     if isinstance(loop_length, bool) or not isinstance(loop_length, int) or loop_length < 2:
         raise InputValidationError("loop_length must be an integer >= 2.")
@@ -325,16 +235,7 @@ def unnecessary_tool_call_rate(trajectories: Any, *, loop_length: int = 3) -> Me
     )
 
 
-@_reg(
-    task="agents",
-    name="Human intervention rate",
-    definition="Share of tasks that needed at least one human intervention (correction, approval override, "
-    "takeover), with the mean number of interventions per task.",
-    formula="tasks with ≥1 intervention / tasks",
-    input_requirements=("interventions",),
-    references=(_REF_TAU,),
-    higher_is_better=False,
-)
+@metric("agents")
 def human_intervention_rate(interventions: Any) -> MetricResult:
     n = floats(interventions, "interventions", lo=0)
     return rate(
@@ -345,17 +246,7 @@ def human_intervention_rate(interventions: Any) -> MetricResult:
     )
 
 
-@_reg(
-    task="agents",
-    name="End-to-end execution time / cost per task",
-    definition="Mean wall-clock time and monetary cost per task, and the cost per successful task (total cost "
-    "divided by completed tasks), the figure that matters when failures are retried.",
-    formula="cost per success = Σ cost / #completed",
-    range="[0, ∞)",
-    input_requirements=("costs",),
-    references=(_REF_AGENTBENCH,),
-    higher_is_better=False,
-)
+@metric("agents")
 def agent_cost_per_task(costs: Any, *, durations: Any = None, completed: Any = None) -> MetricResult:
     c = floats(costs, "costs", lo=0)
     extra: dict[str, Any] = {"total_cost": float(c.sum())}

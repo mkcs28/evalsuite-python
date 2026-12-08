@@ -107,6 +107,45 @@ def register(
     return deco
 
 
+_DOCS: Optional[dict[str, dict[str, Any]]] = None
+
+
+def _docs() -> dict[str, dict[str, Any]]:
+    """The metric catalogue (name, definition, formula, range, inputs, references, direction) of every built-in
+    metric, kept in ``evalsuite/data/metrics.json`` rather than in the code; read once."""
+    global _DOCS
+    if _DOCS is None:
+        import json
+        import os
+
+        with open(
+            os.path.join(os.path.dirname(os.path.dirname(__file__)), "data", "metrics.json"), encoding="utf-8"
+        ) as fh:
+            _DOCS = json.load(fh)
+    return _DOCS
+
+
+def metric(category: str) -> Callable[[F], F]:
+    """Register a built-in metric under ``<category>.<function name>``, documented by its entry in the metric
+    catalogue (see :func:`_docs`). Third-party code uses :func:`register` with the documentation inline."""
+
+    def deco(fn: F) -> F:
+        doc = _docs()[f"{category}.{fn.__name__}"]
+        return register(
+            category=category,
+            task=doc["task"],
+            name=doc["name"],
+            definition=doc["definition"],
+            formula=doc["formula"],
+            range=doc["range"],
+            input_requirements=tuple(doc.get("input_requirements", ())),
+            references=tuple(doc.get("references", ())),
+            higher_is_better=doc.get("higher_is_better", True),
+        )(fn)
+
+    return deco
+
+
 def list_metrics(category: Optional[str] = None) -> list[str]:
     """Sorted metric ids, optionally filtered by category (``"classification"``, ``"regression"``)."""
     if category is not None and not isinstance(category, str):

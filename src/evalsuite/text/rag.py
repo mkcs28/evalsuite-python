@@ -13,7 +13,7 @@ import numpy as np
 
 from ..core.exceptions import InputValidationError
 from ..core.options import as_list
-from ..core.registry import registrar
+from ..core.registry import metric
 from ..core.result import MetricResult
 from ..core.validation import numeric
 from ._common import per_item
@@ -31,14 +31,6 @@ _C = "rag"
 _REF_RAGAS = (
     "Es S, James J, Espinosa-Anke L, Schockaert S. RAGAS: automated evaluation of retrieval augmented "
     "generation. EACL (demos). 2024:150-158."
-)
-_REF_ARES = (
-    "Saad-Falcon J, Khattab O, Potts C, Zaharia M. ARES: an automated evaluation framework for retrieval-"
-    "augmented generation systems. NAACL. 2024:338-354."
-)
-_REF_RAGCHECKER = (
-    "Ru D, Qiu L, Hu X, et al. RAGChecker: a fine-grained framework for diagnosing retrieval-augmented "
-    "generation. NeurIPS Datasets and Benchmarks. 2024."
 )
 _REF_WILSON = (
     "Wilson EB. Probable inference, the law of succession, and statistical inference. JASA. 1927;22:209-212."
@@ -66,18 +58,7 @@ def _finish(
     )
 
 
-_reg = registrar(category=_C, task="rag", range="[0, 1]")
-
-
-@_reg(
-    name="Context precision",
-    definition="How well the retriever ranks useful chunks first: the mean of precision@k at the rank of each "
-    "relevant chunk, over the retrieved list (RAGAS context precision; average precision over retrieved "
-    "chunks).",
-    formula="Σ_k (precision@k · rel_k) / Σ_k rel_k",
-    input_requirements=("chunk_relevance",),
-    references=(_REF_RAGAS,),
-)
+@metric("rag")
 @per_item
 def context_precision(chunk_relevance: Any, *, average: Optional[str] = "mean") -> MetricResult:
     """``chunk_relevance``: per query, the relevance verdict of each retrieved chunk in rank order. Queries with
@@ -94,14 +75,7 @@ def context_precision(chunk_relevance: Any, *, average: Optional[str] = "mean") 
     return _finish("context_precision", "Context precision", per, average, {})
 
 
-@_reg(
-    name="Context recall",
-    definition="Share of the reference answer's claims that can be attributed to the retrieved context (RAGAS "
-    "context recall): did retrieval find the evidence needed?",
-    formula="reference claims supported by the context / reference claims",
-    input_requirements=("claim_attributed",),
-    references=(_REF_RAGAS, _REF_RAGCHECKER),
-)
+@metric("rag")
 @per_item
 def context_recall(claim_attributed: Any, *, average: Optional[str] = "mean") -> MetricResult:
     """``claim_attributed``: per query, one boolean per claim of the reference answer (supported by the
@@ -111,14 +85,7 @@ def context_recall(claim_attributed: Any, *, average: Optional[str] = "mean") ->
     return _finish("context_recall", "Context recall", per, average, {})
 
 
-@_reg(
-    name="Context relevance",
-    definition="Share of the retrieved context that is relevant to the question (per chunk or per sentence), "
-    "a measure of retrieval noise (ARES context relevance).",
-    formula="relevant units / retrieved units",
-    input_requirements=("unit_relevance",),
-    references=(_REF_ARES,),
-)
+@metric("rag")
 @per_item
 def context_relevance(unit_relevance: Any, *, average: Optional[str] = "mean") -> MetricResult:
     """``unit_relevance``: per query, one boolean per retrieved chunk or sentence."""
@@ -127,17 +94,7 @@ def context_relevance(unit_relevance: Any, *, average: Optional[str] = "mean") -
     return _finish("context_relevance", "Context relevance", per, average, {})
 
 
-@_reg(
-    task="operations",
-    name="Latency summary",
-    definition="Distribution of a latency (retrieval, time to first token, end-to-end): mean and the 50th, "
-    "90th, 95th and 99th percentiles (linear interpolation), in the input's unit.",
-    formula="mean and percentiles of the observed latencies",
-    range="[0, ∞)",
-    input_requirements=("latencies",),
-    references=("Dean J, Barroso LA. The tail at scale. Commun ACM. 2013;56(2):74-80.",),
-    higher_is_better=False,
-)
+@metric("rag")
 def latency_summary(latencies: Any, *, statistic: str = "p95", unit: str = "ms") -> MetricResult:
     """Latency summary; ``statistic`` (``"mean"``, ``"p50"``, ``"p90"``, ``"p95"`` or ``"p99"``) is the
     headline value and all of them are in ``params``."""
@@ -163,14 +120,7 @@ def _wilson(k: float, n: int, z: float = 1.959963984540054) -> tuple[float, floa
     return float(centre - half), float(centre + half)
 
 
-@_reg(
-    name="Task success rate",
-    definition="Share of requests the whole system resolved to specification (end-to-end query resolution, "
-    "tool-assisted task success), with a Wilson 95% interval.",
-    formula="successful tasks / tasks",
-    input_requirements=("success",),
-    references=(_REF_WILSON,),
-)
+@metric("rag")
 @per_item
 def task_success_rate(success: Any) -> MetricResult:
     """Success rate from one boolean per task."""
@@ -189,17 +139,7 @@ def task_success_rate(success: Any) -> MetricResult:
 _STAGES = ("retrieval", "generation", "evidence", "orchestration", "other")
 
 
-@_reg(
-    name="Failure attribution",
-    definition="Distribution of failed requests over the stage that caused them: retrieval (evidence not "
-    "found), evidence (found but insufficient or conflicting), generation (evidence ignored or misused), "
-    "orchestration (tools, timeouts, routing) or other.",
-    formula="failures attributed to the stage / failures",
-    range="[0, 1] per stage",
-    input_requirements=("stages",),
-    references=(_REF_RAGCHECKER,),
-    higher_is_better=None,
-)
+@metric("rag")
 def failure_attribution(stages: Any, *, stage_names: tuple[str, ...] = _STAGES) -> MetricResult:
     """``stages``: the attributed stage of each failed request (``None`` or ``"none"`` for successes, which are
     ignored). Returns the share per stage, aligned with ``labels``."""

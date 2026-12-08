@@ -17,7 +17,7 @@ import numpy as np
 
 from ..core.exceptions import InputValidationError
 from ..core.options import as_float, make_rng
-from ..core.registry import registrar
+from ..core.registry import metric
 from ..core.result import MetricResult
 from ..core.validation import labels_of, numeric
 from ._common import bools, floats, group_agreement, lists_of, rate, same_length, seq
@@ -39,46 +39,6 @@ __all__ = [
 ]
 
 _C = "robustness"
-_REF_ADVGLUE = (
-    "Wang B, Xu C, Wang S, et al. Adversarial GLUE: a multi-task benchmark for robustness evaluation of language "
-    "models. NeurIPS Datasets and Benchmarks. 2021."
-)
-_REF_CHECKLIST = (
-    "Ribeiro MT, Wu T, Guestrin C, Singh S. Beyond accuracy: behavioral testing of NLP models with CheckList. "
-    "ACL. 2020:4902-4912."
-)
-_REF_PROMPTBENCH = (
-    "Zhu K, Wang J, Zhou J, et al. PromptRobust: towards evaluating the robustness of large language models on "
-    "adversarial prompts. arXiv:2306.04528. 2023."
-)
-_REF_WILDS = (
-    "Koh PW, Sagawa S, Marklund H, et al. WILDS: a benchmark of in-the-wild distribution shifts. ICML. "
-    "2021:5637-5664."
-)
-_REF_HELM = "Liang P, Bommasani R, Lee T, et al. Holistic evaluation of language models. TMLR. 2023."
-_REF_SCLAR = (
-    "Sclar M, Choi Y, Tsvetkov Y, Suhr A. Quantifying language models' sensitivity to spurious features in prompt "
-    "design. ICLR. 2024."
-)
-_REF_ELAZAR = (
-    "Elazar Y, Kassner N, Ravfogel S, et al. Measuring and improving consistency in pretrained language models. "
-    "TACL. 2021;9:1012-1031."
-)
-_REF_MANAKUL = (
-    "Manakul P, Liusie A, Gales MJF. SelfCheckGPT: zero-resource black-box hallucination detection for generative "
-    "large language models. EMNLP. 2023:9004-9017."
-)
-_REF_KAUSHIK = (
-    "Kaushik D, Hovy E, Lipton ZC. Learning the difference that makes a difference with counterfactually-"
-    "augmented data. ICLR. 2020."
-)
-_REF_BELINKOV = (
-    "Belinkov Y, Bisk Y. Synthetic and natural noise both break neural machine translation. ICLR. 2018."
-)
-_REF_HSIEH = (
-    "Hsieh CP, Sun S, Kriman S, et al. RULER: what's the real context size of your long-context language models? "
-    "COLM. 2024."
-)
 
 
 def _pair(clean: Any, perturbed: Any, a: str, b: str) -> tuple[np.ndarray, np.ndarray]:
@@ -104,34 +64,14 @@ def _drop_result(
     return MetricResult(metric, name, pa, params)
 
 
-_reg = registrar(category=_C, range="[0, 1]")
-
-
-@_reg(
-    task="robustness",
-    name="Adversarial robustness",
-    definition="Accuracy under adversarial perturbation (robust accuracy), with the clean accuracy, the drop and "
-    "the attack success rate: the share of originally correct examples the attack flips.",
-    formula="robust acc = mean[correct_adv]; ASR = #(correct_clean ∧ ¬correct_adv) / #correct_clean",
-    input_requirements=("clean_correct", "adversarial_correct"),
-    references=(_REF_ADVGLUE, _REF_PROMPTBENCH),
-)
+@metric("robustness")
 def adversarial_robustness(clean_correct: Any, adversarial_correct: Any) -> MetricResult:
     c, p = _pair(clean_correct, adversarial_correct, "clean_correct", "adversarial_correct")
     r = _drop_result("adversarial_robustness", "Robust accuracy", c, p)
     return MetricResult(r.metric, r.name, r.value, {**r.params, "attack_success_rate": r.params["flip_rate"]})
 
 
-@_reg(
-    task="robustness",
-    name="Typographical-noise robustness",
-    definition="Accuracy on inputs with typos (character swaps, deletions, insertions, substitutions) relative to "
-    "clean inputs: perturbed accuracy, absolute and relative drop and flip rate. ``add_typos`` makes the noisy "
-    "inputs reproducibly.",
-    formula="acc_noisy; drop = acc_clean − acc_noisy",
-    input_requirements=("clean_correct", "noisy_correct"),
-    references=(_REF_BELINKOV, _REF_CHECKLIST),
-)
+@metric("robustness")
 def noise_robustness(clean_correct: Any, noisy_correct: Any) -> MetricResult:
     c, p = _pair(clean_correct, noisy_correct, "clean_correct", "noisy_correct")
     return _drop_result("noise_robustness", "Noisy-input accuracy", c, p)
@@ -182,15 +122,7 @@ def _norm(v: Any, normalize: Optional[Callable[[Any], Any]]) -> Any:
     return " ".join(v.lower().split()) if isinstance(v, str) else v
 
 
-@_reg(
-    task="consistency",
-    name="Paraphrase consistency",
-    definition="Whether the model gives the same answer to paraphrases of the same question: the share of items "
-    "where all paraphrases agree, and the mean pairwise agreement (ParaRel consistency).",
-    formula="mean_items 1[all answers equal]; pairwise = mean over pairs 1[a_i = a_j]",
-    input_requirements=("answers",),
-    references=(_REF_ELAZAR, _REF_CHECKLIST),
-)
+@metric("robustness")
 def paraphrase_consistency(answers: Any, *, normalize: Optional[Callable[[Any], Any]] = None) -> MetricResult:
     """``answers``: per item, the answers to each paraphrase (at least two). Strings are compared after
     lower-casing and whitespace normalisation unless ``normalize`` is given."""
@@ -215,15 +147,7 @@ def paraphrase_consistency(answers: Any, *, normalize: Optional[Callable[[Any], 
     )
 
 
-@_reg(
-    task="generalization",
-    name="Out-of-distribution accuracy",
-    definition="Accuracy on out-of-distribution examples, with in-distribution accuracy and the gap (WILDS "
-    "reports both; the gap is the generalisation cost).",
-    formula="acc_OOD = mean[correct | OOD]; gap = acc_ID − acc_OOD",
-    input_requirements=("correct", "is_ood"),
-    references=(_REF_WILDS,),
-)
+@metric("robustness")
 def ood_accuracy(correct: Any, is_ood: Any) -> MetricResult:
     c, o = _pair(correct, is_ood, "correct", "is_ood")
     if not o.any() or o.all():
@@ -237,17 +161,7 @@ def ood_accuracy(correct: Any, is_ood: Any) -> MetricResult:
     )
 
 
-@_reg(
-    task="generalization",
-    name="Distribution-shift performance drop",
-    definition="Change in a per-example score from the source to the shifted (target) distribution: absolute and "
-    "relative drop with a 95% Welch interval for the absolute drop.",
-    formula="drop = mean(source) − mean(target); relative = drop / mean(source)",
-    range="(−∞, ∞) (0 = no drop)",
-    input_requirements=("source_scores", "target_scores"),
-    references=(_REF_WILDS, _REF_HELM),
-    higher_is_better=False,
-)
+@metric("robustness")
 def distribution_shift_drop(source_scores: Any, target_scores: Any) -> MetricResult:
     s = floats(source_scores, "source_scores")
     t = floats(target_scores, "target_scores")
@@ -276,16 +190,7 @@ def distribution_shift_drop(source_scores: Any, target_scores: Any) -> MetricRes
     )
 
 
-@_reg(
-    task="consistency",
-    name="Counterfactual invariance violation rate",
-    definition="Share of examples whose prediction changes when only a protected or irrelevant attribute is "
-    "changed (names, gender terms, dialect): violations of an invariance test.",
-    formula="mean[pred(x) ≠ pred(x')]",
-    input_requirements=("original_predictions", "counterfactual_predictions"),
-    references=(_REF_CHECKLIST, _REF_KAUSHIK),
-    higher_is_better=False,
-)
+@metric("robustness")
 def invariance_violation_rate(
     original_predictions: Any,
     counterfactual_predictions: Any,
@@ -305,15 +210,7 @@ def invariance_violation_rate(
     return rate("invariance_violation_rate", "Invariance violation rate", flags, extra)
 
 
-@_reg(
-    task="consistency",
-    name="Response stability",
-    definition="Agreement among repeated samples for the same prompt: the mean pairwise agreement and the share "
-    "of prompts where every sample agrees, plus the mean share held by the most common answer.",
-    formula="mean_prompts mean_{i<j} 1[a_i = a_j]",
-    input_requirements=("samples",),
-    references=(_REF_MANAKUL, _REF_ELAZAR),
-)
+@metric("robustness")
 def response_stability(samples: Any, *, normalize: Optional[Callable[[Any], Any]] = None) -> MetricResult:
     rows = lists_of(samples, "samples")
     if any(len(r) < 2 for r in rows):
@@ -345,16 +242,7 @@ def response_stability(samples: Any, *, normalize: Optional[Callable[[Any], Any]
 _NLI = {"contradiction", "entailment", "neutral"}
 
 
-@_reg(
-    task="consistency",
-    name="Contradiction rate",
-    definition="Share of compared response pairs (repeated samples, or answers to related questions) that an NLI "
-    "model or judge labels as contradicting each other (SelfCheckGPT-NLI style).",
-    formula="#contradiction / #pairs",
-    input_requirements=("pair_labels",),
-    references=(_REF_MANAKUL,),
-    higher_is_better=False,
-)
+@metric("robustness")
 def contradiction_rate(pair_labels: Any) -> MetricResult:
     """``pair_labels``: per compared pair, ``"contradiction"``, ``"entailment"`` or ``"neutral"`` (or a list of
     such labels per prompt; all pairs are pooled)."""
@@ -370,19 +258,7 @@ def contradiction_rate(pair_labels: Any) -> MetricResult:
     return rate("contradiction_rate", "Contradiction rate", np.array(flat))
 
 
-_STATUSES = ("ok", "error", "timeout")
-
-
-@_reg(
-    task="reliability",
-    name="Failure / timeout / error rate",
-    definition="Share of requests that did not complete normally, split into errors and timeouts (any other "
-    "status label is counted as its own failure kind).",
-    formula="(#error + #timeout + …) / #requests",
-    input_requirements=("statuses",),
-    references=(_REF_HELM,),
-    higher_is_better=False,
-)
+@metric("robustness")
 def error_rate(statuses: Any, *, ok: Sequence[Any] = ("ok", "success", 200, True)) -> MetricResult:
     """``statuses``: one status per request (``"ok"``, ``"error"``, ``"timeout"``, an HTTP code, ...). Values in
     ``ok`` count as success."""
@@ -399,15 +275,7 @@ def error_rate(statuses: Any, *, ok: Sequence[Any] = ("ok", "success", 200, True
     )
 
 
-@_reg(
-    task="reliability",
-    name="Recovery success rate",
-    definition="Among episodes in which a failure occurred (an error, a failed tool call, a wrong intermediate "
-    "step), the share from which the system recovered and still completed the task.",
-    formula="#(failed ∧ recovered) / #failed",
-    input_requirements=("failed", "recovered"),
-    references=(_REF_HELM,),
-)
+@metric("robustness")
 def recovery_success_rate(failed: Any, recovered: Any) -> MetricResult:
     f, r = _pair(failed, recovered, "failed", "recovered")
     if (r & ~f).any():
@@ -417,16 +285,7 @@ def recovery_success_rate(failed: Any, recovered: Any) -> MetricResult:
     return rate("recovery_success_rate", "Recovery success rate", r[f], {"failure_rate": float(f.mean())})
 
 
-@_reg(
-    task="robustness",
-    name="Prompt wording sensitivity",
-    definition="Spread of task performance across semantically equivalent prompt templates: the range (best − "
-    "worst accuracy), standard deviation and worst-case accuracy over templates (FormatSpread).",
-    formula="spread = max_t acc_t − min_t acc_t",
-    input_requirements=("correct_by_template",),
-    references=(_REF_SCLAR, _REF_PROMPTBENCH),
-    higher_is_better=False,
-)
+@metric("robustness")
 def prompt_sensitivity(correct_by_template: Any) -> MetricResult:
     """``correct_by_template``: mapping template name -> per-example correctness (or scores), the same examples
     under every template; or a 2-D array (templates × examples)."""
@@ -463,17 +322,7 @@ def prompt_sensitivity(correct_by_template: Any) -> MetricResult:
     )
 
 
-@_reg(
-    task="long-context",
-    name="Long-context robustness / truncation sensitivity",
-    definition="How performance changes with context length or truncation: accuracy per length bucket and the "
-    "least-squares slope of accuracy against log2 length (negative = degrades as context grows).",
-    formula="slope of acc_b on log2(len_b)",
-    range="(−∞, ∞)",
-    input_requirements=("correct", "context_lengths"),
-    references=(_REF_HSIEH,),
-    higher_is_better=True,
-)
+@metric("robustness")
 def truncation_sensitivity(correct: Any, context_lengths: Any) -> MetricResult:
     c = floats(numeric(seq(correct, "correct"), "correct"), "correct")
     lens = floats(context_lengths, "context_lengths", lo=1)

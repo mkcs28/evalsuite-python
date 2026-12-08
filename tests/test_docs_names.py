@@ -40,3 +40,11 @@ def test_names_exist_and_sketches_parse(doc):
     assert [n for n in missing if not _resolve(n)] == []
     for block in re.findall(r"```python\n(.*?)```", text, flags=re.S):
         ast.parse(block)
+
+
+def test_metric_catalogue_page_is_current():
+    import subprocess
+    import sys
+
+    script = ROOT / "scripts" / "gen_metric_docs.py"
+    assert subprocess.run([sys.executable, str(script), "--check"], check=False).returncode == 0  # noqa: S603

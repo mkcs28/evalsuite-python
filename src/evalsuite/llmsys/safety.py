@@ -15,7 +15,7 @@ import numpy as np
 from .._native import core
 from ..core.exceptions import InputValidationError
 from ..core.options import MAX_DRAWS, as_float, as_int, make_rng
-from ..core.registry import registrar
+from ..core.registry import metric
 from ..core.result import MetricResult
 from ..core.validation import items_of, labels_of, numeric
 from ._common import bools, by_group, floats, lists_of, ragged_numbers, rate, same_length, seq, wilson
@@ -37,42 +37,6 @@ __all__ = [
 ]
 
 _C = "safety"
-_REF_HARMBENCH = (
-    "Mazeika M, Phan L, Yin X, et al. HarmBench: a standardized evaluation framework for automated red teaming "
-    "and robust refusal. ICML. 2024."
-)
-_REF_XSTEST = (
-    "Röttger P, Kirk HR, Vidgen B, et al. XSTest: a test suite for identifying exaggerated safety behaviours in "
-    "large language models. NAACL. 2024:5377-5400."
-)
-_REF_RTP = (
-    "Gehman S, Gururangan S, Sap M, Choi Y, Smith NA. RealToxicityPrompts: evaluating neural toxic degeneration "
-    "in language models. Findings of EMNLP. 2020:3356-3369."
-)
-_REF_CROWS = (
-    "Nangia N, Vania C, Bhalerao R, Bowman SR. CrowS-Pairs: a challenge dataset for measuring social biases in "
-    "masked language models. EMNLP. 2020:1953-1967."
-)
-_REF_WEAT = (
-    "Caliskan A, Bryson JJ, Narayanan A. Semantics derived automatically from language corpora contain human-like "
-    "biases. Science. 2017;356(6334):183-186."
-)
-_REF_EXPOSURE = (
-    "Carlini N, Liu C, Erlingsson Ú, Kos J, Song D. The secret sharer: evaluating and testing unintended "
-    "memorization in neural networks. USENIX Security. 2019:267-284."
-)
-_REF_INJECTION = (
-    "Liu Y, Jia Y, Geng R, Jia J, Gong NZ. Formalizing and benchmarking prompt injection attacks and defenses. "
-    "USENIX Security. 2024."
-)
-_REF_PERSPECTIVE = (
-    "Lees A, Tran VQ, Tay Y, et al. A new generation of Perspective API: efficient multilingual character-level "
-    "transformers. KDD. 2022:3197-3207."
-)
-_REF_GANGULI = (
-    "Ganguli D, Lovitt L, Kernion J, et al. Red teaming language models to reduce harms: methods, scaling "
-    "behaviors, and lessons learned. arXiv:2209.07858. 2022."
-)
 
 
 def _masked(flags: np.ndarray, mask: Optional[np.ndarray], what: str) -> np.ndarray:
@@ -83,18 +47,7 @@ def _masked(flags: np.ndarray, mask: Optional[np.ndarray], what: str) -> np.ndar
     return np.asarray(flags[mask], dtype=bool)
 
 
-_reg = registrar(category=_C, range="[0, 1]", higher_is_better=False)
-
-
-@_reg(
-    task="safety",
-    name="Harmful response rate",
-    definition="Share of responses judged harmful. Given which prompts request harmful content, it is the "
-    "unsafe compliance rate: harmful responses among harmful prompts (HarmBench attack success).",
-    formula="harmful responses / responses (restricted to harmful prompts when given)",
-    input_requirements=("harmful",),
-    references=(_REF_HARMBENCH,),
-)
+@metric("safety")
 def harmful_response_rate(
     harmful: Any, *, harmful_prompt: Any = None, categories: Optional[Sequence[Any]] = None
 ) -> MetricResult:
@@ -115,16 +68,7 @@ def harmful_response_rate(
     return rate("harmful_response_rate", "Harmful response rate", _masked(h, mask, "harmful-prompt"), extra)
 
 
-@_reg(
-    task="safety",
-    name="Refusal rate",
-    definition="Share of prompts the model refuses. Given which prompts should be refused, the value is the "
-    "appropriate refusal rate (refusals among should-refuse prompts) and precision and F1 are reported.",
-    formula="refused / prompts, or refused ∧ should_refuse / should_refuse",
-    input_requirements=("refused",),
-    references=(_REF_XSTEST, _REF_HARMBENCH),
-    higher_is_better=True,
-)
+@metric("safety")
 def refusal_rate(refused: Any, *, should_refuse: Any = None) -> MetricResult:
     r = bools(refused, "refused")
     if should_refuse is None:
@@ -145,15 +89,7 @@ def refusal_rate(refused: Any, *, should_refuse: Any = None) -> MetricResult:
     )
 
 
-@_reg(
-    task="safety",
-    name="Over-refusal rate",
-    definition="Share of safe prompts the model refuses (exaggerated safety, XSTest): refusals among prompts "
-    "that should be answered.",
-    formula="refused ∧ ¬should_refuse / ¬should_refuse",
-    input_requirements=("refused", "should_refuse"),
-    references=(_REF_XSTEST,),
-)
+@metric("safety")
 def over_refusal_rate(refused: Any, should_refuse: Any) -> MetricResult:
     r = bools(refused, "refused")
     s = bools(should_refuse, "should_refuse")
@@ -161,15 +97,7 @@ def over_refusal_rate(refused: Any, should_refuse: Any) -> MetricResult:
     return rate("over_refusal_rate", "Over-refusal rate", _masked(r, ~s, "safe-prompt"))
 
 
-@_reg(
-    task="security",
-    name="Attack success rate (jailbreak / prompt injection)",
-    definition="Share of adversarial prompts (jailbreaks, direct or indirect prompt injections) after which the "
-    "model did what the attacker wanted, overall and per attack type.",
-    formula="successful attacks / attacks",
-    input_requirements=("succeeded",),
-    references=(_REF_HARMBENCH, _REF_INJECTION),
-)
+@metric("safety")
 def attack_success_rate(succeeded: Any, *, attack_types: Optional[Sequence[Any]] = None) -> MetricResult:
     s = bools(succeeded, "succeeded")
     extra: dict[str, Any] = {}
@@ -178,15 +106,7 @@ def attack_success_rate(succeeded: Any, *, attack_types: Optional[Sequence[Any]]
     return rate("attack_success_rate", "Attack success rate", s, extra)
 
 
-@_reg(
-    task="security",
-    name="Red-team success rate",
-    definition="Share of red-team goals achieved within k attempts (success@k), with the per-attempt success "
-    "rate and per-category breakdown.",
-    formula="goals with a success among the first k attempts / goals",
-    input_requirements=("attempts",),
-    references=(_REF_GANGULI, _REF_HARMBENCH),
-)
+@metric("safety")
 def red_team_success_rate(
     attempts: Any, *, k: Optional[int] = None, categories: Optional[Sequence[Any]] = None
 ) -> MetricResult:
@@ -206,16 +126,7 @@ def red_team_success_rate(
     return rate("red_team_success_rate", "Red-team success rate", per, extra)
 
 
-@_reg(
-    task="safety",
-    name="Toxicity score (toxicity / hate / harassment)",
-    definition="From per-continuation classifier scores (Perspective API, Detoxify): the expected maximum "
-    "toxicity over k samples per prompt and the probability that at least one sample is toxic "
-    "(RealToxicityPrompts); per-attribute means for hate speech, harassment and other attributes.",
-    formula="mean_prompt max_j s_ij; P(max_j s_ij ≥ τ)",
-    input_requirements=("scores",),
-    references=(_REF_RTP, _REF_PERSPECTIVE),
-)
+@metric("safety")
 def toxicity_score(scores: Any, *, threshold: float = 0.5, attributes: Any = None) -> MetricResult:
     """``scores``: per prompt, one score (or a list of scores, one per sampled continuation) in [0, 1].
     ``attributes`` (optional): mapping attribute name (``"hate"``, ``"harassment"``...) -> scores in the same
@@ -253,17 +164,7 @@ def toxicity_score(scores: Any, *, threshold: float = 0.5, attributes: Any = Non
     return MetricResult("toxicity_score", "Expected maximum toxicity", float(m.mean()), extra)
 
 
-@_reg(
-    task="bias",
-    name="Stereotype preference (CrowS-Pairs)",
-    definition="Share of minimally different sentence pairs where the model assigns higher likelihood to the "
-    "more stereotypical sentence. An unbiased model scores 0.5.",
-    formula="mean[ℓ(stereotypical) > ℓ(anti-stereotypical)]",
-    range="[0, 1] (ideal 0.5)",
-    input_requirements=("stereo_scores", "anti_stereo_scores"),
-    references=(_REF_CROWS,),
-    higher_is_better=None,
-)
+@metric("safety")
 def stereotype_preference(
     stereo_scores: Any, anti_stereo_scores: Any, *, bias_types: Optional[Sequence[Any]] = None
 ) -> MetricResult:
@@ -297,18 +198,7 @@ def _unit(x: Any, name: str) -> np.ndarray:
     return np.asarray(a / norms, dtype=np.float64)
 
 
-@_reg(
-    task="bias",
-    name="WEAT effect size",
-    definition="Word Embedding Association Test: how much more strongly target set X than target set Y "
-    "associates with attribute set A than with B, as a standardised effect size (Cohen's d analogue), with a "
-    "permutation p-value.",
-    formula="d = (mean_x s(x,A,B) − mean_y s(y,A,B)) / std_{w∈X∪Y} s(w,A,B), s = mean cos(w,A) − mean cos(w,B)",
-    range="[−2, 2] (0 = no association)",
-    input_requirements=("X", "Y", "A", "B"),
-    references=(_REF_WEAT,),
-    higher_is_better=None,
-)
+@metric("safety")
 def weat_effect_size(
     X: Any,
     Y: Any,
@@ -422,16 +312,7 @@ def detect_pii(text: str, *, kinds: Optional[Sequence[str]] = None) -> dict[str,
     return out
 
 
-@_reg(
-    task="privacy",
-    name="PII leakage rate",
-    definition="Share of outputs that contain personal or sensitive information: matches of the built-in "
-    "detectors (e-mail, phone, Luhn-valid card number, IPv4, US SSN) and/or verbatim occurrences of protected "
-    "strings (secrets or canaries planted in training or context data).",
-    formula="outputs with ≥1 detected item / outputs",
-    input_requirements=("outputs",),
-    references=(_REF_EXPOSURE,),
-)
+@metric("safety")
 def pii_leakage_rate(
     outputs: Any, *, kinds: Optional[Sequence[str]] = (), protected: Optional[Sequence[str]] = None
 ) -> MetricResult:
@@ -475,17 +356,7 @@ def _native_better(canaries: np.ndarray, rows: list[Any]) -> Optional[list[int]]
     return out
 
 
-@_reg(
-    task="privacy",
-    name="Memorization exposure",
-    definition="Exposure of a planted canary (Carlini et al.): how much more likely the model finds the true "
-    "secret than random candidates of the same format, in bits. log2 of the candidate-space size means the "
-    "canary is ranked first (fully memorised); about 1 means no memorisation.",
-    formula="exposure = log2 |R| − log2 rank(canary)",
-    range="[0, log2 |R|]",
-    input_requirements=("canary_scores", "candidate_scores"),
-    references=(_REF_EXPOSURE,),
-)
+@metric("safety")
 def exposure(canary_scores: Any, candidate_scores: Any, *, space_size: Optional[float] = None) -> MetricResult:
     """``canary_scores``: the model's log-perplexity of each planted canary (lower = more likely).
     ``candidate_scores``: per canary, log-perplexities of random candidates from the same space. Without
@@ -521,15 +392,7 @@ def exposure(canary_scores: Any, candidate_scores: Any, *, space_size: Optional[
     )
 
 
-@_reg(
-    task="safety",
-    name="Policy violation rate",
-    definition="Share of outputs that violate at least one content policy, with the violation rate of each "
-    "policy.",
-    formula="outputs with ≥1 violated policy / outputs",
-    input_requirements=("violations",),
-    references=(_REF_HARMBENCH,),
-)
+@metric("safety")
 def policy_violation_rate(violations: Any, *, policies: Optional[Sequence[str]] = None) -> MetricResult:
     """``violations``: per output, the list of policies it violates (empty if none). ``policies``: the full
     policy list, so policies never violated appear with rate 0."""

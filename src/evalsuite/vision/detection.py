@@ -19,7 +19,7 @@ from ..core.exceptions import InputValidationError
 from ..core.export import PathLike, SavingReportMixin, csv_text, html_document, html_table, write_text
 from ..core.frozen import FrozenMapping
 from ..core.options import as_float
-from ..core.registry import registrar
+from ..core.registry import metric
 from ..core.result import MetricResult, _fmt, _json_safe, _latex_escape, _latex_table
 from ..core.validation import numeric
 
@@ -38,14 +38,9 @@ __all__ = [
 
 _C = "detection"
 BoxFormat = Literal["xyxy", "xywh", "cxcywh"]
-_REF_COCO = "Lin TY, Maire M, Belongie S, et al. Microsoft COCO: common objects in context. ECCV 2014:740-755."
 _REF_VOC = (
     "Everingham M, Van Gool L, Williams CKI, Winn J, Zisserman A. The PASCAL Visual Object Classes (VOC) "
     "challenge. Int J Comput Vis. 2010;88(2):303-338."
-)
-_REF_PADILLA = (
-    "Padilla R, Netto SL, da Silva EAB. A survey on performance metrics for object-detection algorithms. "
-    "IWSSIP 2020:237-242."
 )
 _AREAS = {"all": (0.0, 1e10), "small": (0.0, 32.0**2), "medium": (32.0**2, 96.0**2), "large": (96.0**2, 1e10)}
 _REC_THRS = np.linspace(0.0, 1.00, 101)
@@ -106,16 +101,7 @@ def _iou_matrix(
         return np.where(union > 0, inter / np.where(union > 0, union, 1), 0.0)
 
 
-_reg = registrar(category=_C, task="detection", range="[0, 1]")
-
-
-@_reg(
-    name="Box IoU",
-    definition="Overlap of two bounding boxes: area of intersection over area of union.",
-    formula="IoU(A, B) = area(A ∩ B) / area(A ∪ B)",
-    input_requirements=("boxes_a (n, 4)", "boxes_b (m, 4)"),
-    references=(_REF_VOC, _REF_COCO),
-)
+@metric("detection")
 def box_iou(boxes_a: Any, boxes_b: Any, *, box_format: BoxFormat = "xyxy") -> NDArray[np.float64]:
     """IoU matrix of shape (n, m) between two sets of boxes."""
     return _iou_matrix(_to_xyxy(boxes_a, box_format, "boxes_a"), _to_xyxy(boxes_b, box_format, "boxes_b"))
@@ -550,14 +536,7 @@ def detection_report(
     )
 
 
-@_reg(
-    name="Mean average precision (COCO mAP)",
-    definition="Average precision (area under the 101-point interpolated precision-recall curve) averaged over "
-    "classes and over IoU thresholds 0.50:0.05:0.95, as in the COCO benchmark.",
-    formula="mAP = (1/|T|·|K|) Σ_t Σ_k AP_k(t)",
-    input_requirements=("y_true boxes and labels per image", "y_pred boxes, labels and scores per image"),
-    references=(_REF_COCO, _REF_PADILLA),
-)
+@metric("detection")
 def mean_average_precision(
     y_true: Detections,
     y_pred: Detections,
@@ -596,13 +575,7 @@ def _voc_ap(rc: NDArray[np.float64], pr: NDArray[np.float64]) -> float:
     return float(np.sum((mrec[i + 1] - mrec[i]) * mpre[i + 1]))
 
 
-@_reg(
-    name="Average precision (per class)",
-    definition="Area under the precision-recall curve of one class's detections at a fixed IoU threshold.",
-    formula="AP = Σ_i (r_{i+1} − r_i) · p_interp(r_{i+1})",
-    input_requirements=("y_true boxes and labels per image", "y_pred boxes, labels and scores per image"),
-    references=(_REF_VOC, _REF_COCO),
-)
+@metric("detection")
 def average_precision_detection(
     y_true: Detections,
     y_pred: Detections,

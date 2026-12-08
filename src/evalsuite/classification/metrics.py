@@ -14,7 +14,7 @@ from .._native import array_view, core
 from ..core.context import ClassificationContext
 from ..core.exceptions import InputValidationError, MetricInputError, UnsupportedTaskError
 from ..core.options import as_float, as_int
-from ..core.registry import registrar
+from ..core.registry import metric
 from ..core.result import MetricResult
 from ..core.types import ArrayLike, FloatArray, ZeroDivision
 from ..core.validation import safe_divide, validate_zero_division
@@ -46,8 +46,6 @@ __all__ = [
 ]
 
 _C = "classification"
-_REF_SOKOLOVA = "Sokolova M, Lapalme G. A systematic analysis of performance measures for classification tasks. Information Processing & Management. 2009;45(4):427-437."
-_REF_POWERS = "Powers DMW. Evaluation: from precision, recall and F-measure to ROC, informedness, markedness and correlation. Journal of Machine Learning Technologies. 2011;2(1):37-63."
 
 
 def _ctx(y_true: ArrayLike, y_pred: Optional[ArrayLike] = None, **kw: Any) -> ClassificationContext:
@@ -82,9 +80,6 @@ def _fbeta_fn(beta: float) -> Any:
         return safe_divide((1 + b2) * tp, (1 + b2) * tp + b2 * fn_ + fp, zero_division=zd, metric=f"F{beta:g}")
 
     return fn
-
-
-_AVG_DOC = "average, labels, pos_label, sample_weight, zero_division"
 
 
 class _AveragedMetric(Protocol):
@@ -126,17 +121,9 @@ def _averaged_metric(core: Any, metric: str, name: str, doc: str) -> _AveragedMe
 
 
 # ---- label-based metrics --------------------------------------------------------------------------
-_reg = registrar(
-    category=_C, task="binary, multiclass, multilabel", input_requirements=("y_true", "y_pred"), range="[0, 1]"
-)
 
 
-@_reg(
-    name="Accuracy",
-    definition="Proportion of observations whose predicted label equals the true label (exact match for multilabel).",
-    formula="(1/n) Σ 1[ŷᵢ = yᵢ]",
-    references=(_REF_SOKOLOVA,),
-)
+@metric("classification")
 def accuracy(y_true: ArrayLike, y_pred: ArrayLike, *, sample_weight: Optional[ArrayLike] = None) -> MetricResult:
     """Accuracy. For multilabel targets this is subset accuracy (all labels of a row must match)."""
     return _accuracy(_ctx(y_true, y_pred, sample_weight=sample_weight))
@@ -154,28 +141,17 @@ def _accuracy(ctx: ClassificationContext) -> MetricResult:
     return MetricResult("accuracy", "Accuracy", float(np.average(correct, weights=ctx.weights)))
 
 
-precision = _reg(
-    name="Precision",
-    definition="Of the observations predicted positive, the proportion that are truly positive.",
-    formula="TP / (TP + FP)",
-    references=(_REF_SOKOLOVA,),
-)(_averaged_metric(_precision, "precision", "Precision", "Precision (positive predictive value)."))
+precision = metric("classification")(
+    _averaged_metric(_precision, "precision", "Precision", "Precision (positive predictive value).")
+)
 
 
-recall = _reg(
-    name="Recall (sensitivity)",
-    definition="Of the truly positive observations, the proportion predicted positive.",
-    formula="TP / (TP + FN)",
-    references=(_REF_SOKOLOVA,),
-)(_averaged_metric(_recall, "recall", "Recall", "Recall (sensitivity, true positive rate)."))
+recall = metric("classification")(
+    _averaged_metric(_recall, "recall", "Recall", "Recall (sensitivity, true positive rate).")
+)
 
 
-specificity = _reg(
-    name="Specificity",
-    definition="Of the truly negative observations, the proportion predicted negative.",
-    formula="TN / (TN + FP)",
-    references=(_REF_SOKOLOVA,),
-)(
+specificity = metric("classification")(
     _averaged_metric(
         _specificity,
         "specificity",
@@ -185,28 +161,13 @@ specificity = _reg(
 )
 
 
-npv = _reg(
-    name="Negative predictive value",
-    definition="Of the observations predicted negative, the proportion that are truly negative.",
-    formula="TN / (TN + FN)",
-    references=(_REF_POWERS,),
-)(_averaged_metric(_npv, "npv", "NPV", "Negative predictive value."))
+npv = metric("classification")(_averaged_metric(_npv, "npv", "NPV", "Negative predictive value."))
 
 
-f1 = _reg(
-    name="F1 score",
-    definition="Harmonic mean of precision and recall.",
-    formula="2·TP / (2·TP + FP + FN)",
-    references=("van Rijsbergen CJ. Information Retrieval. 2nd ed. Butterworths; 1979.", _REF_SOKOLOVA),
-)(_averaged_metric(_fbeta_fn(1.0), "f1", "F1", "F1 score."))
+f1 = metric("classification")(_averaged_metric(_fbeta_fn(1.0), "f1", "F1", "F1 score."))
 
 
-@_reg(
-    name="F-beta score",
-    definition="Weighted harmonic mean of precision and recall; beta > 1 favours recall, beta < 1 precision.",
-    formula="(1+β²)·TP / ((1+β²)·TP + β²·FN + FP)",
-    references=("van Rijsbergen CJ. Information Retrieval. 2nd ed. Butterworths; 1979.",),
-)
+@metric("classification")
 def fbeta(
     y_true: ArrayLike,
     y_pred: ArrayLike,
@@ -235,26 +196,12 @@ def fbeta(
     )
 
 
-jaccard = _reg(
-    name="Jaccard index",
-    definition="Size of the intersection over the size of the union of predicted and true positives.",
-    formula="TP / (TP + FP + FN)",
-    references=(
-        "Jaccard P. The distribution of the flora in the alpine zone. New Phytologist. 1912;11(2):37-50.",
-    ),
-)(_averaged_metric(_jaccard, "jaccard", "Jaccard", "Jaccard index (intersection over union)."))
-
-
-@_reg(
-    task="binary, multiclass",
-    name="Balanced accuracy",
-    definition="Mean recall over classes present in y_true; robust to class imbalance.",
-    formula="(1/K) Σₖ TPₖ / (TPₖ + FNₖ)",
-    range="[0, 1] (adjusted: chance = 0)",
-    references=(
-        "Brodersen KH, Ong CS, Stephan KE, Buhmann JM. The balanced accuracy and its posterior distribution. ICPR 2010:3121-3124.",
-    ),
+jaccard = metric("classification")(
+    _averaged_metric(_jaccard, "jaccard", "Jaccard", "Jaccard index (intersection over union).")
 )
+
+
+@metric("classification")
 def balanced_accuracy(
     y_true: ArrayLike, y_pred: ArrayLike, *, adjusted: bool = False, sample_weight: Optional[ArrayLike] = None
 ) -> MetricResult:
@@ -275,18 +222,7 @@ def _balanced_accuracy(ctx: ClassificationContext, *, adjusted: bool = False) ->
     return MetricResult("balanced_accuracy", "Balanced accuracy", score, {"adjusted": adjusted})
 
 
-@_reg(
-    task="binary, multiclass",
-    name="Matthews correlation coefficient",
-    definition="Correlation between true and predicted labels using all confusion-matrix cells; 0 is chance level.",
-    formula="(c·s − Σₖ pₖtₖ) / √((s² − Σₖ pₖ²)(s² − Σₖ tₖ²))",
-    range="[-1, 1]",
-    references=(
-        "Matthews BW. Comparison of the predicted and observed secondary structure of T4 phage lysozyme. Biochim Biophys Acta. 1975;405(2):442-451.",
-        "Gorodkin J. Comparing two K-category assignments by a K-category correlation coefficient. Comput Biol Chem. 2004;28(5-6):367-374.",
-        "Chicco D, Jurman G. The advantages of the Matthews correlation coefficient (MCC) over F1 score and accuracy in binary classification evaluation. BMC Genomics. 2020;21:6.",
-    ),
-)
+@metric("classification")
 def mcc(
     y_true: ArrayLike,
     y_pred: ArrayLike,
@@ -316,17 +252,7 @@ def _mcc(ctx: ClassificationContext, zero_division: ZeroDivision = "warn") -> Me
     return MetricResult("mcc", "MCC", float(value), {"zero_division": zero_division})
 
 
-@_reg(
-    task="binary, multiclass",
-    name="Cohen's kappa",
-    definition="Agreement between true and predicted labels corrected for agreement expected by chance.",
-    formula="κ = 1 − Σ wᵢⱼ Oᵢⱼ / Σ wᵢⱼ Eᵢⱼ",
-    range="[-1, 1]",
-    references=(
-        "Cohen J. A coefficient of agreement for nominal scales. Educ Psychol Meas. 1960;20(1):37-46.",
-        "Cohen J. Weighted kappa. Psychol Bull. 1968;70(4):213-220.",
-    ),
-)
+@metric("classification")
 def cohen_kappa(
     y_true: ArrayLike,
     y_pred: ArrayLike,
@@ -364,15 +290,7 @@ def _cohen_kappa(
     return MetricResult("cohen_kappa", "Cohen's kappa", float(1 - ratio), {"weights": weights})
 
 
-@_reg(
-    name="Hamming loss",
-    definition="Fraction of labels predicted incorrectly (for single-label targets equal to 1 − accuracy).",
-    formula="(1/(n·L)) Σᵢ Σₗ 1[ŷᵢₗ ≠ yᵢₗ]",
-    references=(
-        "Tsoumakas G, Katakis I. Multi-label classification: an overview. Int J Data Warehousing and Mining. 2007;3(3):1-13.",
-    ),
-    higher_is_better=False,
-)
+@metric("classification")
 def hamming_loss(
     y_true: ArrayLike, y_pred: ArrayLike, *, sample_weight: Optional[ArrayLike] = None
 ) -> MetricResult:
@@ -504,19 +422,7 @@ def _binary_target(ctx: ClassificationContext, pos_label: Any) -> FloatArray:
     return target
 
 
-@_reg(
-    name="ROC AUC",
-    definition="Area under the receiver operating characteristic curve: the probability that a random positive "
-    "is scored above a random negative (ties count half).",
-    formula="∫₀¹ TPR d(FPR)",
-    range="[0, 1] (0.5 = chance)",
-    input_requirements=("y_true", "y_prob"),
-    references=(
-        "Hanley JA, McNeil BJ. The meaning and use of the area under a receiver operating characteristic (ROC) curve. Radiology. 1982;143(1):29-36.",
-        "Fawcett T. An introduction to ROC analysis. Pattern Recognit Lett. 2006;27(8):861-874.",
-        "Hand DJ, Till RJ. A simple generalisation of the area under the ROC curve for multiple class classification problems. Mach Learn. 2001;45:171-186.",
-    ),
-)
+@metric("classification")
 def roc_auc(
     y_true: ArrayLike,
     y_prob: ArrayLike,
@@ -632,18 +538,7 @@ def _ovo_auc(ctx: ClassificationContext) -> float:
     return float(np.mean(pair_scores))
 
 
-@_reg(
-    name="Average precision (PR AUC)",
-    definition="Precision averaged over recall levels, weighting each precision by the increase in recall "
-    "(step interpolation, no trapezoidal optimism).",
-    formula="AP = Σₙ (Rₙ − Rₙ₋₁) Pₙ",
-    range="[0, 1] (chance = prevalence)",
-    input_requirements=("y_true", "y_prob"),
-    references=(
-        "Davis J, Goadrich M. The relationship between precision-recall and ROC curves. ICML 2006:233-240.",
-        "Saito T, Rehmsmeier M. The precision-recall plot is more informative than the ROC plot when evaluating binary classifiers on imbalanced datasets. PLoS ONE. 2015;10(3):e0118432.",
-    ),
-)
+@metric("classification")
 def average_precision(
     y_true: ArrayLike,
     y_prob: ArrayLike,
@@ -717,16 +612,7 @@ def pr_curve(
     return np.r_[prec[rev], 1.0], np.r_[rec[rev], 0.0], thr[rev]
 
 
-@_reg(
-    task="binary, multiclass",
-    name="Log loss (cross-entropy)",
-    definition="Negative mean log-likelihood of the true labels under the predicted probabilities.",
-    formula="−(1/n) Σᵢ log p̂ᵢ,yᵢ",
-    range="[0, ∞)",
-    input_requirements=("y_true", "y_prob"),
-    references=("Good IJ. Rational decisions. J R Stat Soc B. 1952;14(1):107-114.",),
-    higher_is_better=False,
-)
+@metric("classification")
 def log_loss(
     y_true: ArrayLike,
     y_prob: ArrayLike,
@@ -755,19 +641,7 @@ def _log_loss(ctx: ClassificationContext, pos_label: Any = None) -> MetricResult
     )
 
 
-@_reg(
-    task="binary, multiclass",
-    name="Brier score",
-    definition="Mean squared difference between predicted probabilities and the outcome; for multiclass, the "
-    "squared error summed over classes (Brier's original definition).",
-    formula="(1/n) Σᵢ Σₖ (p̂ᵢₖ − yᵢₖ)²  (binary: (1/n) Σᵢ (p̂ᵢ − yᵢ)²)",
-    range="[0, 1] binary; [0, 2] multiclass",
-    input_requirements=("y_true", "y_prob"),
-    references=(
-        "Brier GW. Verification of forecasts expressed in terms of probability. Mon Weather Rev. 1950;78(1):1-3.",
-    ),
-    higher_is_better=False,
-)
+@metric("classification")
 def brier_score(
     y_true: ArrayLike,
     y_prob: ArrayLike,
@@ -792,16 +666,7 @@ def _brier(ctx: ClassificationContext, pos_label: Any = None) -> MetricResult:
     return MetricResult("brier_score", "Brier score", float(np.average(err, weights=ctx.weights)))
 
 
-@_reg(
-    task="multiclass",
-    name="Top-k accuracy",
-    definition="Proportion of observations whose true class is among the k classes with the highest probability.",
-    formula="(1/n) Σᵢ 1[yᵢ ∈ top-k(p̂ᵢ)]",
-    input_requirements=("y_true", "y_prob"),
-    references=(
-        "Russakovsky O, et al. ImageNet Large Scale Visual Recognition Challenge. IJCV. 2015;115:211-252.",
-    ),
-)
+@metric("classification")
 def top_k_accuracy(
     y_true: ArrayLike,
     y_prob: ArrayLike,
@@ -875,19 +740,7 @@ def calibration_curve(
     return bin_true[keep] / bin_w[keep], bin_pred[keep] / bin_w[keep], bin_w[keep]
 
 
-@_reg(
-    task="binary",
-    name="Expected calibration error",
-    definition="Weighted average gap between observed frequency and mean predicted probability over probability "
-    "bins; 0 means perfectly calibrated.",
-    formula="ECE = Σ_b (n_b / n) |acc_b − conf_b|",
-    input_requirements=("y_true", "y_prob"),
-    references=(
-        "Naeini MP, Cooper GF, Hauskrecht M. Obtaining well calibrated probabilities using Bayesian binning. AAAI 2015:2901-2907.",
-        "Guo C, Pleiss G, Sun Y, Weinberger KQ. On calibration of modern neural networks. ICML 2017:1321-1330.",
-    ),
-    higher_is_better=False,
-)
+@metric("classification")
 def expected_calibration_error(
     y_true: ArrayLike,
     y_prob: ArrayLike,

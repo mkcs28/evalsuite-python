@@ -16,7 +16,6 @@ from .core.options import make_rng
 from .core.result import EvaluationResult, MetricResult
 
 _PROPORTIONS = {"precision", "recall", "specificity", "npv", "sensitivity", "ppv"}
-_MEAN_LOSSES = {"brier_score", "log_loss", "mae", "mse", "rmse", "mean_bias_error"}
 
 
 def _t_quantile(level: float, df: int) -> float:

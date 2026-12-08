@@ -25,7 +25,7 @@ from .core.exceptions import EvalSuiteError, InputValidationError, StatisticalTe
 from .core.export import PathLike, SavingReportMixin, csv_text, html_document, html_table, write_text
 from .core.frozen import FrozenMapping
 from .core.options import MAX_DRAWS, as_float, as_int, make_rng
-from .core.registry import registrar
+from .core.registry import metric
 from .core.result import MetricResult, _fmt, _json_safe, _latex_escape, _latex_table
 from .core.types import ArrayLike
 from .stats.results import TestResult
@@ -47,19 +47,6 @@ __all__ = [
 
 _C = "calibration"
 _EPS = 1e-15
-_REF_VC = (
-    "Van Calster B, McLernon DJ, van Smeden M, Wynants L, Steyerberg EW. Calibration: the Achilles heel of "
-    "predictive analytics. BMC Med. 2019;17(1):230."
-)
-_REF_COX = "Cox DR. Two further applications of a model for binary regression. Biometrika. 1958;45(3-4):562-565."
-_REF_HL = (
-    "Hosmer DW, Lemeshow S. Goodness of fit tests for the multiple logistic regression model. "
-    "Commun Stat Theory Methods. 1980;9(10):1043-1069."
-)
-_REF_NAEINI = (
-    "Naeini MP, Cooper GF, Hauskrecht M. Obtaining well calibrated probabilities using Bayesian binning. "
-    "AAAI 2015:2901-2907."
-)
 
 
 def _binary(
@@ -72,17 +59,7 @@ def _binary(
     return y, np.asarray(ctx.y_prob, dtype=np.float64), np.asarray(ctx.weights, dtype=np.float64)
 
 
-_reg = registrar(category=_C, task="binary", input_requirements=("y_true", "y_prob"))
-
-
-@_reg(
-    name="Maximum calibration error",
-    definition="Largest gap between observed frequency and mean predicted probability over probability bins.",
-    formula="MCE = max_b |acc_b − conf_b|",
-    range="[0, 1]",
-    references=(_REF_NAEINI,),
-    higher_is_better=False,
-)
+@metric("calibration")
 def maximum_calibration_error(
     y_true: ArrayLike,
     y_prob: ArrayLike,
@@ -153,15 +130,7 @@ def _need_both(y: NDArray[np.float64], what: str) -> None:
         raise InputValidationError(f"{what} needs both outcomes (0 and 1) in y_true.")
 
 
-@_reg(
-    name="Calibration slope",
-    definition="Slope b of the logistic recalibration model logit P(y=1) = a + b · logit(p). 1 is ideal; below "
-    "1 means predictions are too extreme (overfitting), above 1 too moderate.",
-    formula="logit P(y=1) = a + b · logit(p̂)",
-    range="(−∞, ∞), ideal 1",
-    references=(_REF_COX, _REF_VC),
-    higher_is_better=None,
-)
+@metric("calibration")
 def calibration_slope(
     y_true: ArrayLike,
     y_prob: ArrayLike,
@@ -176,15 +145,7 @@ def calibration_slope(
     return MetricResult("calibration_slope", "Calibration slope", float(b), {"intercept": float(a)})
 
 
-@_reg(
-    name="Calibration intercept",
-    definition="Calibration-in-the-large: intercept a of logit P(y=1) = a + logit(p) with the slope fixed at 1. "
-    "0 is ideal; negative means risks are overestimated on average, positive underestimated.",
-    formula="logit P(y=1) = a + logit(p̂)  (offset)",
-    range="(−∞, ∞), ideal 0",
-    references=(_REF_COX, _REF_VC),
-    higher_is_better=None,
-)
+@metric("calibration")
 def calibration_intercept(
     y_true: ArrayLike,
     y_prob: ArrayLike,

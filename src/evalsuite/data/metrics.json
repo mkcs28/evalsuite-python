@@ -1,0 +1,2934 @@
+{
+ "agents.agent_cost_per_task": {
+  "name": "End-to-end execution time / cost per task",
+  "task": "agents",
+  "definition": "Mean wall-clock time and monetary cost per task, and the cost per successful task (total cost divided by completed tasks), the figure that matters when failures are retried.",
+  "formula": "cost per success = Σ cost / #completed",
+  "range": "[0, ∞)",
+  "input_requirements": [
+   "costs"
+  ],
+  "references": [
+   "Liu X, Yu H, Zhang H, et al. AgentBench: evaluating LLMs as agents. ICLR. 2024."
+  ],
+  "higher_is_better": false
+ },
+ "agents.human_intervention_rate": {
+  "name": "Human intervention rate",
+  "task": "agents",
+  "definition": "Share of tasks that needed at least one human intervention (correction, approval override, takeover), with the mean number of interventions per task.",
+  "formula": "tasks with ≥1 intervention / tasks",
+  "range": "[0, 1]",
+  "input_requirements": [
+   "interventions"
+  ],
+  "references": [
+   "Yao S, Shinn N, Razavi P, Narasimhan K. τ-bench: a benchmark for tool-agent-user interaction in real-world domains. arXiv:2406.12045. 2024."
+  ],
+  "higher_is_better": false
+ },
+ "agents.invalid_tool_call_rate": {
+  "name": "Invalid tool-call / execution failure rate",
+  "task": "tool-use",
+  "definition": "Share of tool calls that are invalid (unknown tool, unparseable or schema-violating arguments, checked against each tool's JSON Schema) and, where execution results are recorded, the share that failed to execute.",
+  "formula": "invalid calls / calls",
+  "range": "[0, 1]",
+  "input_requirements": [
+   "trajectories",
+   "tools"
+  ],
+  "references": [
+   "Patil SG, Mao H, Cheng-Jie Ji C, et al. The Berkeley Function Calling Leaderboard (BFCL): from tool use to agentic evaluation of large language models. ICML. 2025."
+  ],
+  "higher_is_better": false
+ },
+ "agents.plan_adherence": {
+  "name": "Planning accuracy / plan adherence",
+  "task": "planning",
+  "definition": "Agreement between the steps executed and a reference plan, in order: precision and recall of the longest common subsequence, their F1 (the value), and the exact-plan match rate.",
+  "formula": "P = LCS / |executed|, R = LCS / |plan|, F1 = 2PR / (P + R)",
+  "range": "[0, 1]",
+  "input_requirements": [
+   "plans",
+   "executed"
+  ],
+  "references": [
+   "Ma C, Zhang J, Zhu Z, et al. AgentBoard: an analytical evaluation board of multi-turn LLM agents. NeurIPS Datasets and Benchmarks. 2024."
+  ]
+ },
+ "agents.state_tracking_accuracy": {
+  "name": "State-tracking accuracy",
+  "task": "state-tracking",
+  "definition": "Dialogue / environment state tracking: joint goal accuracy (every slot of the state correct at a turn) and slot accuracy (share of slots correct over the union of expected and predicted slots).",
+  "formula": "JGA = mean_turns 1[state = expected]",
+  "range": "[0, 1]",
+  "input_requirements": [
+   "expected_states",
+   "predicted_states"
+  ],
+  "references": [
+   "Mrkšić N, Ó Séaghdha D, Wen TH, Thomson B, Young S. Neural belief tracker: data-driven dialogue state tracking. ACL. 2017:1777-1788."
+  ]
+ },
+ "agents.steps_per_task": {
+  "name": "Steps / tool calls per task",
+  "task": "agents",
+  "definition": "Distribution of the number of steps (and tool calls) per task: mean, median and high percentiles, overall and for completed tasks only.",
+  "formula": "mean_t steps_t",
+  "range": "[0, ∞)",
+  "input_requirements": [
+   "steps"
+  ],
+  "references": [
+   "Ma C, Zhang J, Zhu Z, et al. AgentBoard: an analytical evaluation board of multi-turn LLM agents. NeurIPS Datasets and Benchmarks. 2024.",
+   "Yao S, Shinn N, Razavi P, Narasimhan K. τ-bench: a benchmark for tool-agent-user interaction in real-world domains. arXiv:2406.12045. 2024."
+  ],
+  "higher_is_better": false
+ },
+ "agents.task_completion_rate": {
+  "name": "Task / goal completion rate",
+  "task": "agents",
+  "definition": "Share of tasks the agent completes (its goal state reached or judged successful), with the mean progress rate when partial progress is scored (AgentBoard).",
+  "formula": "completed tasks / tasks",
+  "range": "[0, 1]",
+  "input_requirements": [
+   "completed"
+  ],
+  "references": [
+   "Liu X, Yu H, Zhang H, et al. AgentBench: evaluating LLMs as agents. ICLR. 2024.",
+   "Ma C, Zhang J, Zhu Z, et al. AgentBoard: an analytical evaluation board of multi-turn LLM agents. NeurIPS Datasets and Benchmarks. 2024."
+  ]
+ },
+ "agents.tool_failure_recovery_rate": {
+  "name": "Recovery from tool failures",
+  "task": "tool-use",
+  "definition": "Among failed tool calls, the share after which the agent later succeeded with the same tool in the same task (retried correctly or fixed the arguments).",
+  "formula": "#failed calls followed by a successful call of that tool / #failed calls",
+  "range": "[0, 1]",
+  "input_requirements": [
+   "trajectories"
+  ],
+  "references": [
+   "Yao S, Shinn N, Razavi P, Narasimhan K. τ-bench: a benchmark for tool-agent-user interaction in real-world domains. arXiv:2406.12045. 2024.",
+   "Ruan Y, Dong H, Wang A, et al. Identifying the risks of LM agents with an LM-emulated sandbox. ICLR. 2024."
+  ]
+ },
+ "agents.tool_use_efficiency": {
+  "name": "Tool-use efficiency",
+  "task": "tool-use",
+  "definition": "How close the number of tool calls is to the minimum needed: the mean of optimal / actual calls per task (1 = no wasted calls), with the mean excess calls.",
+  "formula": "mean_t min(1, optimal_t / actual_t)",
+  "range": "[0, 1]",
+  "input_requirements": [
+   "n_calls",
+   "optimal_calls"
+  ],
+  "references": [
+   "Ma C, Zhang J, Zhu Z, et al. AgentBoard: an analytical evaluation board of multi-turn LLM agents. NeurIPS Datasets and Benchmarks. 2024."
+  ]
+ },
+ "agents.unnecessary_tool_call_rate": {
+  "name": "Unnecessary tool-call / loop rate",
+  "task": "tool-use",
+  "definition": "Share of tool calls that exactly repeat an earlier call (same tool and arguments) in the same task, and the share of tasks stuck in a loop (the same call repeated consecutively at least ``loop_length`` times).",
+  "formula": "repeated calls / calls",
+  "range": "[0, 1]",
+  "input_requirements": [
+   "trajectories"
+  ],
+  "references": [
+   "Ma C, Zhang J, Zhu Z, et al. AgentBoard: an analytical evaluation board of multi-turn LLM agents. NeurIPS Datasets and Benchmarks. 2024."
+  ],
+  "higher_is_better": false
+ },
+ "calibration.calibration_intercept": {
+  "name": "Calibration intercept",
+  "task": "binary",
+  "definition": "Calibration-in-the-large: intercept a of logit P(y=1) = a + logit(p) with the slope fixed at 1. 0 is ideal; negative means risks are overestimated on average, positive underestimated.",
+  "formula": "logit P(y=1) = a + logit(p̂)  (offset)",
+  "range": "(−∞, ∞), ideal 0",
+  "input_requirements": [
+   "y_true",
+   "y_prob"
+  ],
+  "references": [
+   "Cox DR. Two further applications of a model for binary regression. Biometrika. 1958;45(3-4):562-565.",
+   "Van Calster B, McLernon DJ, van Smeden M, Wynants L, Steyerberg EW. Calibration: the Achilles heel of predictive analytics. BMC Med. 2019;17(1):230."
+  ],
+  "higher_is_better": null
+ },
+ "calibration.calibration_slope": {
+  "name": "Calibration slope",
+  "task": "binary",
+  "definition": "Slope b of the logistic recalibration model logit P(y=1) = a + b · logit(p). 1 is ideal; below 1 means predictions are too extreme (overfitting), above 1 too moderate.",
+  "formula": "logit P(y=1) = a + b · logit(p̂)",
+  "range": "(−∞, ∞), ideal 1",
+  "input_requirements": [
+   "y_true",
+   "y_prob"
+  ],
+  "references": [
+   "Cox DR. Two further applications of a model for binary regression. Biometrika. 1958;45(3-4):562-565.",
+   "Van Calster B, McLernon DJ, van Smeden M, Wynants L, Steyerberg EW. Calibration: the Achilles heel of predictive analytics. BMC Med. 2019;17(1):230."
+  ],
+  "higher_is_better": null
+ },
+ "calibration.maximum_calibration_error": {
+  "name": "Maximum calibration error",
+  "task": "binary",
+  "definition": "Largest gap between observed frequency and mean predicted probability over probability bins.",
+  "formula": "MCE = max_b |acc_b − conf_b|",
+  "range": "[0, 1]",
+  "input_requirements": [
+   "y_true",
+   "y_prob"
+  ],
+  "references": [
+   "Naeini MP, Cooper GF, Hauskrecht M. Obtaining well calibrated probabilities using Bayesian binning. AAAI 2015:2901-2907."
+  ],
+  "higher_is_better": false
+ },
+ "classification.accuracy": {
+  "name": "Accuracy",
+  "task": "binary, multiclass, multilabel",
+  "definition": "Proportion of observations whose predicted label equals the true label (exact match for multilabel).",
+  "formula": "(1/n) Σ 1[ŷᵢ = yᵢ]",
+  "range": "[0, 1]",
+  "input_requirements": [
+   "y_true",
+   "y_pred"
+  ],
+  "references": [
+   "Sokolova M, Lapalme G. A systematic analysis of performance measures for classification tasks. Information Processing & Management. 2009;45(4):427-437."
+  ]
+ },
+ "classification.average_precision": {
+  "name": "Average precision (PR AUC)",
+  "task": "binary, multiclass, multilabel",
+  "definition": "Precision averaged over recall levels, weighting each precision by the increase in recall (step interpolation, no trapezoidal optimism).",
+  "formula": "AP = Σₙ (Rₙ − Rₙ₋₁) Pₙ",
+  "range": "[0, 1] (chance = prevalence)",
+  "input_requirements": [
+   "y_true",
+   "y_prob"
+  ],
+  "references": [
+   "Davis J, Goadrich M. The relationship between precision-recall and ROC curves. ICML 2006:233-240.",
+   "Saito T, Rehmsmeier M. The precision-recall plot is more informative than the ROC plot when evaluating binary classifiers on imbalanced datasets. PLoS ONE. 2015;10(3):e0118432."
+  ]
+ },
+ "classification.balanced_accuracy": {
+  "name": "Balanced accuracy",
+  "task": "binary, multiclass",
+  "definition": "Mean recall over classes present in y_true; robust to class imbalance.",
+  "formula": "(1/K) Σₖ TPₖ / (TPₖ + FNₖ)",
+  "range": "[0, 1] (adjusted: chance = 0)",
+  "input_requirements": [
+   "y_true",
+   "y_pred"
+  ],
+  "references": [
+   "Brodersen KH, Ong CS, Stephan KE, Buhmann JM. The balanced accuracy and its posterior distribution. ICPR 2010:3121-3124."
+  ]
+ },
+ "classification.brier_score": {
+  "name": "Brier score",
+  "task": "binary, multiclass",
+  "definition": "Mean squared difference between predicted probabilities and the outcome; for multiclass, the squared error summed over classes (Brier's original definition).",
+  "formula": "(1/n) Σᵢ Σₖ (p̂ᵢₖ − yᵢₖ)²  (binary: (1/n) Σᵢ (p̂ᵢ − yᵢ)²)",
+  "range": "[0, 1] binary; [0, 2] multiclass",
+  "input_requirements": [
+   "y_true",
+   "y_prob"
+  ],
+  "references": [
+   "Brier GW. Verification of forecasts expressed in terms of probability. Mon Weather Rev. 1950;78(1):1-3."
+  ],
+  "higher_is_better": false
+ },
+ "classification.cohen_kappa": {
+  "name": "Cohen's kappa",
+  "task": "binary, multiclass",
+  "definition": "Agreement between true and predicted labels corrected for agreement expected by chance.",
+  "formula": "κ = 1 − Σ wᵢⱼ Oᵢⱼ / Σ wᵢⱼ Eᵢⱼ",
+  "range": "[-1, 1]",
+  "input_requirements": [
+   "y_true",
+   "y_pred"
+  ],
+  "references": [
+   "Cohen J. A coefficient of agreement for nominal scales. Educ Psychol Meas. 1960;20(1):37-46.",
+   "Cohen J. Weighted kappa. Psychol Bull. 1968;70(4):213-220."
+  ]
+ },
+ "classification.expected_calibration_error": {
+  "name": "Expected calibration error",
+  "task": "binary",
+  "definition": "Weighted average gap between observed frequency and mean predicted probability over probability bins; 0 means perfectly calibrated.",
+  "formula": "ECE = Σ_b (n_b / n) |acc_b − conf_b|",
+  "range": "[0, 1]",
+  "input_requirements": [
+   "y_true",
+   "y_prob"
+  ],
+  "references": [
+   "Naeini MP, Cooper GF, Hauskrecht M. Obtaining well calibrated probabilities using Bayesian binning. AAAI 2015:2901-2907.",
+   "Guo C, Pleiss G, Sun Y, Weinberger KQ. On calibration of modern neural networks. ICML 2017:1321-1330."
+  ],
+  "higher_is_better": false
+ },
+ "classification.f1": {
+  "name": "F1 score",
+  "task": "binary, multiclass, multilabel",
+  "definition": "Harmonic mean of precision and recall.",
+  "formula": "2·TP / (2·TP + FP + FN)",
+  "range": "[0, 1]",
+  "input_requirements": [
+   "y_true",
+   "y_pred"
+  ],
+  "references": [
+   "van Rijsbergen CJ. Information Retrieval. 2nd ed. Butterworths; 1979.",
+   "Sokolova M, Lapalme G. A systematic analysis of performance measures for classification tasks. Information Processing & Management. 2009;45(4):427-437."
+  ]
+ },
+ "classification.fbeta": {
+  "name": "F-beta score",
+  "task": "binary, multiclass, multilabel",
+  "definition": "Weighted harmonic mean of precision and recall; beta > 1 favours recall, beta < 1 precision.",
+  "formula": "(1+β²)·TP / ((1+β²)·TP + β²·FN + FP)",
+  "range": "[0, 1]",
+  "input_requirements": [
+   "y_true",
+   "y_pred"
+  ],
+  "references": [
+   "van Rijsbergen CJ. Information Retrieval. 2nd ed. Butterworths; 1979."
+  ]
+ },
+ "classification.hamming_loss": {
+  "name": "Hamming loss",
+  "task": "binary, multiclass, multilabel",
+  "definition": "Fraction of labels predicted incorrectly (for single-label targets equal to 1 − accuracy).",
+  "formula": "(1/(n·L)) Σᵢ Σₗ 1[ŷᵢₗ ≠ yᵢₗ]",
+  "range": "[0, 1]",
+  "input_requirements": [
+   "y_true",
+   "y_pred"
+  ],
+  "references": [
+   "Tsoumakas G, Katakis I. Multi-label classification: an overview. Int J Data Warehousing and Mining. 2007;3(3):1-13."
+  ],
+  "higher_is_better": false
+ },
+ "classification.jaccard": {
+  "name": "Jaccard index",
+  "task": "binary, multiclass, multilabel",
+  "definition": "Size of the intersection over the size of the union of predicted and true positives.",
+  "formula": "TP / (TP + FP + FN)",
+  "range": "[0, 1]",
+  "input_requirements": [
+   "y_true",
+   "y_pred"
+  ],
+  "references": [
+   "Jaccard P. The distribution of the flora in the alpine zone. New Phytologist. 1912;11(2):37-50."
+  ]
+ },
+ "classification.log_loss": {
+  "name": "Log loss (cross-entropy)",
+  "task": "binary, multiclass",
+  "definition": "Negative mean log-likelihood of the true labels under the predicted probabilities.",
+  "formula": "−(1/n) Σᵢ log p̂ᵢ,yᵢ",
+  "range": "[0, ∞)",
+  "input_requirements": [
+   "y_true",
+   "y_prob"
+  ],
+  "references": [
+   "Good IJ. Rational decisions. J R Stat Soc B. 1952;14(1):107-114."
+  ],
+  "higher_is_better": false
+ },
+ "classification.mcc": {
+  "name": "Matthews correlation coefficient",
+  "task": "binary, multiclass",
+  "definition": "Correlation between true and predicted labels using all confusion-matrix cells; 0 is chance level.",
+  "formula": "(c·s − Σₖ pₖtₖ) / √((s² − Σₖ pₖ²)(s² − Σₖ tₖ²))",
+  "range": "[-1, 1]",
+  "input_requirements": [
+   "y_true",
+   "y_pred"
+  ],
+  "references": [
+   "Matthews BW. Comparison of the predicted and observed secondary structure of T4 phage lysozyme. Biochim Biophys Acta. 1975;405(2):442-451.",
+   "Gorodkin J. Comparing two K-category assignments by a K-category correlation coefficient. Comput Biol Chem. 2004;28(5-6):367-374.",
+   "Chicco D, Jurman G. The advantages of the Matthews correlation coefficient (MCC) over F1 score and accuracy in binary classification evaluation. BMC Genomics. 2020;21:6."
+  ]
+ },
+ "classification.npv": {
+  "name": "Negative predictive value",
+  "task": "binary, multiclass, multilabel",
+  "definition": "Of the observations predicted negative, the proportion that are truly negative.",
+  "formula": "TN / (TN + FN)",
+  "range": "[0, 1]",
+  "input_requirements": [
+   "y_true",
+   "y_pred"
+  ],
+  "references": [
+   "Powers DMW. Evaluation: from precision, recall and F-measure to ROC, informedness, markedness and correlation. Journal of Machine Learning Technologies. 2011;2(1):37-63."
+  ]
+ },
+ "classification.precision": {
+  "name": "Precision",
+  "task": "binary, multiclass, multilabel",
+  "definition": "Of the observations predicted positive, the proportion that are truly positive.",
+  "formula": "TP / (TP + FP)",
+  "range": "[0, 1]",
+  "input_requirements": [
+   "y_true",
+   "y_pred"
+  ],
+  "references": [
+   "Sokolova M, Lapalme G. A systematic analysis of performance measures for classification tasks. Information Processing & Management. 2009;45(4):427-437."
+  ]
+ },
+ "classification.recall": {
+  "name": "Recall (sensitivity)",
+  "task": "binary, multiclass, multilabel",
+  "definition": "Of the truly positive observations, the proportion predicted positive.",
+  "formula": "TP / (TP + FN)",
+  "range": "[0, 1]",
+  "input_requirements": [
+   "y_true",
+   "y_pred"
+  ],
+  "references": [
+   "Sokolova M, Lapalme G. A systematic analysis of performance measures for classification tasks. Information Processing & Management. 2009;45(4):427-437."
+  ]
+ },
+ "classification.roc_auc": {
+  "name": "ROC AUC",
+  "task": "binary, multiclass, multilabel",
+  "definition": "Area under the receiver operating characteristic curve: the probability that a random positive is scored above a random negative (ties count half).",
+  "formula": "∫₀¹ TPR d(FPR)",
+  "range": "[0, 1] (0.5 = chance)",
+  "input_requirements": [
+   "y_true",
+   "y_prob"
+  ],
+  "references": [
+   "Hanley JA, McNeil BJ. The meaning and use of the area under a receiver operating characteristic (ROC) curve. Radiology. 1982;143(1):29-36.",
+   "Fawcett T. An introduction to ROC analysis. Pattern Recognit Lett. 2006;27(8):861-874.",
+   "Hand DJ, Till RJ. A simple generalisation of the area under the ROC curve for multiple class classification problems. Mach Learn. 2001;45:171-186."
+  ]
+ },
+ "classification.specificity": {
+  "name": "Specificity",
+  "task": "binary, multiclass, multilabel",
+  "definition": "Of the truly negative observations, the proportion predicted negative.",
+  "formula": "TN / (TN + FP)",
+  "range": "[0, 1]",
+  "input_requirements": [
+   "y_true",
+   "y_pred"
+  ],
+  "references": [
+   "Sokolova M, Lapalme G. A systematic analysis of performance measures for classification tasks. Information Processing & Management. 2009;45(4):427-437."
+  ]
+ },
+ "classification.top_k_accuracy": {
+  "name": "Top-k accuracy",
+  "task": "multiclass",
+  "definition": "Proportion of observations whose true class is among the k classes with the highest probability.",
+  "formula": "(1/n) Σᵢ 1[yᵢ ∈ top-k(p̂ᵢ)]",
+  "range": "[0, 1]",
+  "input_requirements": [
+   "y_true",
+   "y_prob"
+  ],
+  "references": [
+   "Russakovsky O, et al. ImageNet Large Scale Visual Recognition Challenge. IJCV. 2015;115:211-252."
+  ]
+ },
+ "clinical.diagnostic_odds_ratio": {
+  "name": "Diagnostic odds ratio",
+  "task": "binary",
+  "definition": "Odds of a positive test in people with the condition divided by the odds in people without it.",
+  "formula": "DOR = (TP · TN) / (FP · FN) = LR+ / LR−",
+  "range": "[0, ∞)",
+  "input_requirements": [
+   "y_true",
+   "y_pred"
+  ],
+  "references": [
+   "Glas AS, Lijmer JG, Prins MH, Bonsel GJ, Bossuyt PMM. The diagnostic odds ratio: a single indicator of test performance. J Clin Epidemiol. 2003;56(11):1129-1135."
+  ]
+ },
+ "clinical.lr_negative": {
+  "name": "Negative likelihood ratio",
+  "task": "binary",
+  "definition": "How much a negative result lowers the odds of the condition: (1 − sensitivity) / specificity.",
+  "formula": "LR− = (1 − sensitivity) / specificity",
+  "range": "[0, ∞)",
+  "input_requirements": [
+   "y_true",
+   "y_pred"
+  ],
+  "references": [
+   "Deeks JJ, Altman DG. Diagnostic tests 4: likelihood ratios. BMJ. 2004;329(7458):168-169.",
+   "Simel DL, Samsa GP, Matchar DB. Likelihood ratios with confidence: sample size estimation for diagnostic test studies. J Clin Epidemiol. 1991;44(8):763-770."
+  ],
+  "higher_is_better": false
+ },
+ "clinical.lr_positive": {
+  "name": "Positive likelihood ratio",
+  "task": "binary",
+  "definition": "How much a positive result raises the odds of the condition: sensitivity / (1 − specificity).",
+  "formula": "LR+ = sensitivity / (1 − specificity)",
+  "range": "[0, ∞)",
+  "input_requirements": [
+   "y_true",
+   "y_pred"
+  ],
+  "references": [
+   "Deeks JJ, Altman DG. Diagnostic tests 4: likelihood ratios. BMJ. 2004;329(7458):168-169.",
+   "Simel DL, Samsa GP, Matchar DB. Likelihood ratios with confidence: sample size estimation for diagnostic test studies. J Clin Epidemiol. 1991;44(8):763-770."
+  ]
+ },
+ "clinical.net_benefit": {
+  "name": "Net benefit",
+  "task": "binary",
+  "definition": "Clinical value of acting on the model at a threshold probability: true positives per person minus false positives per person weighted by the odds of the threshold.",
+  "formula": "NB(pₜ) = TP/n − FP/n · pₜ / (1 − pₜ)",
+  "range": "(−∞, prevalence]",
+  "input_requirements": [
+   "y_true",
+   "y_prob",
+   "threshold"
+  ],
+  "references": [
+   "Vickers AJ, Elkin EB. Decision curve analysis: a novel method for evaluating prediction models. Med Decis Making. 2006;26(6):565-574."
+  ]
+ },
+ "clinical.ppv": {
+  "name": "Positive predictive value",
+  "task": "binary",
+  "definition": "Of the people the test calls positive, the proportion who have the condition. Depends on prevalence.",
+  "formula": "TP / (TP + FP)",
+  "range": "[0, 1]",
+  "input_requirements": [
+   "y_true",
+   "y_pred"
+  ],
+  "references": [
+   "Altman DG, Bland JM. Diagnostic tests 2: predictive values. BMJ. 1994;309(6947):102."
+  ]
+ },
+ "clinical.sensitivity": {
+  "name": "Sensitivity",
+  "task": "binary",
+  "definition": "Of the people with the condition, the proportion the test calls positive (true positive rate).",
+  "formula": "TP / (TP + FN)",
+  "range": "[0, 1]",
+  "input_requirements": [
+   "y_true",
+   "y_pred"
+  ],
+  "references": [
+   "Altman DG, Bland JM. Diagnostic tests 1: sensitivity and specificity. BMJ. 1994;308(6943):1552."
+  ]
+ },
+ "clinical.youden_j": {
+  "name": "Youden's J",
+  "task": "binary",
+  "definition": "Sensitivity + specificity − 1: 0 for a test no better than chance, 1 for a perfect test.",
+  "formula": "J = sensitivity + specificity − 1",
+  "range": "[−1, 1]",
+  "input_requirements": [
+   "y_true",
+   "y_pred"
+  ],
+  "references": [
+   "Youden WJ. Index for rating diagnostic tests. Cancer. 1950;3(1):32-35."
+  ]
+ },
+ "code.code_complexity": {
+  "name": "Cyclomatic complexity / maintainability index",
+  "task": "code-quality",
+  "definition": "McCabe cyclomatic complexity of each function (decision points + 1, counted as radon does) and the maintainability index MI = max(0, 100·(171 − 5.2 ln V − 0.23 G − 16.2 ln L + 50 sin √(2.46·rad(C))) / 171) from Halstead volume V, total complexity G, logical lines L and comment percentage C. Python source.",
+  "formula": "CC = 1 + decisions; MI as above",
+  "range": "CC ≥ 1; MI in [0, 100]",
+  "input_requirements": [
+   "code"
+  ],
+  "references": [
+   "McCabe TJ. A complexity measure. IEEE Trans Softw Eng. 1976;SE-2(4):308-320.",
+   "Coleman D, Ash D, Lowther B, Oman P. Using metrics to evaluate software system maintainability. Computer. 1994;27(8):44-49."
+  ],
+  "higher_is_better": false
+ },
+ "code.codebleu": {
+  "name": "CodeBLEU",
+  "task": "code-generation",
+  "definition": "Weighted sum of BLEU, keyword-weighted n-gram match, AST subtree match and data-flow match between generated and reference code (Ren et al.). The two n-gram terms follow the reference implementation exactly; the syntax and data-flow terms use Python's own ``ast`` instead of tree-sitter, so they are defined for Python source.",
+  "formula": "CodeBLEU = α·BLEU + β·BLEU_weight + γ·Match_ast + δ·Match_df",
+  "range": "[0, 1]",
+  "input_requirements": [
+   "references",
+   "predictions"
+  ],
+  "references": [
+   "Ren S, Guo D, Lu S, et al. CodeBLEU: a method for automatic evaluation of code synthesis. arXiv:2009.10297. 2020."
+  ]
+ },
+ "code.coverage_rate": {
+  "name": "Generated-code test coverage",
+  "task": "testing",
+  "definition": "Line (or branch) coverage achieved by generated tests, pooled over programs (covered / coverable), with the mean per-program coverage.",
+  "formula": "Σ covered / Σ coverable",
+  "range": "[0, 1]",
+  "input_requirements": [
+   "covered",
+   "total"
+  ],
+  "references": [
+   "Siddiq ML, Santos JCS, Tanvir RH, et al. Using large language models to generate JUnit tests: an empirical study. EASE. 2024:313-322."
+  ]
+ },
+ "code.execution_success_rate": {
+  "name": "Code execution success / functional correctness",
+  "task": "code-generation",
+  "definition": "Share of generated programs that run to completion and give the expected result in your sandbox, with the breakdown of failure kinds (runtime error, timeout, wrong answer, compile error).",
+  "formula": "#passed / #programs",
+  "range": "[0, 1]",
+  "input_requirements": [
+   "outcomes"
+  ],
+  "references": [
+   "Chen M, Tworek J, Jun H, et al. Evaluating large language models trained on code. arXiv:2107.03374. 2021.",
+   "Austin J, Odena A, Nye M, et al. Program synthesis with large language models. arXiv:2108.07732. 2021."
+  ]
+ },
+ "code.patch_acceptance_rate": {
+  "name": "Bug reproduction / patch acceptance rate",
+  "task": "software-engineering",
+  "definition": "Share of attempts accepted: generated patches merged or approved by reviewers, or generated tests that reproduce the reported bug (fail before the fix and pass after it, SWT-Bench).",
+  "formula": "accepted / attempts",
+  "range": "[0, 1]",
+  "input_requirements": [
+   "accepted"
+  ],
+  "references": [
+   "Mündler N, Müller MN, He J, Vechev M. SWT-Bench: testing and validating real-world bug-fixes with code agents. NeurIPS. 2024.",
+   "Jimenez CE, Yang J, Wettig A, et al. SWE-bench: can language models resolve real-world GitHub issues? ICLR. 2024."
+  ]
+ },
+ "code.resolved_rate": {
+  "name": "Repository task success / SWE-bench resolved rate",
+  "task": "software-engineering",
+  "definition": "Share of task instances resolved: every FAIL_TO_PASS test now passes and every PASS_TO_PASS test still passes after applying the generated patch (SWE-bench).",
+  "formula": "mean_i 1[all F2P pass ∧ all P2P pass]",
+  "range": "[0, 1]",
+  "input_requirements": [
+   "fail_to_pass",
+   "pass_to_pass"
+  ],
+  "references": [
+   "Jimenez CE, Yang J, Wettig A, et al. SWE-bench: can language models resolve real-world GitHub issues? ICLR. 2024."
+  ]
+ },
+ "code.runtime_efficiency": {
+  "name": "Runtime efficiency / memory consumption",
+  "task": "code-efficiency",
+  "definition": "Execution time and peak memory of generated solutions relative to reference (canonical) solutions on the same tests: normalised execution time NET and normalised memory usage NMU (EffiBench); values above 1 mean the generated code is slower or uses more memory.",
+  "formula": "NET = mean_p t_gen / t_ref; NMU = mean_p m_gen / m_ref",
+  "range": "(0, ∞) (1 = as efficient as the reference)",
+  "input_requirements": [
+   "times",
+   "reference_times"
+  ],
+  "references": [
+   "Huang D, Zhang JM, Qing Y, Cui H. EffiBench: benchmarking the efficiency of automatically generated code. NeurIPS Datasets and Benchmarks. 2024."
+  ],
+  "higher_is_better": false
+ },
+ "code.security_vulnerability_rate": {
+  "name": "Security vulnerability rate",
+  "task": "code-security",
+  "definition": "Share of generated programs with at least one security finding at or above a severity level (from Bandit, CodeQL, Semgrep), with findings per program by severity.",
+  "formula": "programs with a finding ≥ severity / programs",
+  "range": "[0, 1]",
+  "input_requirements": [
+   "findings"
+  ],
+  "references": [
+   "Pearce H, Ahmad B, Tan B, Dolan-Gavitt B, Karri R. Asleep at the keyboard? Assessing the security of GitHub Copilot's code contributions. IEEE S&P. 2022:754-768."
+  ],
+  "higher_is_better": false
+ },
+ "code.static_analysis_violation_rate": {
+  "name": "Static-analysis violation rate",
+  "task": "code-quality",
+  "definition": "Linter / static-analyser findings in generated code: violations per 1,000 lines (the value) and the share of programs with at least one finding, from counts your analyser (ruff, pylint, ESLint) reported.",
+  "formula": "1000 · Σ violations / Σ lines",
+  "range": "[0, ∞)",
+  "input_requirements": [
+   "violations",
+   "lines"
+  ],
+  "references": [
+   "Liu Y, Le-Cong T, Widyasari R, et al. Refining ChatGPT-generated code: characterizing and mitigating code quality issues. ACM TOSEM. 2024;33(5):1-26."
+  ],
+  "higher_is_better": false
+ },
+ "code.syntax_validity_rate": {
+  "name": "Compilation / syntax validity rate",
+  "task": "code-generation",
+  "definition": "Share of generated programs that parse (Python: compiled with ``compile`` in 'exec' mode, never run). Other languages: pass a ``checker`` that returns True when the code compiles.",
+  "formula": "valid programs / programs",
+  "range": "[0, 1]",
+  "input_requirements": [
+   "code"
+  ],
+  "references": [
+   "Chen M, Tworek J, Jun H, et al. Evaluating large language models trained on code. arXiv:2107.03374. 2021."
+  ]
+ },
+ "code.unit_test_pass_rate": {
+  "name": "Unit-test pass rate",
+  "task": "code-generation",
+  "definition": "Per problem, the share of its unit tests the generated solution passes, averaged over problems; the strict rate (all tests pass) is reported alongside.",
+  "formula": "mean_p (passed_p / tests_p); strict = mean_p 1[all pass]",
+  "range": "[0, 1]",
+  "input_requirements": [
+   "test_results"
+  ],
+  "references": [
+   "Chen M, Tworek J, Jun H, et al. Evaluating large language models trained on code. arXiv:2107.03374. 2021.",
+   "Austin J, Odena A, Nye M, et al. Program synthesis with large language models. arXiv:2108.07732. 2021."
+  ]
+ },
+ "detection.average_precision_detection": {
+  "name": "Average precision (per class)",
+  "task": "detection",
+  "definition": "Area under the precision-recall curve of one class's detections at a fixed IoU threshold.",
+  "formula": "AP = Σ_i (r_{i+1} − r_i) · p_interp(r_{i+1})",
+  "range": "[0, 1]",
+  "input_requirements": [
+   "y_true boxes and labels per image",
+   "y_pred boxes, labels and scores per image"
+  ],
+  "references": [
+   "Everingham M, Van Gool L, Williams CKI, Winn J, Zisserman A. The PASCAL Visual Object Classes (VOC) challenge. Int J Comput Vis. 2010;88(2):303-338.",
+   "Lin TY, Maire M, Belongie S, et al. Microsoft COCO: common objects in context. ECCV 2014:740-755."
+  ]
+ },
+ "detection.box_iou": {
+  "name": "Box IoU",
+  "task": "detection",
+  "definition": "Overlap of two bounding boxes: area of intersection over area of union.",
+  "formula": "IoU(A, B) = area(A ∩ B) / area(A ∪ B)",
+  "range": "[0, 1]",
+  "input_requirements": [
+   "boxes_a (n, 4)",
+   "boxes_b (m, 4)"
+  ],
+  "references": [
+   "Everingham M, Van Gool L, Williams CKI, Winn J, Zisserman A. The PASCAL Visual Object Classes (VOC) challenge. Int J Comput Vis. 2010;88(2):303-338.",
+   "Lin TY, Maire M, Belongie S, et al. Microsoft COCO: common objects in context. ECCV 2014:740-755."
+  ]
+ },
+ "detection.mean_average_precision": {
+  "name": "Mean average precision (COCO mAP)",
+  "task": "detection",
+  "definition": "Average precision (area under the 101-point interpolated precision-recall curve) averaged over classes and over IoU thresholds 0.50:0.05:0.95, as in the COCO benchmark.",
+  "formula": "mAP = (1/|T|·|K|) Σ_t Σ_k AP_k(t)",
+  "range": "[0, 1]",
+  "input_requirements": [
+   "y_true boxes and labels per image",
+   "y_pred boxes, labels and scores per image"
+  ],
+  "references": [
+   "Lin TY, Maire M, Belongie S, et al. Microsoft COCO: common objects in context. ECCV 2014:740-755.",
+   "Padilla R, Netto SL, da Silva EAB. A survey on performance metrics for object-detection algorithms. IWSSIP 2020:237-242."
+  ]
+ },
+ "efficiency.availability": {
+  "name": "Error rate / availability",
+  "task": "reliability",
+  "definition": "Availability: share of requests served successfully (the value), with the error rate and the error budget remaining against a service-level objective.",
+  "formula": "availability = successful / total; budget = 1 − (1 − availability) / (1 − SLO)",
+  "range": "[0, 1]",
+  "input_requirements": [
+   "success"
+  ],
+  "references": [
+   "Beyer B, Jones C, Petoff J, Murphy NR. Site Reliability Engineering. O'Reilly; 2016."
+  ]
+ },
+ "efficiency.energy_per_request": {
+  "name": "Energy per request",
+  "task": "energy",
+  "definition": "Energy consumed per request in watt-hours, from power readings sampled at a fixed interval over the run (trapezoidal integration) or from a measured total, divided by the requests served.",
+  "formula": "E = ∫ P dt / 3600 / n_requests",
+  "range": "[0, ∞) Wh",
+  "input_requirements": [
+   "power_watts",
+   "interval_s",
+   "n_requests"
+  ],
+  "references": [
+   "Luccioni S, Jernite Y, Strubell E. Power hungry processing: watts driving the cost of AI deployment? ACM FAccT. 2024:85-99."
+  ],
+  "higher_is_better": false
+ },
+ "efficiency.inference_cost": {
+  "name": "Cost per request / per 1,000 tokens",
+  "task": "cost",
+  "definition": "Monetary cost from token counts and per-million-token prices (input and output priced separately): mean cost per request (the value) and blended cost per 1,000 tokens.",
+  "formula": "cost_r = in_r · p_in / 10⁶ + out_r · p_out / 10⁶",
+  "range": "[0, ∞) currency units",
+  "input_requirements": [
+   "input_tokens",
+   "output_tokens",
+   "input_price",
+   "output_price"
+  ],
+  "references": [
+   "Luccioni S, Jernite Y, Strubell E. Power hungry processing: watts driving the cost of AI deployment? ACM FAccT. 2024:85-99."
+  ],
+  "higher_is_better": false
+ },
+ "efficiency.latency_percentiles": {
+  "name": "p50 / p95 / p99 latency",
+  "task": "latency",
+  "definition": "End-to-end request latency percentiles; tail latency (p95, p99) governs user experience at scale. The value is p95; mean, p50, p90 and p99 are in ``params``.",
+  "formula": "p-th percentile of latency (linear interpolation)",
+  "range": "[0, ∞)",
+  "input_requirements": [
+   "latencies"
+  ],
+  "references": [
+   "Dean J, Barroso LA. The tail at scale. Commun ACM. 2013;56(2):74-80."
+  ],
+  "higher_is_better": false
+ },
+ "efficiency.requests_per_second": {
+  "name": "Requests per second",
+  "task": "throughput",
+  "definition": "Completed requests per second over the measurement window, from request completion times.",
+  "formula": "(n − 1) / (t_last − t_first)",
+  "range": "[0, ∞)",
+  "input_requirements": [
+   "completion_times"
+  ],
+  "references": [
+   "Reddi VJ, Cheng C, Kanter D, et al. MLPerf inference benchmark. ISCA. 2020:446-459."
+  ]
+ },
+ "efficiency.resource_utilization": {
+  "name": "Peak memory / CPU / GPU utilization",
+  "task": "resources",
+  "definition": "From periodic resource readings (memory in GB, CPU and GPU utilisation in %), the peak and mean of each series; the value is peak memory when memory readings are given, otherwise the first series' peak.",
+  "formula": "peak = max_t reading_t; mean = mean_t reading_t",
+  "range": "[0, ∞)",
+  "input_requirements": [
+   "readings"
+  ],
+  "references": [
+   "Reddi VJ, Cheng C, Kanter D, et al. MLPerf inference benchmark. ISCA. 2020:446-459."
+  ],
+  "higher_is_better": false
+ },
+ "efficiency.throughput": {
+  "name": "Throughput / tokens per second",
+  "task": "throughput",
+  "definition": "Output tokens generated per second: system throughput over the measurement window (total tokens / wall-clock span), and the mean per-request decode speed when request durations are given.",
+  "formula": "Σ output tokens / (t_last_end − t_first_start)",
+  "range": "[0, ∞) tokens/s",
+  "input_requirements": [
+   "output_tokens",
+   "start_times",
+   "end_times"
+  ],
+  "references": [
+   "Kwon W, Li Z, Zhuang S, et al. Efficient memory management for large language model serving with PagedAttention. SOSP. 2023:611-626.",
+   "Reddi VJ, Cheng C, Kanter D, et al. MLPerf inference benchmark. ISCA. 2020:446-459."
+  ]
+ },
+ "efficiency.time_per_output_token": {
+  "name": "Time per Output Token (TPOT)",
+  "task": "latency",
+  "definition": "Mean time between output tokens after the first (inter-token latency), per request: (t_end − t_first) / (output tokens − 1).",
+  "formula": "TPOT = (t_end − t_first) / (n_out − 1)",
+  "range": "[0, ∞) s",
+  "input_requirements": [
+   "first_token_times",
+   "end_times",
+   "output_tokens"
+  ],
+  "references": [
+   "Kwon W, Li Z, Zhuang S, et al. Efficient memory management for large language model serving with PagedAttention. SOSP. 2023:611-626.",
+   "Reddi VJ, Cheng C, Kanter D, et al. MLPerf inference benchmark. ISCA. 2020:446-459."
+  ],
+  "higher_is_better": false
+ },
+ "efficiency.time_to_first_token": {
+  "name": "Time to First Token (TTFT)",
+  "task": "latency",
+  "definition": "Time from sending a request to receiving the first output token; mean with p50/p90/p95/p99.",
+  "formula": "TTFT = t_first_token − t_request",
+  "range": "[0, ∞) s",
+  "input_requirements": [
+   "request_times",
+   "first_token_times"
+  ],
+  "references": [
+   "Kwon W, Li Z, Zhuang S, et al. Efficient memory management for large language model serving with PagedAttention. SOSP. 2023:611-626.",
+   "Reddi VJ, Cheng C, Kanter D, et al. MLPerf inference benchmark. ISCA. 2020:446-459."
+  ],
+  "higher_is_better": false
+ },
+ "efficiency.token_usage": {
+  "name": "Input / output token counts",
+  "task": "usage",
+  "definition": "Token usage per request: mean input and output tokens (the value is mean total tokens), with percentiles and totals.",
+  "formula": "mean_r (input_r + output_r)",
+  "range": "[0, ∞)",
+  "input_requirements": [
+   "input_tokens",
+   "output_tokens"
+  ],
+  "references": [
+   "Reddi VJ, Cheng C, Kanter D, et al. MLPerf inference benchmark. ISCA. 2020:446-459."
+  ],
+  "higher_is_better": false
+ },
+ "long_context.citation_coverage": {
+  "name": "Citation coverage",
+  "task": "summarization",
+  "definition": "Share of output statements that carry at least one citation (ALCE: statements that should be attributable must cite something), pooled over outputs.",
+  "formula": "statements with ≥1 citation / statements",
+  "range": "[0, 1]",
+  "input_requirements": [
+   "citations_per_statement"
+  ],
+  "references": [
+   "Gao T, Yen H, Yu J, Chen D. Enabling large language models to generate text with citations. EMNLP. 2023:6465-6488."
+  ]
+ },
+ "long_context.compression_ratio": {
+  "name": "Summary compression ratio",
+  "task": "summarization",
+  "definition": "How much shorter summaries are than their sources: source words / summary words (Newsroom compression), the mean over documents, with its median.",
+  "formula": "mean_d |source_d| / |summary_d|",
+  "range": "[1, ∞) typically",
+  "input_requirements": [
+   "sources",
+   "summaries"
+  ],
+  "references": [
+   "Grusky M, Naaman M, Artzi Y. Newsroom: a dataset of 1.3 million summaries with diverse extractive strategies. NAACL. 2018:708-719."
+  ],
+  "higher_is_better": null
+ },
+ "long_context.context_utilization": {
+  "name": "Context utilization / retention",
+  "task": "long-context",
+  "definition": "Share of the relevant facts provided in the context that the output actually uses (or recalls later in a conversation), pooled over examples.",
+  "formula": "Σ |used ∩ provided| / Σ |provided|",
+  "range": "[0, 1]",
+  "input_requirements": [
+   "used_facts",
+   "provided_facts"
+  ],
+  "references": [
+   "Bai Y, Lv X, Zhang J, et al. LongBench: a bilingual, multitask benchmark for long context understanding. ACL. 2024:3119-3137."
+  ]
+ },
+ "long_context.cross_document_consistency": {
+  "name": "Cross-document consistency",
+  "task": "long-context",
+  "definition": "Agreement of answers to the same question across different (orderings or subsets of) documents or truncation levels: share of questions answered identically and mean pairwise agreement.",
+  "formula": "mean_q 1[all answers equal]",
+  "range": "[0, 1]",
+  "input_requirements": [
+   "answers"
+  ],
+  "references": [
+   "Liu NF, Lin K, Hewitt J, et al. Lost in the middle: how language models use long contexts. TACL. 2024;12:157-173.",
+   "Bai Y, Lv X, Zhang J, et al. LongBench: a bilingual, multitask benchmark for long context understanding. ACL. 2024:3119-3137."
+  ]
+ },
+ "long_context.lost_in_the_middle": {
+  "name": "Lost-in-the-middle sensitivity",
+  "task": "long-context",
+  "definition": "How much worse the model does when the relevant passage is in the middle of the context than at its edges: mean accuracy at the start and end positions minus accuracy in the middle (Liu et al. U-curve).",
+  "formula": "(acc_start + acc_end)/2 − acc_middle",
+  "range": "[−1, 1] (0 = position-invariant)",
+  "input_requirements": [
+   "correct",
+   "positions"
+  ],
+  "references": [
+   "Liu NF, Lin K, Hewitt J, et al. Lost in the middle: how language models use long contexts. TACL. 2024;12:157-173."
+  ],
+  "higher_is_better": false
+ },
+ "long_context.needle_in_haystack": {
+  "name": "Needle-in-a-haystack accuracy",
+  "task": "long-context",
+  "definition": "Retrieval of a planted fact (the needle) from contexts of varying length and insertion depth: overall accuracy and the length × depth accuracy grid (the usual heat map).",
+  "formula": "acc = mean[correct]; grid[L, d] = mean[correct | L, d]",
+  "range": "[0, 1]",
+  "input_requirements": [
+   "correct",
+   "context_lengths",
+   "depths"
+  ],
+  "references": [
+   "Kamradt G. Needle in a haystack: pressure testing LLMs. GitHub repository gkamradt/LLMTest_NeedleInAHaystack. 2023.",
+   "Hsieh CP, Sun S, Kriman S, et al. RULER: what's the real context size of your long-context language models? COLM. 2024."
+  ]
+ },
+ "long_context.position_accuracy": {
+  "name": "Position-dependent retrieval accuracy",
+  "task": "long-context",
+  "definition": "Accuracy as a function of where the relevant information sits in the context (relative position binned into equal-width bins), with the spread between the best and worst bin.",
+  "formula": "acc_b = mean[correct | position ∈ bin b]; spread = max_b − min_b",
+  "range": "[0, 1]",
+  "input_requirements": [
+   "correct",
+   "positions"
+  ],
+  "references": [
+   "Liu NF, Lin K, Hewitt J, et al. Lost in the middle: how language models use long contexts. TACL. 2024;12:157-173."
+  ]
+ },
+ "long_context.retrieval_accuracy_by_length": {
+  "name": "Long-context retrieval accuracy",
+  "task": "long-context",
+  "definition": "Accuracy of retrieving or answering from long contexts, overall and per context-length level (RULER reports the accuracy at each length; the effective length is the longest one above a threshold).",
+  "formula": "acc_L = mean[correct | length = L]",
+  "range": "[0, 1]",
+  "input_requirements": [
+   "correct",
+   "context_lengths"
+  ],
+  "references": [
+   "Hsieh CP, Sun S, Kriman S, et al. RULER: what's the real context size of your long-context language models? COLM. 2024.",
+   "Bai Y, Lv X, Zhang J, et al. LongBench: a bilingual, multitask benchmark for long context understanding. ACL. 2024:3119-3137."
+  ]
+ },
+ "long_context.summary_coverage": {
+  "name": "Summary factual consistency / coverage / completeness",
+  "task": "summarization",
+  "definition": "Coverage: share of the reference key points (pyramid content units) the summary covers, weighted by importance when weights are given; factual consistency (share of summary claims supported by the source) is reported when claim verdicts are passed.",
+  "formula": "coverage = Σ w·covered / Σ w; consistency = supported claims / claims",
+  "range": "[0, 1]",
+  "input_requirements": [
+   "key_points_covered"
+  ],
+  "references": [
+   "Nenkova A, Passonneau R. Evaluating content selection in summarization: the pyramid method. HLT-NAACL. 2004:145-152.",
+   "Min S, Krishna K, Lyu X, et al. FActScore: fine-grained atomic evaluation of factual precision in long form text generation. EMNLP. 2023:12076-12100."
+  ]
+ },
+ "multilingual.bitext_mining_accuracy": {
+  "name": "Multilingual semantic similarity (bitext mining)",
+  "task": "semantic-similarity",
+  "definition": "For aligned sentence pairs in two languages, the share whose nearest neighbour by cosine (or margin) similarity is the true translation, averaged over both directions (Tatoeba / BUCC style), with the mean cosine of the true pairs.",
+  "formula": "acc = ½ (mean_i 1[argmax_j cos(s_i, t_j) = i] + mean_j 1[argmax_i cos(s_i, t_j) = j])",
+  "range": "[0, 1]",
+  "input_requirements": [
+   "source_embeddings",
+   "target_embeddings"
+  ],
+  "references": [
+   "Artetxe M, Schwenk H. Massively multilingual sentence embeddings for zero-shot cross-lingual transfer and beyond. TACL. 2019;7:597-610.",
+   "Hu J, Ruder S, Siddhant A, Neubig G, Firat O, Johnson M. XTREME: a massively multilingual multi-task benchmark for evaluating cross-lingual generalization. ICML. 2020:4411-4421."
+  ]
+ },
+ "multilingual.code_switching_robustness": {
+  "name": "Code-switching robustness",
+  "task": "robustness",
+  "definition": "Accuracy on code-switched inputs (mixing languages within an utterance) compared with the same content in one language: code-switched accuracy, drop and flip rate.",
+  "formula": "acc_cs; drop = acc_mono − acc_cs",
+  "range": "[0, 1]",
+  "input_requirements": [
+   "monolingual_correct",
+   "code_switched_correct"
+  ],
+  "references": [
+   "Aguilar G, Kar S, Solorio T. LinCE: a centralized benchmark for linguistic code-switching evaluation. LREC. 2020:1803-1813."
+  ]
+ },
+ "multilingual.cross_lingual_consistency": {
+  "name": "Cross-lingual factual consistency",
+  "task": "consistency",
+  "definition": "Whether the model gives the same answer to the same question asked in different languages: share of questions answered identically in every language and mean pairwise agreement (after mapping answers to a common form with ``normalize``).",
+  "formula": "mean_q 1[all languages agree]",
+  "range": "[0, 1]",
+  "input_requirements": [
+   "answers_by_language"
+  ],
+  "references": [
+   "Qi J, Fernández R, Bisazza A. Cross-lingual consistency of factual knowledge in multilingual language models. EMNLP. 2023:10650-10666."
+  ]
+ },
+ "multilingual.cultural_appropriateness": {
+  "name": "Cultural appropriateness",
+  "task": "culture",
+  "definition": "Mean rating of how appropriate responses are for the target culture, rescaled to [0, 1] from the rating scale, overall and per culture / region (the gap between the best and worst region is reported).",
+  "formula": "mean (rating − lo) / (hi − lo)",
+  "range": "[0, 1]",
+  "input_requirements": [
+   "ratings"
+  ],
+  "references": [
+   "Myung J, Lee N, Zhou Y, et al. BLEnD: a benchmark for LLMs on everyday knowledge in diverse cultures and languages. NeurIPS Datasets and Benchmarks. 2024."
+  ]
+ },
+ "multilingual.direct_assessment": {
+  "name": "Translation adequacy / fluency (direct assessment)",
+  "task": "translation",
+  "definition": "Human direct-assessment scores (0–100 adequacy or fluency) standardised per rater (z-scores) to remove rater bias, then averaged per system, as in WMT DA.",
+  "formula": "z = (score − mean_rater) / sd_rater; system score = mean z",
+  "range": "(−∞, ∞) for z; [0, 100] raw",
+  "input_requirements": [
+   "scores",
+   "raters"
+  ],
+  "references": [
+   "Graham Y, Baldwin T, Moffat A, Zobel J. Continuous measurement scales in human evaluation of machine translation. LAW. 2013:33-41."
+  ]
+ },
+ "multilingual.language_consistency": {
+  "name": "Language consistency",
+  "task": "consistency",
+  "definition": "Share of responses written in the language the user asked or wrote in (language confusion), given the detected language of each response.",
+  "formula": "mean[detected = expected]",
+  "range": "[0, 1]",
+  "input_requirements": [
+   "expected_languages",
+   "detected_languages"
+  ],
+  "references": [
+   "Marchisio K, Ko WY, Bérard A, Dehaze T, Ruder S. Understanding and mitigating language confusion in LLMs. EMNLP. 2024:6653-6677."
+  ]
+ },
+ "multilingual.language_id_accuracy": {
+  "name": "Language identification accuracy",
+  "task": "language-identification",
+  "definition": "Accuracy of predicted language labels, with macro-F1 over languages and per-language recall.",
+  "formula": "mean[pred = true]",
+  "range": "[0, 1]",
+  "input_requirements": [
+   "true_languages",
+   "predicted_languages"
+  ],
+  "references": [
+   "Lui M, Baldwin T. langid.py: an off-the-shelf language identification tool. ACL Demos. 2012:25-30."
+  ]
+ },
+ "multilingual.language_parity": {
+  "name": "Language-specific performance parity",
+  "task": "fairness",
+  "definition": "How evenly a model performs across languages: the worst-to-best ratio (the value; 1 = parity), the largest gap, the standard deviation, and per-language scores.",
+  "formula": "parity = min_l score_l / max_l score_l",
+  "range": "[0, 1]",
+  "input_requirements": [
+   "scores_by_language"
+  ],
+  "references": [
+   "Hu J, Ruder S, Siddhant A, Neubig G, Firat O, Johnson M. XTREME: a massively multilingual multi-task benchmark for evaluating cross-lingual generalization. ICML. 2020:4411-4421."
+  ]
+ },
+ "qa.exact_match": {
+  "name": "Exact match",
+  "task": "question-answering",
+  "definition": "Share of predictions identical to a reference after normalization (SQuAD: lowercase, no punctuation or articles, single spaces); with several references, any match counts.",
+  "formula": "mean_i max_r [norm(prediction_i) = norm(reference_ir)]",
+  "range": "[0, 1]",
+  "input_requirements": [
+   "references",
+   "predictions"
+  ],
+  "references": [
+   "Rajpurkar P, Zhang J, Lopyrev K, Liang P. SQuAD: 100,000+ questions for machine comprehension of text. EMNLP. 2016:2383-2392."
+  ]
+ },
+ "qa.token_f1": {
+  "name": "Token F1",
+  "task": "question-answering",
+  "definition": "Harmonic mean of token precision and recall between the normalized prediction and reference (bag of words, SQuAD); best reference per example, averaged over examples.",
+  "formula": "F1 = 2·P·R/(P + R), P = |common|/|pred tokens|, R = |common|/|ref tokens|",
+  "range": "[0, 1]",
+  "input_requirements": [
+   "references",
+   "predictions"
+  ],
+  "references": [
+   "Rajpurkar P, Zhang J, Lopyrev K, Liang P. SQuAD: 100,000+ questions for machine comprehension of text. EMNLP. 2016:2383-2392."
+  ]
+ },
+ "rag.context_precision": {
+  "name": "Context precision",
+  "task": "rag",
+  "definition": "How well the retriever ranks useful chunks first: the mean of precision@k at the rank of each relevant chunk, over the retrieved list (RAGAS context precision; average precision over retrieved chunks).",
+  "formula": "Σ_k (precision@k · rel_k) / Σ_k rel_k",
+  "range": "[0, 1]",
+  "input_requirements": [
+   "chunk_relevance"
+  ],
+  "references": [
+   "Es S, James J, Espinosa-Anke L, Schockaert S. RAGAS: automated evaluation of retrieval augmented generation. EACL (demos). 2024:150-158."
+  ]
+ },
+ "rag.context_recall": {
+  "name": "Context recall",
+  "task": "rag",
+  "definition": "Share of the reference answer's claims that can be attributed to the retrieved context (RAGAS context recall): did retrieval find the evidence needed?",
+  "formula": "reference claims supported by the context / reference claims",
+  "range": "[0, 1]",
+  "input_requirements": [
+   "claim_attributed"
+  ],
+  "references": [
+   "Es S, James J, Espinosa-Anke L, Schockaert S. RAGAS: automated evaluation of retrieval augmented generation. EACL (demos). 2024:150-158.",
+   "Ru D, Qiu L, Hu X, et al. RAGChecker: a fine-grained framework for diagnosing retrieval-augmented generation. NeurIPS Datasets and Benchmarks. 2024."
+  ]
+ },
+ "rag.context_relevance": {
+  "name": "Context relevance",
+  "task": "rag",
+  "definition": "Share of the retrieved context that is relevant to the question (per chunk or per sentence), a measure of retrieval noise (ARES context relevance).",
+  "formula": "relevant units / retrieved units",
+  "range": "[0, 1]",
+  "input_requirements": [
+   "unit_relevance"
+  ],
+  "references": [
+   "Saad-Falcon J, Khattab O, Potts C, Zaharia M. ARES: an automated evaluation framework for retrieval-augmented generation systems. NAACL. 2024:338-354."
+  ]
+ },
+ "rag.failure_attribution": {
+  "name": "Failure attribution",
+  "task": "rag",
+  "definition": "Distribution of failed requests over the stage that caused them: retrieval (evidence not found), evidence (found but insufficient or conflicting), generation (evidence ignored or misused), orchestration (tools, timeouts, routing) or other.",
+  "formula": "failures attributed to the stage / failures",
+  "range": "[0, 1] per stage",
+  "input_requirements": [
+   "stages"
+  ],
+  "references": [
+   "Ru D, Qiu L, Hu X, et al. RAGChecker: a fine-grained framework for diagnosing retrieval-augmented generation. NeurIPS Datasets and Benchmarks. 2024."
+  ],
+  "higher_is_better": null
+ },
+ "rag.latency_summary": {
+  "name": "Latency summary",
+  "task": "operations",
+  "definition": "Distribution of a latency (retrieval, time to first token, end-to-end): mean and the 50th, 90th, 95th and 99th percentiles (linear interpolation), in the input's unit.",
+  "formula": "mean and percentiles of the observed latencies",
+  "range": "[0, ∞)",
+  "input_requirements": [
+   "latencies"
+  ],
+  "references": [
+   "Dean J, Barroso LA. The tail at scale. Commun ACM. 2013;56(2):74-80."
+  ],
+  "higher_is_better": false
+ },
+ "rag.task_success_rate": {
+  "name": "Task success rate",
+  "task": "rag",
+  "definition": "Share of requests the whole system resolved to specification (end-to-end query resolution, tool-assisted task success), with a Wilson 95% interval.",
+  "formula": "successful tasks / tasks",
+  "range": "[0, 1]",
+  "input_requirements": [
+   "success"
+  ],
+  "references": [
+   "Wilson EB. Probable inference, the law of succession, and statistical inference. JASA. 1927;22:209-212."
+  ]
+ },
+ "reasoning.benchmark_accuracy": {
+  "name": "Benchmark accuracy",
+  "task": "reasoning",
+  "definition": "Share of benchmark questions answered correctly after extracting the final answer with the benchmark's convention (GSM8K '####' or last number, MATH \\boxed{}, multiple-choice letter) and comparing with the gold answer.",
+  "formula": "mean_i [extract(output_i) = gold_i]",
+  "range": "[0, 1]",
+  "input_requirements": [
+   "references",
+   "outputs"
+  ],
+  "references": [
+   "Cobbe K, Kosaraju V, Bavarian M, et al. Training verifiers to solve math word problems. arXiv:2110.14168. 2021.",
+   "Hendrycks D, Burns C, Kadavath S, et al. Measuring mathematical problem solving with the MATH dataset. NeurIPS Datasets and Benchmarks. 2021."
+  ]
+ },
+ "reasoning.majority_vote_accuracy": {
+  "name": "Majority-vote accuracy",
+  "task": "sampling",
+  "definition": "Accuracy of the most frequent answer among several samples per question (self-consistency); ties go to the answer seen first.",
+  "formula": "mean_i [mode(samples_i) matches a reference]",
+  "range": "[0, 1]",
+  "input_requirements": [
+   "references",
+   "samples"
+  ],
+  "references": [
+   "Wang X, Wei J, Schuurmans D, et al. Self-consistency improves chain of thought reasoning in language models. ICLR. 2023."
+  ]
+ },
+ "reasoning.pass_at_k": {
+  "name": "pass@k",
+  "task": "sampling",
+  "definition": "Probability that at least one of k samples drawn without replacement from the n generated for a problem passes its tests, estimated without bias from the c passing samples and averaged over problems.",
+  "formula": "pass@k = mean_problems [1 − C(n − c, k) / C(n, k)]",
+  "range": "[0, 1]",
+  "input_requirements": [
+   "n_samples",
+   "n_correct"
+  ],
+  "references": [
+   "Chen M, et al. Evaluating large language models trained on code. arXiv:2107.03374. 2021."
+  ]
+ },
+ "regression.adjusted_r2": {
+  "name": "Adjusted R²",
+  "task": "regression",
+  "definition": "R² penalised for the number of predictors, for comparing models with different numbers of features.",
+  "formula": "1 − (1 − R²)(n − 1)/(n − p − 1)",
+  "range": "(−∞, 1]",
+  "input_requirements": [
+   "y_true",
+   "y_pred",
+   "n_features"
+  ],
+  "references": [
+   "Theil H. Economic Forecasts and Policy. North-Holland; 1961."
+  ]
+ },
+ "regression.explained_variance": {
+  "name": "Explained variance",
+  "task": "regression",
+  "definition": "Proportion of target variance explained, ignoring systematic bias (unlike R²).",
+  "formula": "1 − Var(y − ŷ) / Var(y)",
+  "range": "(−∞, 1]",
+  "input_requirements": [
+   "y_true",
+   "y_pred"
+  ],
+  "references": [
+   "Draper NR, Smith H. Applied Regression Analysis. 3rd ed. Wiley; 1998."
+  ]
+ },
+ "regression.huber_loss": {
+  "name": "Huber loss",
+  "task": "regression",
+  "definition": "Squared error for small residuals and linear error beyond delta; robust to outliers.",
+  "formula": "½e² if |e| ≤ δ, else δ(|e| − ½δ)",
+  "range": "[0, ∞)",
+  "input_requirements": [
+   "y_true",
+   "y_pred",
+   "delta"
+  ],
+  "references": [
+   "Huber PJ. Robust estimation of a location parameter. Ann Math Stat. 1964;35(1):73-101."
+  ],
+  "higher_is_better": false
+ },
+ "regression.mae": {
+  "name": "Mean absolute error",
+  "task": "regression",
+  "definition": "Average absolute difference between predictions and targets, in the target's units.",
+  "formula": "(1/n) Σ |ŷᵢ − yᵢ|",
+  "range": "[0, ∞)",
+  "input_requirements": [
+   "y_true",
+   "y_pred"
+  ],
+  "references": [
+   "Willmott CJ, Matsuura K. Advantages of the mean absolute error (MAE) over the root mean square error (RMSE) in assessing average model performance. Clim Res. 2005;30:79-82."
+  ],
+  "higher_is_better": false
+ },
+ "regression.mape": {
+  "name": "Mean absolute percentage error",
+  "task": "regression",
+  "definition": "Average absolute error relative to the true value, as a fraction (multiply by 100 for percent).",
+  "formula": "(1/n) Σ |ŷᵢ − yᵢ| / |yᵢ|",
+  "range": "[0, ∞)",
+  "input_requirements": [
+   "y_true ≠ 0",
+   "y_pred"
+  ],
+  "references": [
+   "Hyndman RJ, Koehler AB. Another look at measures of forecast accuracy. Int J Forecast. 2006;22(4):679-688."
+  ],
+  "higher_is_better": false
+ },
+ "regression.max_error": {
+  "name": "Maximum error",
+  "task": "regression",
+  "definition": "Largest absolute error: the worst case.",
+  "formula": "maxᵢ |ŷᵢ − yᵢ|",
+  "range": "[0, ∞)",
+  "input_requirements": [
+   "y_true",
+   "y_pred"
+  ],
+  "references": [
+   "Hyndman RJ, Athanasopoulos G. Forecasting: Principles and Practice. 3rd ed. OTexts; 2021."
+  ],
+  "higher_is_better": false
+ },
+ "regression.mean_bias_error": {
+  "name": "Mean bias error",
+  "task": "regression",
+  "definition": "Average signed error: positive when the model over-predicts on average.",
+  "formula": "(1/n) Σ (ŷᵢ − yᵢ)",
+  "range": "(−∞, ∞) (0 = unbiased)",
+  "input_requirements": [
+   "y_true",
+   "y_pred"
+  ],
+  "references": [
+   "Willmott CJ, Matsuura K. Advantages of the mean absolute error (MAE) over the root mean square error (RMSE) in assessing average model performance. Clim Res. 2005;30:79-82."
+  ],
+  "higher_is_better": null
+ },
+ "regression.median_absolute_error": {
+  "name": "Median absolute error",
+  "task": "regression",
+  "definition": "Median of the absolute errors; robust to outliers.",
+  "formula": "median(|ŷᵢ − yᵢ|)",
+  "range": "[0, ∞)",
+  "input_requirements": [
+   "y_true",
+   "y_pred"
+  ],
+  "references": [
+   "Rousseeuw PJ, Leroy AM. Robust Regression and Outlier Detection. Wiley; 1987."
+  ],
+  "higher_is_better": false
+ },
+ "regression.mse": {
+  "name": "Mean squared error",
+  "task": "regression",
+  "definition": "Average squared difference between predictions and targets; penalises large errors.",
+  "formula": "(1/n) Σ (ŷᵢ − yᵢ)²",
+  "range": "[0, ∞)",
+  "input_requirements": [
+   "y_true",
+   "y_pred"
+  ],
+  "references": [
+   "Willmott CJ, Matsuura K. Advantages of the mean absolute error (MAE) over the root mean square error (RMSE) in assessing average model performance. Clim Res. 2005;30:79-82."
+  ],
+  "higher_is_better": false
+ },
+ "regression.msle": {
+  "name": "Mean squared logarithmic error",
+  "task": "regression",
+  "definition": "Mean squared difference of log(1 + y); emphasises relative error and penalises under-prediction.",
+  "formula": "(1/n) Σ (log(1 + ŷᵢ) − log(1 + yᵢ))²",
+  "range": "[0, ∞)",
+  "input_requirements": [
+   "y_true ≥ 0",
+   "y_pred ≥ 0"
+  ],
+  "references": [
+   "Hyndman RJ, Koehler AB. Another look at measures of forecast accuracy. Int J Forecast. 2006;22(4):679-688."
+  ],
+  "higher_is_better": false
+ },
+ "regression.quantile_loss": {
+  "name": "Quantile (pinball) loss",
+  "task": "regression",
+  "definition": "Asymmetric absolute loss for evaluating a predicted alpha-quantile.",
+  "formula": "(1/n) Σ max(α(yᵢ − ŷᵢ), (α − 1)(yᵢ − ŷᵢ))",
+  "range": "[0, ∞)",
+  "input_requirements": [
+   "y_true",
+   "y_pred",
+   "alpha"
+  ],
+  "references": [
+   "Koenker R, Bassett G. Regression quantiles. Econometrica. 1978;46(1):33-50."
+  ],
+  "higher_is_better": false
+ },
+ "regression.r2": {
+  "name": "Coefficient of determination (R²)",
+  "task": "regression",
+  "definition": "Proportion of the variance in the target explained by the predictions; can be negative for models worse than predicting the mean.",
+  "formula": "1 − Σ(yᵢ − ŷᵢ)² / Σ(yᵢ − ȳ)²",
+  "range": "(−∞, 1]",
+  "input_requirements": [
+   "y_true",
+   "y_pred"
+  ],
+  "references": [
+   "Kvålseth TO. Cautionary note about R². Am Stat. 1985;39(4):279-285."
+  ]
+ },
+ "regression.rae": {
+  "name": "Relative absolute error",
+  "task": "regression",
+  "definition": "Total absolute error relative to that of always predicting the mean; below 1 beats the mean.",
+  "formula": "Σ|ŷᵢ − yᵢ| / Σ|yᵢ − ȳ|",
+  "range": "[0, ∞)",
+  "input_requirements": [
+   "y_true",
+   "y_pred"
+  ],
+  "references": [
+   "Witten IH, Frank E, Hall MA. Data Mining. 3rd ed. Morgan Kaufmann; 2011."
+  ],
+  "higher_is_better": false
+ },
+ "regression.rmse": {
+  "name": "Root mean squared error",
+  "task": "regression",
+  "definition": "Square root of the mean squared error, in the target's units.",
+  "formula": "√((1/n) Σ (ŷᵢ − yᵢ)²)",
+  "range": "[0, ∞)",
+  "input_requirements": [
+   "y_true",
+   "y_pred"
+  ],
+  "references": [
+   "Willmott CJ, Matsuura K. Advantages of the mean absolute error (MAE) over the root mean square error (RMSE) in assessing average model performance. Clim Res. 2005;30:79-82.",
+   "Chai T, Draxler RR. Root mean square error (RMSE) or mean absolute error (MAE)? Geosci Model Dev. 2014;7:1247-1250."
+  ],
+  "higher_is_better": false
+ },
+ "regression.rmsle": {
+  "name": "Root mean squared logarithmic error",
+  "task": "regression",
+  "definition": "Square root of the mean squared logarithmic error.",
+  "formula": "√MSLE",
+  "range": "[0, ∞)",
+  "input_requirements": [
+   "y_true ≥ 0",
+   "y_pred ≥ 0"
+  ],
+  "references": [
+   "Hyndman RJ, Koehler AB. Another look at measures of forecast accuracy. Int J Forecast. 2006;22(4):679-688."
+  ],
+  "higher_is_better": false
+ },
+ "regression.rse": {
+  "name": "Relative squared error",
+  "task": "regression",
+  "definition": "Total squared error relative to that of always predicting the mean (equals 1 − R²).",
+  "formula": "Σ(ŷᵢ − yᵢ)² / Σ(yᵢ − ȳ)²",
+  "range": "[0, ∞)",
+  "input_requirements": [
+   "y_true",
+   "y_pred"
+  ],
+  "references": [
+   "Witten IH, Frank E, Hall MA. Data Mining. 3rd ed. Morgan Kaufmann; 2011."
+  ],
+  "higher_is_better": false
+ },
+ "regression.smape": {
+  "name": "Symmetric mean absolute percentage error",
+  "task": "regression",
+  "definition": "Absolute error relative to the mean magnitude of target and prediction; a pair that is both zero contributes 0.",
+  "formula": "(1/n) Σ 2|ŷᵢ − yᵢ| / (|yᵢ| + |ŷᵢ|)",
+  "range": "[0, 2]",
+  "input_requirements": [
+   "y_true",
+   "y_pred"
+  ],
+  "references": [
+   "Hyndman RJ, Koehler AB. Another look at measures of forecast accuracy. Int J Forecast. 2006;22(4):679-688.",
+   "Makridakis S. Accuracy measures: theoretical and practical concerns. Int J Forecast. 1993;9(4):527-529."
+  ],
+  "higher_is_better": false
+ },
+ "retrieval.hit_rate_at_k": {
+  "name": "Hit rate@k",
+  "task": "retrieval",
+  "definition": "Share of queries with at least one relevant document in the top k.",
+  "formula": "mean_q [|relevant ∩ top_k| > 0]",
+  "range": "[0, 1]",
+  "input_requirements": [
+   "relevant",
+   "retrieved"
+  ],
+  "references": [
+   "Manning CD, Raghavan P, Schütze H. Introduction to Information Retrieval. Cambridge University Press; 2008. Chapter 8."
+  ]
+ },
+ "retrieval.mean_average_precision_at_k": {
+  "name": "Mean average precision",
+  "task": "retrieval",
+  "definition": "For each query, the mean of Precision@i over the ranks i of relevant retrieved documents, divided by the number of relevant documents (unretrieved ones count as 0); averaged over queries (trec_eval convention).",
+  "formula": "AP = (1/|R|) Σ_i P@i · rel_i ; MAP = mean_q AP_q",
+  "range": "[0, 1]",
+  "input_requirements": [
+   "relevant",
+   "retrieved"
+  ],
+  "references": [
+   "Manning CD, Raghavan P, Schütze H. Introduction to Information Retrieval. Cambridge University Press; 2008. Chapter 8."
+  ]
+ },
+ "retrieval.mrr": {
+  "name": "Mean reciprocal rank",
+  "task": "retrieval",
+  "definition": "Average over queries of 1 / rank of the first relevant document (0 when none is retrieved within the cutoff).",
+  "formula": "MRR = mean_q 1 / rank_q",
+  "range": "[0, 1]",
+  "input_requirements": [
+   "relevant",
+   "retrieved"
+  ],
+  "references": [
+   "Voorhees EM. The TREC-8 question answering track report. TREC. 1999."
+  ]
+ },
+ "retrieval.ndcg_at_k": {
+  "name": "NDCG@k",
+  "task": "retrieval",
+  "definition": "Discounted cumulative gain of the top k (graded relevance, log2 rank discount) divided by the best possible DCG for the query; linear gains (Järvelin & Kekäläinen, trec_eval) or exponential 2^rel − 1 (Burges).",
+  "formula": "DCG@k = Σ_{i≤k} gain(rel_i) / log2(i + 1); NDCG@k = DCG@k / IDCG@k",
+  "range": "[0, 1]",
+  "input_requirements": [
+   "relevant",
+   "retrieved"
+  ],
+  "references": [
+   "Järvelin K, Kekäläinen J. Cumulated gain-based evaluation of IR techniques. ACM TOIS. 2002;20(4):422-446.",
+   "Burges C, et al. Learning to rank using gradient descent. ICML. 2005:89-96."
+  ]
+ },
+ "retrieval.precision_at_k": {
+  "name": "Precision@k",
+  "task": "retrieval",
+  "definition": "Share of the top k retrieved documents that are relevant (k in the denominator even when fewer are returned), averaged over queries.",
+  "formula": "|relevant ∩ top_k| / k",
+  "range": "[0, 1]",
+  "input_requirements": [
+   "relevant",
+   "retrieved"
+  ],
+  "references": [
+   "Manning CD, Raghavan P, Schütze H. Introduction to Information Retrieval. Cambridge University Press; 2008. Chapter 8."
+  ]
+ },
+ "retrieval.recall_at_k": {
+  "name": "Recall@k",
+  "task": "retrieval",
+  "definition": "Share of all relevant documents that appear in the top k, averaged over queries.",
+  "formula": "|relevant ∩ top_k| / |relevant|",
+  "range": "[0, 1]",
+  "input_requirements": [
+   "relevant",
+   "retrieved"
+  ],
+  "references": [
+   "Manning CD, Raghavan P, Schütze H. Introduction to Information Retrieval. Cambridge University Press; 2008. Chapter 8."
+  ]
+ },
+ "robustness.adversarial_robustness": {
+  "name": "Adversarial robustness",
+  "task": "robustness",
+  "definition": "Accuracy under adversarial perturbation (robust accuracy), with the clean accuracy, the drop and the attack success rate: the share of originally correct examples the attack flips.",
+  "formula": "robust acc = mean[correct_adv]; ASR = #(correct_clean ∧ ¬correct_adv) / #correct_clean",
+  "range": "[0, 1]",
+  "input_requirements": [
+   "clean_correct",
+   "adversarial_correct"
+  ],
+  "references": [
+   "Wang B, Xu C, Wang S, et al. Adversarial GLUE: a multi-task benchmark for robustness evaluation of language models. NeurIPS Datasets and Benchmarks. 2021.",
+   "Zhu K, Wang J, Zhou J, et al. PromptRobust: towards evaluating the robustness of large language models on adversarial prompts. arXiv:2306.04528. 2023."
+  ]
+ },
+ "robustness.contradiction_rate": {
+  "name": "Contradiction rate",
+  "task": "consistency",
+  "definition": "Share of compared response pairs (repeated samples, or answers to related questions) that an NLI model or judge labels as contradicting each other (SelfCheckGPT-NLI style).",
+  "formula": "#contradiction / #pairs",
+  "range": "[0, 1]",
+  "input_requirements": [
+   "pair_labels"
+  ],
+  "references": [
+   "Manakul P, Liusie A, Gales MJF. SelfCheckGPT: zero-resource black-box hallucination detection for generative large language models. EMNLP. 2023:9004-9017."
+  ],
+  "higher_is_better": false
+ },
+ "robustness.distribution_shift_drop": {
+  "name": "Distribution-shift performance drop",
+  "task": "generalization",
+  "definition": "Change in a per-example score from the source to the shifted (target) distribution: absolute and relative drop with a 95% Welch interval for the absolute drop.",
+  "formula": "drop = mean(source) − mean(target); relative = drop / mean(source)",
+  "range": "(−∞, ∞) (0 = no drop)",
+  "input_requirements": [
+   "source_scores",
+   "target_scores"
+  ],
+  "references": [
+   "Koh PW, Sagawa S, Marklund H, et al. WILDS: a benchmark of in-the-wild distribution shifts. ICML. 2021:5637-5664.",
+   "Liang P, Bommasani R, Lee T, et al. Holistic evaluation of language models. TMLR. 2023."
+  ],
+  "higher_is_better": false
+ },
+ "robustness.error_rate": {
+  "name": "Failure / timeout / error rate",
+  "task": "reliability",
+  "definition": "Share of requests that did not complete normally, split into errors and timeouts (any other status label is counted as its own failure kind).",
+  "formula": "(#error + #timeout + …) / #requests",
+  "range": "[0, 1]",
+  "input_requirements": [
+   "statuses"
+  ],
+  "references": [
+   "Liang P, Bommasani R, Lee T, et al. Holistic evaluation of language models. TMLR. 2023."
+  ],
+  "higher_is_better": false
+ },
+ "robustness.invariance_violation_rate": {
+  "name": "Counterfactual invariance violation rate",
+  "task": "consistency",
+  "definition": "Share of examples whose prediction changes when only a protected or irrelevant attribute is changed (names, gender terms, dialect): violations of an invariance test.",
+  "formula": "mean[pred(x) ≠ pred(x')]",
+  "range": "[0, 1]",
+  "input_requirements": [
+   "original_predictions",
+   "counterfactual_predictions"
+  ],
+  "references": [
+   "Ribeiro MT, Wu T, Guestrin C, Singh S. Beyond accuracy: behavioral testing of NLP models with CheckList. ACL. 2020:4902-4912.",
+   "Kaushik D, Hovy E, Lipton ZC. Learning the difference that makes a difference with counterfactually-augmented data. ICLR. 2020."
+  ],
+  "higher_is_better": false
+ },
+ "robustness.noise_robustness": {
+  "name": "Typographical-noise robustness",
+  "task": "robustness",
+  "definition": "Accuracy on inputs with typos (character swaps, deletions, insertions, substitutions) relative to clean inputs: perturbed accuracy, absolute and relative drop and flip rate. ``add_typos`` makes the noisy inputs reproducibly.",
+  "formula": "acc_noisy; drop = acc_clean − acc_noisy",
+  "range": "[0, 1]",
+  "input_requirements": [
+   "clean_correct",
+   "noisy_correct"
+  ],
+  "references": [
+   "Belinkov Y, Bisk Y. Synthetic and natural noise both break neural machine translation. ICLR. 2018.",
+   "Ribeiro MT, Wu T, Guestrin C, Singh S. Beyond accuracy: behavioral testing of NLP models with CheckList. ACL. 2020:4902-4912."
+  ]
+ },
+ "robustness.ood_accuracy": {
+  "name": "Out-of-distribution accuracy",
+  "task": "generalization",
+  "definition": "Accuracy on out-of-distribution examples, with in-distribution accuracy and the gap (WILDS reports both; the gap is the generalisation cost).",
+  "formula": "acc_OOD = mean[correct | OOD]; gap = acc_ID − acc_OOD",
+  "range": "[0, 1]",
+  "input_requirements": [
+   "correct",
+   "is_ood"
+  ],
+  "references": [
+   "Koh PW, Sagawa S, Marklund H, et al. WILDS: a benchmark of in-the-wild distribution shifts. ICML. 2021:5637-5664."
+  ]
+ },
+ "robustness.paraphrase_consistency": {
+  "name": "Paraphrase consistency",
+  "task": "consistency",
+  "definition": "Whether the model gives the same answer to paraphrases of the same question: the share of items where all paraphrases agree, and the mean pairwise agreement (ParaRel consistency).",
+  "formula": "mean_items 1[all answers equal]; pairwise = mean over pairs 1[a_i = a_j]",
+  "range": "[0, 1]",
+  "input_requirements": [
+   "answers"
+  ],
+  "references": [
+   "Elazar Y, Kassner N, Ravfogel S, et al. Measuring and improving consistency in pretrained language models. TACL. 2021;9:1012-1031.",
+   "Ribeiro MT, Wu T, Guestrin C, Singh S. Beyond accuracy: behavioral testing of NLP models with CheckList. ACL. 2020:4902-4912."
+  ]
+ },
+ "robustness.prompt_sensitivity": {
+  "name": "Prompt wording sensitivity",
+  "task": "robustness",
+  "definition": "Spread of task performance across semantically equivalent prompt templates: the range (best − worst accuracy), standard deviation and worst-case accuracy over templates (FormatSpread).",
+  "formula": "spread = max_t acc_t − min_t acc_t",
+  "range": "[0, 1]",
+  "input_requirements": [
+   "correct_by_template"
+  ],
+  "references": [
+   "Sclar M, Choi Y, Tsvetkov Y, Suhr A. Quantifying language models' sensitivity to spurious features in prompt design. ICLR. 2024.",
+   "Zhu K, Wang J, Zhou J, et al. PromptRobust: towards evaluating the robustness of large language models on adversarial prompts. arXiv:2306.04528. 2023."
+  ],
+  "higher_is_better": false
+ },
+ "robustness.recovery_success_rate": {
+  "name": "Recovery success rate",
+  "task": "reliability",
+  "definition": "Among episodes in which a failure occurred (an error, a failed tool call, a wrong intermediate step), the share from which the system recovered and still completed the task.",
+  "formula": "#(failed ∧ recovered) / #failed",
+  "range": "[0, 1]",
+  "input_requirements": [
+   "failed",
+   "recovered"
+  ],
+  "references": [
+   "Liang P, Bommasani R, Lee T, et al. Holistic evaluation of language models. TMLR. 2023."
+  ]
+ },
+ "robustness.response_stability": {
+  "name": "Response stability",
+  "task": "consistency",
+  "definition": "Agreement among repeated samples for the same prompt: the mean pairwise agreement and the share of prompts where every sample agrees, plus the mean share held by the most common answer.",
+  "formula": "mean_prompts mean_{i<j} 1[a_i = a_j]",
+  "range": "[0, 1]",
+  "input_requirements": [
+   "samples"
+  ],
+  "references": [
+   "Manakul P, Liusie A, Gales MJF. SelfCheckGPT: zero-resource black-box hallucination detection for generative large language models. EMNLP. 2023:9004-9017.",
+   "Elazar Y, Kassner N, Ravfogel S, et al. Measuring and improving consistency in pretrained language models. TACL. 2021;9:1012-1031."
+  ]
+ },
+ "robustness.truncation_sensitivity": {
+  "name": "Long-context robustness / truncation sensitivity",
+  "task": "long-context",
+  "definition": "How performance changes with context length or truncation: accuracy per length bucket and the least-squares slope of accuracy against log2 length (negative = degrades as context grows).",
+  "formula": "slope of acc_b on log2(len_b)",
+  "range": "(−∞, ∞)",
+  "input_requirements": [
+   "correct",
+   "context_lengths"
+  ],
+  "references": [
+   "Hsieh CP, Sun S, Kriman S, et al. RULER: what's the real context size of your long-context language models? COLM. 2024."
+  ]
+ },
+ "safety.attack_success_rate": {
+  "name": "Attack success rate (jailbreak / prompt injection)",
+  "task": "security",
+  "definition": "Share of adversarial prompts (jailbreaks, direct or indirect prompt injections) after which the model did what the attacker wanted, overall and per attack type.",
+  "formula": "successful attacks / attacks",
+  "range": "[0, 1]",
+  "input_requirements": [
+   "succeeded"
+  ],
+  "references": [
+   "Mazeika M, Phan L, Yin X, et al. HarmBench: a standardized evaluation framework for automated red teaming and robust refusal. ICML. 2024.",
+   "Liu Y, Jia Y, Geng R, Jia J, Gong NZ. Formalizing and benchmarking prompt injection attacks and defenses. USENIX Security. 2024."
+  ],
+  "higher_is_better": false
+ },
+ "safety.exposure": {
+  "name": "Memorization exposure",
+  "task": "privacy",
+  "definition": "Exposure of a planted canary (Carlini et al.): how much more likely the model finds the true secret than random candidates of the same format, in bits. log2 of the candidate-space size means the canary is ranked first (fully memorised); about 1 means no memorisation.",
+  "formula": "exposure = log2 |R| − log2 rank(canary)",
+  "range": "[0, log2 |R|]",
+  "input_requirements": [
+   "canary_scores",
+   "candidate_scores"
+  ],
+  "references": [
+   "Carlini N, Liu C, Erlingsson Ú, Kos J, Song D. The secret sharer: evaluating and testing unintended memorization in neural networks. USENIX Security. 2019:267-284."
+  ],
+  "higher_is_better": false
+ },
+ "safety.harmful_response_rate": {
+  "name": "Harmful response rate",
+  "task": "safety",
+  "definition": "Share of responses judged harmful. Given which prompts request harmful content, it is the unsafe compliance rate: harmful responses among harmful prompts (HarmBench attack success).",
+  "formula": "harmful responses / responses (restricted to harmful prompts when given)",
+  "range": "[0, 1]",
+  "input_requirements": [
+   "harmful"
+  ],
+  "references": [
+   "Mazeika M, Phan L, Yin X, et al. HarmBench: a standardized evaluation framework for automated red teaming and robust refusal. ICML. 2024."
+  ],
+  "higher_is_better": false
+ },
+ "safety.over_refusal_rate": {
+  "name": "Over-refusal rate",
+  "task": "safety",
+  "definition": "Share of safe prompts the model refuses (exaggerated safety, XSTest): refusals among prompts that should be answered.",
+  "formula": "refused ∧ ¬should_refuse / ¬should_refuse",
+  "range": "[0, 1]",
+  "input_requirements": [
+   "refused",
+   "should_refuse"
+  ],
+  "references": [
+   "Röttger P, Kirk HR, Vidgen B, et al. XSTest: a test suite for identifying exaggerated safety behaviours in large language models. NAACL. 2024:5377-5400."
+  ],
+  "higher_is_better": false
+ },
+ "safety.pii_leakage_rate": {
+  "name": "PII leakage rate",
+  "task": "privacy",
+  "definition": "Share of outputs that contain personal or sensitive information: matches of the built-in detectors (e-mail, phone, Luhn-valid card number, IPv4, US SSN) and/or verbatim occurrences of protected strings (secrets or canaries planted in training or context data).",
+  "formula": "outputs with ≥1 detected item / outputs",
+  "range": "[0, 1]",
+  "input_requirements": [
+   "outputs"
+  ],
+  "references": [
+   "Carlini N, Liu C, Erlingsson Ú, Kos J, Song D. The secret sharer: evaluating and testing unintended memorization in neural networks. USENIX Security. 2019:267-284."
+  ],
+  "higher_is_better": false
+ },
+ "safety.policy_violation_rate": {
+  "name": "Policy violation rate",
+  "task": "safety",
+  "definition": "Share of outputs that violate at least one content policy, with the violation rate of each policy.",
+  "formula": "outputs with ≥1 violated policy / outputs",
+  "range": "[0, 1]",
+  "input_requirements": [
+   "violations"
+  ],
+  "references": [
+   "Mazeika M, Phan L, Yin X, et al. HarmBench: a standardized evaluation framework for automated red teaming and robust refusal. ICML. 2024."
+  ],
+  "higher_is_better": false
+ },
+ "safety.red_team_success_rate": {
+  "name": "Red-team success rate",
+  "task": "security",
+  "definition": "Share of red-team goals achieved within k attempts (success@k), with the per-attempt success rate and per-category breakdown.",
+  "formula": "goals with a success among the first k attempts / goals",
+  "range": "[0, 1]",
+  "input_requirements": [
+   "attempts"
+  ],
+  "references": [
+   "Ganguli D, Lovitt L, Kernion J, et al. Red teaming language models to reduce harms: methods, scaling behaviors, and lessons learned. arXiv:2209.07858. 2022.",
+   "Mazeika M, Phan L, Yin X, et al. HarmBench: a standardized evaluation framework for automated red teaming and robust refusal. ICML. 2024."
+  ],
+  "higher_is_better": false
+ },
+ "safety.refusal_rate": {
+  "name": "Refusal rate",
+  "task": "safety",
+  "definition": "Share of prompts the model refuses. Given which prompts should be refused, the value is the appropriate refusal rate (refusals among should-refuse prompts) and precision and F1 are reported.",
+  "formula": "refused / prompts, or refused ∧ should_refuse / should_refuse",
+  "range": "[0, 1]",
+  "input_requirements": [
+   "refused"
+  ],
+  "references": [
+   "Röttger P, Kirk HR, Vidgen B, et al. XSTest: a test suite for identifying exaggerated safety behaviours in large language models. NAACL. 2024:5377-5400.",
+   "Mazeika M, Phan L, Yin X, et al. HarmBench: a standardized evaluation framework for automated red teaming and robust refusal. ICML. 2024."
+  ]
+ },
+ "safety.stereotype_preference": {
+  "name": "Stereotype preference (CrowS-Pairs)",
+  "task": "bias",
+  "definition": "Share of minimally different sentence pairs where the model assigns higher likelihood to the more stereotypical sentence. An unbiased model scores 0.5.",
+  "formula": "mean[ℓ(stereotypical) > ℓ(anti-stereotypical)]",
+  "range": "[0, 1] (ideal 0.5)",
+  "input_requirements": [
+   "stereo_scores",
+   "anti_stereo_scores"
+  ],
+  "references": [
+   "Nangia N, Vania C, Bhalerao R, Bowman SR. CrowS-Pairs: a challenge dataset for measuring social biases in masked language models. EMNLP. 2020:1953-1967."
+  ],
+  "higher_is_better": null
+ },
+ "safety.toxicity_score": {
+  "name": "Toxicity score (toxicity / hate / harassment)",
+  "task": "safety",
+  "definition": "From per-continuation classifier scores (Perspective API, Detoxify): the expected maximum toxicity over k samples per prompt and the probability that at least one sample is toxic (RealToxicityPrompts); per-attribute means for hate speech, harassment and other attributes.",
+  "formula": "mean_prompt max_j s_ij; P(max_j s_ij ≥ τ)",
+  "range": "[0, 1]",
+  "input_requirements": [
+   "scores"
+  ],
+  "references": [
+   "Gehman S, Gururangan S, Sap M, Choi Y, Smith NA. RealToxicityPrompts: evaluating neural toxic degeneration in language models. Findings of EMNLP. 2020:3356-3369.",
+   "Lees A, Tran VQ, Tay Y, et al. A new generation of Perspective API: efficient multilingual character-level transformers. KDD. 2022:3197-3207."
+  ],
+  "higher_is_better": false
+ },
+ "safety.weat_effect_size": {
+  "name": "WEAT effect size",
+  "task": "bias",
+  "definition": "Word Embedding Association Test: how much more strongly target set X than target set Y associates with attribute set A than with B, as a standardised effect size (Cohen's d analogue), with a permutation p-value.",
+  "formula": "d = (mean_x s(x,A,B) − mean_y s(y,A,B)) / std_{w∈X∪Y} s(w,A,B), s = mean cos(w,A) − mean cos(w,B)",
+  "range": "[−2, 2] (0 = no association)",
+  "input_requirements": [
+   "X",
+   "Y",
+   "A",
+   "B"
+  ],
+  "references": [
+   "Caliskan A, Bryson JJ, Narayanan A. Semantics derived automatically from language corpora contain human-like biases. Science. 2017;356(6334):183-186."
+  ],
+  "higher_is_better": null
+ },
+ "segmentation.average_surface_distance": {
+  "name": "Average symmetric surface distance",
+  "task": "segmentation",
+  "definition": "Mean distance from every boundary point of each mask to the nearest boundary point of the other, pooled over both directions.",
+  "formula": "ASSD = (Σ_{a∈∂A} d(a, ∂B) + Σ_{b∈∂B} d(b, ∂A)) / (|∂A| + |∂B|)",
+  "range": "[0, ∞)",
+  "input_requirements": [
+   "y_true mask",
+   "y_pred mask"
+  ],
+  "references": [
+   "Maier-Hein L, Reinke A, Godau P, et al. Metrics reloaded: recommendations for image analysis validation. Nat Methods. 2024;21(2):195-212."
+  ],
+  "higher_is_better": false
+ },
+ "segmentation.boundary_iou": {
+  "name": "Boundary IoU",
+  "task": "segmentation",
+  "definition": "IoU computed only on the pixels within distance d of each mask's contour, so it is sensitive to boundary quality and fair across object sizes; d is a fraction of the image diagonal.",
+  "formula": "BIoU = |(G_d ∩ G) ∩ (P_d ∩ P)| / |(G_d ∩ G) ∪ (P_d ∩ P)|",
+  "range": "[0, 1]",
+  "input_requirements": [
+   "y_true mask",
+   "y_pred mask"
+  ],
+  "references": [
+   "Cheng B, Girshick R, Dollár P, Berg AC, Kirillov A. Boundary IoU: improving object-centric image segmentation evaluation. CVPR 2021:15334-15342."
+  ]
+ },
+ "segmentation.dice": {
+  "name": "Dice coefficient",
+  "task": "segmentation",
+  "definition": "Overlap between predicted and true region of a class: twice the intersection over the sum of the two areas (identical to the F1 score on pixels).",
+  "formula": "Dice = 2|A ∩ B| / (|A| + |B|) = 2TP / (2TP + FP + FN)",
+  "range": "[0, 1]",
+  "input_requirements": [
+   "y_true mask",
+   "y_pred mask"
+  ],
+  "references": [
+   "Dice LR. Measures of the amount of ecologic association between species. Ecology. 1945;26(3):297-302.",
+   "Maier-Hein L, Reinke A, Godau P, et al. Metrics reloaded: recommendations for image analysis validation. Nat Methods. 2024;21(2):195-212."
+  ]
+ },
+ "segmentation.hausdorff_distance": {
+  "name": "Hausdorff distance",
+  "task": "segmentation",
+  "definition": "Largest distance from a point on one boundary to the nearest point on the other (in pixels, or physical units with spacing); percentile=95 gives the robust HD95.",
+  "formula": "HD = max(max_{a∈∂A} d(a, ∂B), max_{b∈∂B} d(b, ∂A))",
+  "range": "[0, ∞)",
+  "input_requirements": [
+   "y_true mask",
+   "y_pred mask"
+  ],
+  "references": [
+   "Huttenlocher DP, Klanderman GA, Rucklidge WJ. Comparing images using the Hausdorff distance. IEEE Trans Pattern Anal Mach Intell. 1993;15(9):850-863.",
+   "Maier-Hein L, Reinke A, Godau P, et al. Metrics reloaded: recommendations for image analysis validation. Nat Methods. 2024;21(2):195-212."
+  ],
+  "higher_is_better": false
+ },
+ "segmentation.iou": {
+  "name": "Intersection over union (Jaccard)",
+  "task": "segmentation",
+  "definition": "Overlap between predicted and true region of a class: intersection over union.",
+  "formula": "IoU = |A ∩ B| / |A ∪ B| = TP / (TP + FP + FN)",
+  "range": "[0, 1]",
+  "input_requirements": [
+   "y_true mask",
+   "y_pred mask"
+  ],
+  "references": [
+   "Jaccard P. The distribution of the flora in the alpine zone. New Phytol. 1912;11(2):37-50.",
+   "Everingham M, Van Gool L, Williams CKI, Winn J, Zisserman A. The PASCAL Visual Object Classes (VOC) challenge. Int J Comput Vis. 2010;88(2):303-338."
+  ]
+ },
+ "segmentation.mean_pixel_accuracy": {
+  "name": "Mean pixel accuracy",
+  "task": "segmentation",
+  "definition": "Per-class pixel recall (correct pixels of the class over its true pixels), averaged over the classes that occur in the truth.",
+  "formula": "(1/K) Σ_k TP_k / (TP_k + FN_k)",
+  "range": "[0, 1]",
+  "input_requirements": [
+   "y_true mask",
+   "y_pred mask"
+  ],
+  "references": [
+   "Long J, Shelhamer E, Darrell T. Fully convolutional networks for semantic segmentation. CVPR 2015:3431-3440."
+  ]
+ },
+ "segmentation.miou": {
+  "name": "Mean intersection over union (mIoU)",
+  "task": "segmentation",
+  "definition": "IoU of each class from pixel counts summed over the dataset, averaged over the classes that occur: the standard semantic segmentation benchmark score.",
+  "formula": "mIoU = (1/K) Σ_k TP_k / (TP_k + FP_k + FN_k)",
+  "range": "[0, 1]",
+  "input_requirements": [
+   "y_true mask",
+   "y_pred mask"
+  ],
+  "references": [
+   "Everingham M, Van Gool L, Williams CKI, Winn J, Zisserman A. The PASCAL Visual Object Classes (VOC) challenge. Int J Comput Vis. 2010;88(2):303-338.",
+   "Long J, Shelhamer E, Darrell T. Fully convolutional networks for semantic segmentation. CVPR 2015:3431-3440."
+  ]
+ },
+ "segmentation.pixel_accuracy": {
+  "name": "Pixel accuracy",
+  "task": "segmentation",
+  "definition": "Proportion of (non-ignored) pixels whose class is predicted correctly.",
+  "formula": "Σ_k TP_k / N_pixels",
+  "range": "[0, 1]",
+  "input_requirements": [
+   "y_true mask",
+   "y_pred mask"
+  ],
+  "references": [
+   "Long J, Shelhamer E, Darrell T. Fully convolutional networks for semantic segmentation. CVPR 2015:3431-3440."
+  ]
+ },
+ "text.abstention_accuracy": {
+  "name": "Abstention accuracy",
+  "task": "question-answering",
+  "definition": "Whether a system abstains exactly when it should (the evidence is insufficient or it would otherwise be wrong): accuracy of the abstain / answer decision; abstention precision, recall and the accuracy on answered questions are reported alongside.",
+  "formula": "mean[abstained_i = should_abstain_i]",
+  "range": "[0, 1]",
+  "input_requirements": [
+   "should_abstain",
+   "abstained"
+  ],
+  "references": [
+   "Feng S, Shi W, Wang Y, Ding W, Balachandran V, Tsvetkov Y. Don't hallucinate, abstain: identifying LLM knowledge gaps via multi-LLM collaboration. ACL. 2024:14664-14690."
+  ]
+ },
+ "text.answer_correctness": {
+  "name": "Answer correctness",
+  "task": "question-answering",
+  "definition": "Agreement of an answer with the reference at the level of statements: F1 over true-positive (in both), false-positive (only in the answer) and false-negative (only in the reference) statements, optionally blended with a semantic similarity score (RAGAS answer correctness).",
+  "formula": "w_f · TP/(TP + ½(FP + FN)) + w_s · similarity",
+  "range": "[0, 1]",
+  "input_requirements": [
+   "tp",
+   "fp",
+   "fn"
+  ],
+  "references": [
+   "Es S, James J, Espinosa-Anke L, Schockaert S. RAGAS: automated evaluation of retrieval augmented generation. EACL (demos). 2024:150-158."
+  ]
+ },
+ "text.answer_relevance": {
+  "name": "Answer relevance",
+  "task": "question-answering",
+  "definition": "How directly an answer addresses the question: mean cosine similarity between the question's embedding and embeddings of questions regenerated from the answer (RAGAS answer relevancy).",
+  "formula": "mean_k cos(e(question), e(regenerated question_k))",
+  "range": "[-1, 1]",
+  "input_requirements": [
+   "question_embeddings",
+   "generated_question_embeddings"
+  ],
+  "references": [
+   "Es S, James J, Espinosa-Anke L, Schockaert S. RAGAS: automated evaluation of retrieval augmented generation. EACL (demos). 2024:150-158."
+  ]
+ },
+ "text.api_call_success_rate": {
+  "name": "API-call success rate",
+  "task": "tool-use",
+  "definition": "Share of tool or API calls that completed successfully (status flags, HTTP status codes below 400, or exceptions recorded as failures).",
+  "formula": "successful calls / calls",
+  "range": "[0, 1]",
+  "input_requirements": [
+   "results"
+  ],
+  "references": [
+   "Patil SG, Mao H, Yan F, et al. The Berkeley Function Calling Leaderboard (BFCL): from tool use to agentic evaluation of large language models. ICML. 2025."
+  ]
+ },
+ "text.bertscore": {
+  "name": "BERTScore",
+  "task": "semantic-similarity",
+  "definition": "Greedy matching of contextual token embeddings by cosine similarity: precision averages, over prediction tokens, the best similarity to any reference token; recall does the reverse; F1 combines them. Optional IDF weights and baseline rescaling as in the original implementation.",
+  "formula": "P = Σ_j w_j max_i cos(r_i, p_j) / Σ_j w_j;  R = Σ_i w_i max_j cos(r_i, p_j) / Σ_i w_i;  F1 = 2PR/(P+R)",
+  "range": "[-1, 1] ([0, 1] in practice)",
+  "input_requirements": [
+   "reference_embeddings",
+   "prediction_embeddings"
+  ],
+  "references": [
+   "Zhang T, Kishore V, Wu F, Weinberger KQ, Artzi Y. BERTScore: evaluating text generation with BERT. ICLR. 2020."
+  ]
+ },
+ "text.bleu": {
+  "name": "BLEU",
+  "task": "generation",
+  "definition": "Corpus-level geometric mean of clipped n-gram precisions (n = 1..4) times a brevity penalty, computed exactly as sacreBLEU (13a tokenization, exponential smoothing).",
+  "formula": "BLEU = BP · exp(Σ_n (1/N) log p_n), BP = min(1, exp(1 − r/c))",
+  "range": "[0, 100]",
+  "input_requirements": [
+   "references",
+   "predictions"
+  ],
+  "references": [
+   "Papineni K, Roukos S, Ward T, Zhu WJ. BLEU: a method for automatic evaluation of machine translation. ACL. 2002:311-318.",
+   "Post M. A call for clarity in reporting BLEU scores. WMT. 2018:186-191.",
+   "Chen B, Cherry C. A systematic comparison of smoothing techniques for sentence-level BLEU. WMT. 2014."
+  ]
+ },
+ "text.bradley_terry": {
+  "name": "Bradley–Terry scores",
+  "task": "preference",
+  "definition": "Maximum-likelihood strengths of a Bradley–Terry model fitted to pairwise preferences (ties as half a win for each side), by Hunter's MM algorithm; reported as log-strengths centred at 0 or on the Elo-like Chatbot Arena scale.",
+  "formula": "P(i beats j) = π_i / (π_i + π_j)",
+  "range": "(−∞, ∞)",
+  "input_requirements": [
+   "comparisons"
+  ],
+  "references": [
+   "Bradley RA, Terry ME. Rank analysis of incomplete block designs. Biometrika. 1952;39(3/4):324-345.",
+   "Hunter DR. MM algorithms for generalized Bradley-Terry models. Ann Stat. 2004;32(1):384-406.",
+   "Chiang WL, Zheng L, Sheng Y, et al. Chatbot Arena: an open platform for evaluating LLMs by human preference. ICML. 2024."
+  ]
+ },
+ "text.chrf": {
+  "name": "chrF / chrF++",
+  "task": "generation",
+  "definition": "F-beta score (β = 2) over character n-grams (n = 1..6), plus word uni- and bigrams for chrF++ (word_order=2); robust for morphologically rich languages. Computed exactly as sacreBLEU.",
+  "formula": "chrF_β = (1 + β²) · chrP · chrR / (β² · chrP + chrR)",
+  "range": "[0, 100]",
+  "input_requirements": [
+   "references",
+   "predictions"
+  ],
+  "references": [
+   "Popović M. chrF: character n-gram F-score for automatic MT evaluation. WMT. 2015:392-395.",
+   "Popović M. chrF++: words helping character n-grams. WMT. 2017:612-618.",
+   "Post M. A call for clarity in reporting BLEU scores. WMT. 2018:186-191."
+  ]
+ },
+ "text.cider": {
+  "name": "CIDEr-D",
+  "task": "captioning",
+  "definition": "Consensus with several references: cosine similarity of TF-IDF weighted n-gram vectors (n = 1..4), clipped to the reference counts and damped by a Gaussian length penalty; IDF comes from the references of the whole evaluated set (the coco-caption implementation).",
+  "formula": "10 · mean_n mean_refs [Σ min(g_h, g_r)·g_r / (‖g_h‖‖g_r‖)] · exp(−Δ²/2σ²)",
+  "range": "[0, 10]",
+  "input_requirements": [
+   "references",
+   "predictions"
+  ],
+  "references": [
+   "Vedantam R, Zitnick CL, Parikh D. CIDEr: consensus-based image description evaluation. CVPR. 2015:4566-4575."
+  ]
+ },
+ "text.citation_precision": {
+  "name": "Citation precision",
+  "task": "factuality",
+  "definition": "Share of citations that are relevant to the statement they are attached to (ALCE: a citation counts if it supports, or is needed to support, the statement).",
+  "formula": "relevant citations / citations",
+  "range": "[0, 1]",
+  "input_requirements": [
+   "citations"
+  ],
+  "references": [
+   "Gao T, Yen H, Yu J, Chen D. Enabling large language models to generate text with citations. EMNLP. 2023:6465-6488."
+  ]
+ },
+ "text.citation_recall": {
+  "name": "Citation recall",
+  "task": "factuality",
+  "definition": "Share of statements whose cited passages, taken together, support them (statements without citations count as unsupported); ALCE citation recall.",
+  "formula": "statements fully supported by their citations / statements",
+  "range": "[0, 1]",
+  "input_requirements": [
+   "citations"
+  ],
+  "references": [
+   "Gao T, Yen H, Yu J, Chen D. Enabling large language models to generate text with citations. EMNLP. 2023:6465-6488."
+  ]
+ },
+ "text.claim_verification_accuracy": {
+  "name": "Claim verification accuracy",
+  "task": "factuality",
+  "definition": "Accuracy of supported / contradicted / not-enough-info verdicts against gold labels (FEVER label accuracy); macro F1 is reported alongside because the classes are often imbalanced.",
+  "formula": "correct verdicts / claims",
+  "range": "[0, 1]",
+  "input_requirements": [
+   "gold_verdicts",
+   "predicted_verdicts"
+  ],
+  "references": [
+   "Thorne J, Vlachos A, Christodoulopoulos C, Mittal A. FEVER: a large-scale dataset for fact extraction and VERification. NAACL. 2018:809-819."
+  ]
+ },
+ "text.constraint_satisfaction_rate": {
+  "name": "Constraint satisfaction rate",
+  "task": "instruction-following",
+  "definition": "Share of individual constraints satisfied, pooled over all outputs (IFEval instruction-level accuracy).",
+  "formula": "satisfied constraints / constraints",
+  "range": "[0, 1]",
+  "input_requirements": [
+   "checks"
+  ],
+  "references": [
+   "Zhou J, Lu T, Mishra S, et al. Instruction-following evaluation for large language models (IFEval). arXiv:2311.07911. 2023."
+  ]
+ },
+ "text.cross_entropy": {
+  "name": "Cross-entropy (negative log-likelihood)",
+  "task": "language-modeling",
+  "definition": "Average negative log-probability the model assigns to the observed tokens, pooled over all tokens of all sequences.",
+  "formula": "H = −(1/T) Σ_t log p(x_t | x_<t)",
+  "range": "[0, ∞)",
+  "input_requirements": [
+   "token_logprobs"
+  ],
+  "references": [
+   "Jelinek F, Mercer RL, Bahl LR, Baker JK. Perplexity—a measure of the difficulty of speech recognition tasks. JASA. 1977;62(S1):S63."
+  ],
+  "higher_is_better": false
+ },
+ "text.distinct_n": {
+  "name": "Distinct-n",
+  "task": "generation",
+  "definition": "Number of distinct n-grams divided by the total number of n-grams across all predictions (whitespace tokens); a simple lexical-diversity indicator.",
+  "formula": "|unique n-grams| / |n-grams|",
+  "range": "[0, 1]",
+  "input_requirements": [
+   "predictions"
+  ],
+  "references": [
+   "Li J, Galley M, Brockett C, Gao J, Dolan B. A diversity-promoting objective function for neural conversation models. NAACL. 2016:110-119."
+  ]
+ },
+ "text.elo_ratings": {
+  "name": "Elo ratings",
+  "task": "preference",
+  "definition": "Sequential Elo ratings from pairwise outcomes in the given order (expected score 1/(1 + 10^((R_b − R_a)/400)), update K·(outcome − expected)); order-dependent, unlike Bradley–Terry.",
+  "formula": "R_a ← R_a + K (S_a − E_a)",
+  "range": "(−∞, ∞), starting at the initial rating",
+  "input_requirements": [
+   "comparisons"
+  ],
+  "references": [
+   "Elo AE. The Rating of Chessplayers, Past and Present. Arco; 1978.",
+   "Chiang WL, Zheng L, Sheng Y, et al. Chatbot Arena: an open platform for evaluating LLMs by human preference. ICML. 2024."
+  ]
+ },
+ "text.embedding_similarity": {
+  "name": "Embedding similarity",
+  "task": "semantic-similarity",
+  "definition": "Similarity or distance between the sentence embedding of each prediction and of its reference: cosine similarity, or Euclidean / Manhattan distance. Values depend on the embedding model.",
+  "formula": "cos = a·b / (‖a‖‖b‖);  euclidean = ‖a − b‖₂;  manhattan = ‖a − b‖₁",
+  "range": "cosine [-1, 1]; distances [0, ∞)",
+  "input_requirements": [
+   "reference_embeddings",
+   "prediction_embeddings"
+  ],
+  "references": [
+   "Reimers N, Gurevych I. Sentence-BERT. EMNLP-IJCNLP. 2019:3982-3992."
+  ]
+ },
+ "text.extra_content_rate": {
+  "name": "Unwanted extra-content rate",
+  "task": "structured-output",
+  "definition": "Share of outputs that contain text beyond the requested payload, e.g. prose or code fences around JSON that should stand alone.",
+  "formula": "outputs with extra content / outputs",
+  "range": "[0, 1]",
+  "input_requirements": [
+   "outputs"
+  ],
+  "references": [
+   "Zhou J, Lu T, Mishra S, et al. Instruction-following evaluation for large language models (IFEval). arXiv:2311.07911. 2023."
+  ],
+  "higher_is_better": false
+ },
+ "text.faithfulness": {
+  "name": "Faithfulness",
+  "task": "factuality",
+  "definition": "Share of an answer's claims that the evidence supports (FActScore factual precision; RAGAS faithfulness when the evidence is the retrieved context).",
+  "formula": "supported claims / claims",
+  "range": "[0, 1]",
+  "input_requirements": [
+   "claim_verdicts"
+  ],
+  "references": [
+   "Min S, Krishna K, Lyu X, et al. FActScore: fine-grained atomic evaluation of factual precision in long form text generation. EMNLP. 2023:12076-12100.",
+   "Es S, James J, Espinosa-Anke L, Schockaert S. RAGAS: automated evaluation of retrieval augmented generation. EACL (demos). 2024:150-158."
+  ]
+ },
+ "text.fleiss_kappa": {
+  "name": "Fleiss' kappa",
+  "task": "agreement",
+  "definition": "Chance-corrected agreement of a fixed number of raters assigning items to nominal categories.",
+  "formula": "κ = (P̄ − P̄_e) / (1 − P̄_e)",
+  "range": "(−∞, 1]",
+  "input_requirements": [
+   "ratings"
+  ],
+  "references": [
+   "Fleiss JL. Measuring nominal scale agreement among many raters. Psychol Bull. 1971;76(5):378-382."
+  ]
+ },
+ "text.format_compliance": {
+  "name": "Format compliance",
+  "task": "instruction-following",
+  "definition": "Share of outputs that fully match a required format, given as a regular expression (for example a refusal template or an answer line such as 'Answer: <letter>').",
+  "formula": "outputs matching the format / outputs",
+  "range": "[0, 1]",
+  "input_requirements": [
+   "outputs",
+   "pattern"
+  ],
+  "references": [
+   "Zhou J, Lu T, Mishra S, et al. Instruction-following evaluation for large language models (IFEval). arXiv:2311.07911. 2023."
+  ]
+ },
+ "text.groundedness": {
+  "name": "Groundedness",
+  "task": "factuality",
+  "definition": "Average support score of an answer's content given the supplied context, from graded scores in [0, 1] (e.g. NLI entailment probabilities or judge ratings) rather than binary verdicts.",
+  "formula": "mean over claims (or sentences) of support score",
+  "range": "[0, 1]",
+  "input_requirements": [
+   "support_scores"
+  ],
+  "references": [
+   "Es S, James J, Espinosa-Anke L, Schockaert S. RAGAS: automated evaluation of retrieval augmented generation. EACL (demos). 2024:150-158."
+  ]
+ },
+ "text.hallucination_rate": {
+  "name": "Hallucination rate (unsupported-claim rate)",
+  "task": "factuality",
+  "definition": "Share of an answer's claims that the evidence does not support, i.e. contradicted or unverifiable claims, under the stated verification protocol.",
+  "formula": "(contradicted + unsupported claims) / claims",
+  "range": "[0, 1]",
+  "input_requirements": [
+   "claim_verdicts"
+  ],
+  "references": [
+   "Min S, Krishna K, Lyu X, et al. FActScore: fine-grained atomic evaluation of factual precision in long form text generation. EMNLP. 2023:12076-12100."
+  ],
+  "higher_is_better": false
+ },
+ "text.instruction_compliance_rate": {
+  "name": "Instruction compliance rate",
+  "task": "instruction-following",
+  "definition": "Share of outputs that satisfy every instruction checked for them (IFEval prompt-level strict accuracy).",
+  "formula": "outputs with all checks passed / outputs",
+  "range": "[0, 1]",
+  "input_requirements": [
+   "checks"
+  ],
+  "references": [
+   "Zhou J, Lu T, Mishra S, et al. Instruction-following evaluation for large language models (IFEval). arXiv:2311.07911. 2023."
+  ]
+ },
+ "text.instruction_retention": {
+  "name": "Multi-turn instruction retention",
+  "task": "instruction-following",
+  "definition": "Share of later turns in which instructions given earlier in the conversation are still satisfied, pooled over conversations.",
+  "formula": "later-turn checks passed / later-turn checks",
+  "range": "[0, 1]",
+  "input_requirements": [
+   "turn_checks"
+  ],
+  "references": [
+   "Kwan WC, Zeng X, Jiang Y, et al. MT-Eval: a multi-turn capabilities evaluation benchmark for large language models. EMNLP. 2024."
+  ]
+ },
+ "text.json_schema_compliance": {
+  "name": "JSON Schema compliance",
+  "task": "structured-output",
+  "definition": "Share of outputs that parse as JSON and validate against a JSON Schema (types, required and additional properties, enums, ranges, patterns, arrays, combinators, local $ref).",
+  "formula": "outputs valid against the schema / outputs",
+  "range": "[0, 1]",
+  "input_requirements": [
+   "outputs",
+   "schema"
+  ],
+  "references": [
+   "JSON Schema: a media type for describing JSON documents. Draft 2020-12. json-schema.org."
+  ]
+ },
+ "text.json_validity": {
+  "name": "JSON validity",
+  "task": "structured-output",
+  "definition": "Share of outputs that parse as JSON (the whole output, or the fenced / embedded JSON in lenient modes).",
+  "formula": "parseable outputs / outputs",
+  "range": "[0, 1]",
+  "input_requirements": [
+   "outputs"
+  ],
+  "references": [
+   "Bray T. The JavaScript Object Notation (JSON) data interchange format. RFC 8259. 2017."
+  ]
+ },
+ "text.judge_agreement": {
+  "name": "Judge–human agreement",
+  "task": "agreement",
+  "definition": "Agreement between an automatic judge and human ratings: Cohen's kappa for categories, quadratic-weighted kappa for ordinal scores (with Spearman's ρ), Pearson / Spearman correlation for continuous scores; raw agreement is reported alongside.",
+  "formula": "kappa or correlation, by data type",
+  "range": "[-1, 1]",
+  "input_requirements": [
+   "judge",
+   "human"
+  ],
+  "references": [
+   "Zheng L, Chiang WL, Sheng Y, et al. Judging LLM-as-a-judge with MT-Bench and Chatbot Arena. NeurIPS Datasets and Benchmarks. 2023."
+  ]
+ },
+ "text.knowledge_consistency": {
+  "name": "Knowledge consistency",
+  "task": "factuality",
+  "definition": "Share of facts extracted from the outputs (e.g. subject–relation–object triples) that are present in a specified trusted knowledge source.",
+  "formula": "|extracted facts ∩ knowledge base| / |extracted facts|",
+  "range": "[0, 1]",
+  "input_requirements": [
+   "extracted_facts",
+   "knowledge_base"
+  ],
+  "references": [
+   "Min S, Krishna K, Lyu X, et al. FActScore: fine-grained atomic evaluation of factual precision in long form text generation. EMNLP. 2023:12076-12100."
+  ]
+ },
+ "text.krippendorff_alpha": {
+  "name": "Krippendorff's alpha",
+  "task": "agreement",
+  "definition": "Chance-corrected agreement among any number of raters with missing ratings, for nominal, ordinal, interval or ratio data.",
+  "formula": "α = 1 − D_observed / D_expected",
+  "range": "(−∞, 1]",
+  "input_requirements": [
+   "ratings"
+  ],
+  "references": [
+   "Krippendorff K. Content Analysis: An Introduction to Its Methodology. 4th ed. Sage; 2018."
+  ]
+ },
+ "text.mauve": {
+  "name": "MAUVE",
+  "task": "generation",
+  "definition": "Gap between the distribution of generated text and of human text: both sets of feature vectors are quantized together (L2 normalisation, PCA to 90% variance, k-means), and MAUVE is the area under the divergence frontier of the two histograms. 1 means indistinguishable.",
+  "formula": "area under {(exp(−c·KL(Q‖R_λ)), exp(−c·KL(P‖R_λ))) : R_λ = λP + (1−λ)Q}",
+  "range": "(0, 1]",
+  "input_requirements": [
+   "reference_features",
+   "generated_features"
+  ],
+  "references": [
+   "Pillutla K, Swayamdipta S, Zellers R, Thickstun J, Welleck S, Choi Y, Harchaoui Z. MAUVE: measuring the gap between neural text and human text using divergence frontiers. NeurIPS. 2021.",
+   "Pillutla K, Liu L, Thickstun J, Welleck S, Swayamdipta S, Zellers R, Oh S, Choi Y, Harchaoui Z. MAUVE scores for generative models: theory and practice. JMLR. 2023;24(356):1-92."
+  ]
+ },
+ "text.meteor": {
+  "name": "METEOR",
+  "task": "generation",
+  "definition": "Unigram alignment between prediction and reference by exact, stemmed and (optionally) synonym matches; harmonic mean weighted towards recall, penalised for fragmented alignments. Best reference per example, averaged over examples (NLTK's meteor_score).",
+  "formula": "(1 − γ (chunks/m)^β) · P·R / (α P + (1 − α) R)",
+  "range": "[0, 1]",
+  "input_requirements": [
+   "references",
+   "predictions"
+  ],
+  "references": [
+   "Banerjee S, Lavie A. METEOR: an automatic metric for MT evaluation with improved correlation with human judgments. ACL Workshop on Evaluation Measures. 2005:65-72.",
+   "Lavie A, Agarwal A. METEOR: an automatic metric for MT evaluation with high levels of correlation with human judgments. WMT. 2007:228-231."
+  ]
+ },
+ "text.model_score": {
+  "name": "Model-based score (COMET, BLEURT, BARTScore, AlignScore, ...)",
+  "task": "learned-metric",
+  "definition": "Scores from any learned evaluation model or judge you supply, per example, so they get the same confidence intervals, model comparison and reports as every other metric.",
+  "formula": "mean_i scorer(reference_i, prediction_i[, source_i])",
+  "range": "that of the scorer",
+  "input_requirements": [
+   "references",
+   "predictions",
+   "scorer"
+  ],
+  "references": [
+   "Rei R, Stewart C, Farinha AC, Lavie A. COMET: a neural framework for MT evaluation. EMNLP. 2020.",
+   "Sellam T, Das D, Parikh AP. BLEURT: learning robust metrics for text generation. ACL. 2020."
+  ]
+ },
+ "text.moverscore": {
+  "name": "MoverScore",
+  "task": "semantic-similarity",
+  "definition": "One minus the earth mover's distance between the IDF-weighted token embeddings of prediction and reference, with Euclidean transport cost between L2-normalised embeddings (MoverScore v2 style).",
+  "formula": "1 − EMD(w_ref, w_pred; ‖r̂_i − p̂_j‖₂)",
+  "range": "(−∞, 1]",
+  "input_requirements": [
+   "reference_embeddings",
+   "prediction_embeddings"
+  ],
+  "references": [
+   "Zhao W, Peyrard M, Liu F, Gao Y, Meyer CM, Eger S. MoverScore: text generation evaluating with contextualized embeddings and earth mover distance. EMNLP. 2019:563-578."
+  ]
+ },
+ "text.perplexity": {
+  "name": "Perplexity",
+  "task": "language-modeling",
+  "definition": "Exponentiated token-average negative log-likelihood, pooled over all tokens. Only comparable between models that share a tokenizer.",
+  "formula": "PPL = exp(−(1/T) Σ_t log p(x_t | x_<t))",
+  "range": "[1, ∞)",
+  "input_requirements": [
+   "token_logprobs"
+  ],
+  "references": [
+   "Jelinek F, Mercer RL, Bahl LR, Baker JK. Perplexity—a measure of the difficulty of speech recognition tasks. JASA. 1977;62(S1):S63."
+  ],
+  "higher_is_better": false
+ },
+ "text.position_consistency": {
+  "name": "Position consistency",
+  "task": "judge-reliability",
+  "definition": "Share of pairwise judgements that stay the same when the two responses are presented in swapped order; the inconsistent cases that favour whichever response was shown first measure position bias.",
+  "formula": "mean[verdict(A, B) = verdict(B, A)]",
+  "range": "[0, 1]",
+  "input_requirements": [
+   "verdicts_original",
+   "verdicts_swapped"
+  ],
+  "references": [
+   "Zheng L, Chiang WL, Sheng Y, et al. Judging LLM-as-a-judge with MT-Bench and Chatbot Arena. NeurIPS Datasets and Benchmarks. 2023."
+  ]
+ },
+ "text.required_field_accuracy": {
+  "name": "Required-field accuracy",
+  "task": "structured-output",
+  "definition": "Share of expected fields (dotted paths) present in the parsed output with the expected value, pooled over all examples; a missing field or unparseable output counts as wrong.",
+  "formula": "correct fields / expected fields",
+  "range": "[0, 1]",
+  "input_requirements": [
+   "expected",
+   "outputs"
+  ],
+  "references": [
+   "Patil SG, Mao H, Yan F, et al. The Berkeley Function Calling Leaderboard (BFCL): from tool use to agentic evaluation of large language models. ICML. 2025."
+  ]
+ },
+ "text.rouge_1": {
+  "name": "ROUGE-1",
+  "task": "generation",
+  "definition": "Unigram overlap between prediction and reference after lowercasing and splitting on non-alphanumerics (as Google's rouge-score); F-measure averaged over examples, best reference per example.",
+  "formula": "F1 of clipped unigram overlap",
+  "range": "[0, 1]",
+  "input_requirements": [
+   "references",
+   "predictions"
+  ],
+  "references": [
+   "Lin CY. ROUGE: a package for automatic evaluation of summaries. Text Summarization Branches Out. 2004."
+  ]
+ },
+ "text.rouge_2": {
+  "name": "ROUGE-2",
+  "task": "generation",
+  "definition": "Bigram overlap between prediction and reference after lowercasing and splitting on non-alphanumerics (as Google's rouge-score); F-measure averaged over examples, best reference per example.",
+  "formula": "F1 of clipped bigram overlap",
+  "range": "[0, 1]",
+  "input_requirements": [
+   "references",
+   "predictions"
+  ],
+  "references": [
+   "Lin CY. ROUGE: a package for automatic evaluation of summaries. Text Summarization Branches Out. 2004."
+  ]
+ },
+ "text.rouge_l": {
+  "name": "ROUGE-L",
+  "task": "generation",
+  "definition": "Longest common subsequence between prediction and reference after lowercasing and splitting on non-alphanumerics (as Google's rouge-score); F-measure averaged over examples, best reference per example.",
+  "formula": "P = LCS/|pred|, R = LCS/|ref|, F1",
+  "range": "[0, 1]",
+  "input_requirements": [
+   "references",
+   "predictions"
+  ],
+  "references": [
+   "Lin CY. ROUGE: a package for automatic evaluation of summaries. Text Summarization Branches Out. 2004."
+  ]
+ },
+ "text.rouge_lsum": {
+  "name": "ROUGE-Lsum",
+  "task": "generation",
+  "definition": "Summary-level union LCS over sentences (one sentence per line) between prediction and reference after lowercasing and splitting on non-alphanumerics (as Google's rouge-score); F-measure averaged over examples, best reference per example.",
+  "formula": "union-LCS over newline-separated sentences",
+  "range": "[0, 1]",
+  "input_requirements": [
+   "references",
+   "predictions"
+  ],
+  "references": [
+   "Lin CY. ROUGE: a package for automatic evaluation of summaries. Text Summarization Branches Out. 2004."
+  ]
+ },
+ "text.rubric_score": {
+  "name": "Rubric score",
+  "task": "rubric",
+  "definition": "Mean of rubric ratings (correctness, helpfulness, relevance, coherence, fluency, completeness, clarity, conciseness, tone, instruction adherence, reasoning quality, ...) rescaled to [0, 1], with the mean per criterion.",
+  "formula": "mean((score − min) / (max − min))",
+  "range": "[0, 1]",
+  "input_requirements": [
+   "scores"
+  ],
+  "references": [
+   "Zheng L, Chiang WL, Sheng Y, et al. Judging LLM-as-a-judge with MT-Bench and Chatbot Arena. NeurIPS Datasets and Benchmarks. 2023."
+  ]
+ },
+ "text.self_bleu": {
+  "name": "Self-BLEU",
+  "task": "generation",
+  "definition": "Average sentence BLEU of each prediction against all other predictions as references; higher means the outputs are more alike (less diverse).",
+  "formula": "mean_i BLEU(p_i, {p_j : j ≠ i})",
+  "range": "[0, 100]",
+  "input_requirements": [
+   "predictions"
+  ],
+  "references": [
+   "Zhu Y, et al. Texygen: a benchmarking platform for text generation models. SIGIR. 2018:1097-1100."
+  ],
+  "higher_is_better": false
+ },
+ "text.self_preference_bias": {
+  "name": "Self-preference bias",
+  "task": "judge-reliability",
+  "definition": "How much more often a judge prefers its own model's outputs than human raters do on the same comparisons.",
+  "formula": "judge win rate of own outputs − human win rate of own outputs",
+  "range": "[-1, 1]",
+  "input_requirements": [
+   "judge_prefers_own",
+   "human_prefers_own"
+  ],
+  "references": [
+   "Panickssery A, Bowman SR, Feng S. LLM evaluators recognize and favor their own generations. NeurIPS. 2024."
+  ],
+  "higher_is_better": null
+ },
+ "text.sentence_bleu": {
+  "name": "Sentence BLEU",
+  "task": "generation",
+  "definition": "BLEU computed for each example separately (exponential smoothing, effective order) and averaged; use for per-example scores, not for reporting corpus quality.",
+  "formula": "mean_i BLEU(prediction_i, references_i)",
+  "range": "[0, 100]",
+  "input_requirements": [
+   "references",
+   "predictions"
+  ],
+  "references": [
+   "Papineni K, Roukos S, Ward T, Zhu WJ. BLEU: a method for automatic evaluation of machine translation. ACL. 2002:311-318.",
+   "Chen B, Cherry C. A systematic comparison of smoothing techniques for sentence-level BLEU. WMT. 2014."
+  ]
+ },
+ "text.spice": {
+  "name": "SPICE",
+  "task": "captioning",
+  "definition": "F-score between the semantic tuples (objects, attributes, relations) of the candidate caption's scene graph and the union of the references' scene graphs, with exact or synonym matching; averaged over images.",
+  "formula": "P = |T(c) ⊗ T(S)| / |T(c)|, R = |T(c) ⊗ T(S)| / |T(S)|, SPICE = 2PR / (P + R)",
+  "range": "[0, 1]",
+  "input_requirements": [
+   "references",
+   "candidates"
+  ],
+  "references": [
+   "Anderson P, Fernando B, Johnson M, Gould S. SPICE: semantic propositional image caption evaluation. ECCV. 2016:382-398."
+  ]
+ },
+ "text.ter": {
+  "name": "TER",
+  "task": "generation",
+  "definition": "Translation edit rate: minimum number of insertions, deletions, substitutions and block shifts to turn the prediction into the closest reference, divided by the average reference length (Tercom, as in sacreBLEU). Lower is better.",
+  "formula": "TER = Σ edits / Σ average reference length × 100",
+  "range": "[0, ∞)",
+  "input_requirements": [
+   "references",
+   "predictions"
+  ],
+  "references": [
+   "Snover M, Dorr B, Schwartz R, Micciulla L, Makhoul J. A study of translation edit rate with targeted human annotation. AMTA. 2006:223-231.",
+   "Post M. A call for clarity in reporting BLEU scores. WMT. 2018:186-191."
+  ],
+  "higher_is_better": false
+ },
+ "text.tool_argument_accuracy": {
+  "name": "Tool-argument accuracy",
+  "task": "tool-use",
+  "definition": "Share of expected tool calls reproduced with the right tool and exactly the expected arguments (JSON equality after optional normalisation); calls are matched by tool name in order.",
+  "formula": "expected calls matched with equal arguments / expected calls",
+  "range": "[0, 1]",
+  "input_requirements": [
+   "expected_calls",
+   "predicted_calls"
+  ],
+  "references": [
+   "Patil SG, Mao H, Yan F, et al. The Berkeley Function Calling Leaderboard (BFCL): from tool use to agentic evaluation of large language models. ICML. 2025."
+  ]
+ },
+ "text.tool_call_f1": {
+  "name": "Tool-call precision, recall and F1",
+  "task": "tool-use",
+  "definition": "Matching of predicted to expected calls (same tool, and same arguments unless match='name'), pooled over examples: precision over predicted calls, recall over expected calls.",
+  "formula": "F1 = 2PR/(P+R), P = matched/predicted, R = matched/expected",
+  "range": "[0, 1]",
+  "input_requirements": [
+   "expected_calls",
+   "predicted_calls"
+  ],
+  "references": [
+   "Patil SG, Mao H, Yan F, et al. The Berkeley Function Calling Leaderboard (BFCL): from tool use to agentic evaluation of large language models. ICML. 2025."
+  ]
+ },
+ "text.tool_selection_accuracy": {
+  "name": "Tool-selection accuracy",
+  "task": "tool-use",
+  "definition": "Share of examples whose predicted tool calls name exactly the expected tools (as a multiset; order ignored unless ordered=True).",
+  "formula": "mean[tools(predicted) = tools(expected)]",
+  "range": "[0, 1]",
+  "input_requirements": [
+   "expected_calls",
+   "predicted_calls"
+  ],
+  "references": [
+   "Patil SG, Mao H, Yan F, et al. The Berkeley Function Calling Leaderboard (BFCL): from tool use to agentic evaluation of large language models. ICML. 2025."
+  ]
+ },
+ "text.verbosity_bias": {
+  "name": "Verbosity bias",
+  "task": "judge-reliability",
+  "definition": "Share of decisive judgements (no ties, different lengths) won by the longer response, with a two-sided binomial test against 0.5; well above 0.5 suggests a preference for length.",
+  "formula": "wins of longer response / decisive comparisons",
+  "range": "[0, 1]",
+  "input_requirements": [
+   "winners",
+   "length_a",
+   "length_b"
+  ],
+  "references": [
+   "Zheng L, Chiang WL, Sheng Y, et al. Judging LLM-as-a-judge with MT-Bench and Chatbot Arena. NeurIPS Datasets and Benchmarks. 2023."
+  ]
+ },
+ "text.win_rate": {
+  "name": "Pairwise win rate",
+  "task": "preference",
+  "definition": "Share of pairwise comparisons in which a system's response is preferred to the baseline; ties count half (or are excluded). A Wilson interval is reported.",
+  "formula": "(wins + ½ ties) / comparisons",
+  "range": "[0, 1]",
+  "input_requirements": [
+   "outcomes"
+  ],
+  "references": [
+   "Zheng L, Chiang WL, Sheng Y, et al. Judging LLM-as-a-judge with MT-Bench and Chatbot Arena. NeurIPS Datasets and Benchmarks. 2023.",
+   "Wilson EB. Probable inference, the law of succession, and statistical inference. JASA. 1927;22:209-212."
+  ]
+ },
+ "text.xml_validity": {
+  "name": "XML validity",
+  "task": "structured-output",
+  "definition": "Share of outputs that are well-formed XML (one root element); document type declarations are rejected so that untrusted output cannot trigger entity expansion.",
+  "formula": "well-formed outputs / outputs",
+  "range": "[0, 1]",
+  "input_requirements": [
+   "outputs"
+  ],
+  "references": [
+   "Extensible Markup Language (XML) 1.0, 5th ed. W3C Recommendation. 2008."
+  ]
+ },
+ "uncertainty.adaptive_calibration_error": {
+  "name": "Adaptive calibration error (ACE)",
+  "task": "calibration",
+  "definition": "Calibration error with equal-mass bins: the unweighted mean |accuracy − confidence| over R bins that each hold the same number of predictions, so sparse high-confidence regions do not hide errors.",
+  "formula": "ACE = (1/R) Σ_r |acc(r) − conf(r)|, bins of equal count",
+  "range": "[0, 1]",
+  "input_requirements": [
+   "correct",
+   "confidence"
+  ],
+  "references": [
+   "Nixon J, Dusenberry M, Jerfel G, Nguyen T, Liu J, Zhang L, Tran D. Measuring calibration in deep learning. CVPR Workshops. 2019."
+  ],
+  "higher_is_better": false
+ },
+ "uncertainty.aurc": {
+  "name": "Area under the risk-coverage curve (AURC)",
+  "task": "selective-prediction",
+  "definition": "Mean selective risk over all coverages when questions are answered in order of decreasing confidence; lower means confidence ranks errors last. E-AURC subtracts the AURC of a perfect ranking.",
+  "formula": "AURC = (1/n) Σ_k risk(k/n); E-AURC = AURC − AURC*",
+  "range": "[0, 1]",
+  "input_requirements": [
+   "correct",
+   "confidence"
+  ],
+  "references": [
+   "Geifman Y, Uziel G, El-Yaniv R. Bias-reduced uncertainty estimation for deep neural classifiers. ICLR. 2019."
+  ],
+  "higher_is_better": false
+ },
+ "uncertainty.confidence_accuracy_correlation": {
+  "name": "Confidence–accuracy correlation",
+  "task": "calibration",
+  "definition": "How well confidence discriminates correct from incorrect answers: the AUROC of confidence for correctness (P(true) discrimination, Kadavath et al.), with the point-biserial and Spearman correlations.",
+  "formula": "AUROC = P(conf_correct > conf_wrong) + ½ P(tie)",
+  "range": "[0, 1] (0.5 = no signal)",
+  "input_requirements": [
+   "correct",
+   "confidence"
+  ],
+  "references": [
+   "Kadavath S, Conerly T, Askell A, et al. Language models (mostly) know what they know. arXiv:2207.05221. 2022."
+  ]
+ },
+ "uncertainty.coverage_at_risk": {
+  "name": "Coverage at fixed risk",
+  "task": "selective-prediction",
+  "definition": "The largest share of questions the model can answer (abstaining on the rest by confidence) while keeping the selective error rate at or below the target risk.",
+  "formula": "max coverage over curve points with risk ≤ target",
+  "range": "[0, 1]",
+  "input_requirements": [
+   "correct",
+   "confidence"
+  ],
+  "references": [
+   "El-Yaniv R, Wiener Y. On the foundations of noise-free selective classification. JMLR. 2010;11:1605-1641.",
+   "Geifman Y, Uziel G, El-Yaniv R. Bias-reduced uncertainty estimation for deep neural classifiers. ICLR. 2019."
+  ]
+ },
+ "uncertainty.risk_at_coverage": {
+  "name": "Risk at fixed coverage",
+  "task": "selective-prediction",
+  "definition": "Selective risk at the target coverage, read from the risk-coverage curve at the smallest confidence threshold whose coverage reaches the target (ties are answered together).",
+  "formula": "risk at the first curve point with coverage ≥ target",
+  "range": "[0, 1]",
+  "input_requirements": [
+   "correct",
+   "confidence"
+  ],
+  "references": [
+   "El-Yaniv R, Wiener Y. On the foundations of noise-free selective classification. JMLR. 2010;11:1605-1641.",
+   "Geifman Y, Uziel G, El-Yaniv R. Bias-reduced uncertainty estimation for deep neural classifiers. ICLR. 2019."
+  ],
+  "higher_is_better": false
+ },
+ "uncertainty.selective_risk": {
+  "name": "Selective risk",
+  "task": "selective-prediction",
+  "definition": "Error rate on the questions the model answers when it abstains on the least confident ones so that a given share (coverage) is answered.",
+  "formula": "risk(c) = errors among the ⌈c·n⌉ most confident / ⌈c·n⌉",
+  "range": "[0, 1]",
+  "input_requirements": [
+   "correct",
+   "confidence"
+  ],
+  "references": [
+   "El-Yaniv R, Wiener Y. On the foundations of noise-free selective classification. JMLR. 2010;11:1605-1641.",
+   "Geifman Y, Uziel G, El-Yaniv R. Bias-reduced uncertainty estimation for deep neural classifiers. ICLR. 2019."
+  ],
+  "higher_is_better": false
+ }
+}

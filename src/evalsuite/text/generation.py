@@ -18,7 +18,7 @@ from numpy.typing import NDArray
 from .._native import PY_SUM_COMPENSATED, Vocab, core
 from ..core.exceptions import InputValidationError
 from ..core.options import as_float, as_int, as_list
-from ..core.registry import register
+from ..core.registry import metric
 from ..core.result import MetricResult
 from ..core.validation import numeric
 from ._common import as_references, as_texts, check_positive_int, per_item, word_ngrams
@@ -41,32 +41,6 @@ __all__ = [
 ]
 
 _C = "text"
-_REF_BLEU = (
-    "Papineni K, Roukos S, Ward T, Zhu WJ. BLEU: a method for automatic evaluation of machine translation. "
-    "ACL. 2002:311-318."
-)
-_REF_SACRE = "Post M. A call for clarity in reporting BLEU scores. WMT. 2018:186-191."
-_REF_SMOOTH = (
-    "Chen B, Cherry C. A systematic comparison of smoothing techniques for sentence-level BLEU. WMT. 2014."
-)
-_REF_CHRF = "Popović M. chrF: character n-gram F-score for automatic MT evaluation. WMT. 2015:392-395."
-_REF_CHRFPP = "Popović M. chrF++: words helping character n-grams. WMT. 2017:612-618."
-_REF_TER = (
-    "Snover M, Dorr B, Schwartz R, Micciulla L, Makhoul J. A study of translation edit rate with targeted human "
-    "annotation. AMTA. 2006:223-231."
-)
-_REF_ROUGE = (
-    "Lin CY. ROUGE: a package for automatic evaluation of summaries. Text Summarization Branches Out. 2004."
-)
-_REF_DISTINCT = (
-    "Li J, Galley M, Brockett C, Gao J, Dolan B. A diversity-promoting objective function for neural "
-    "conversation models. NAACL. 2016:110-119."
-)
-_REF_SELFBLEU = "Zhu Y, et al. Texygen: a benchmarking platform for text generation models. SIGIR. 2018:1097-1100."
-_REF_PPL = (
-    "Jelinek F, Mercer RL, Bahl LR, Baker JK. Perplexity—a measure of the difficulty of speech recognition "
-    "tasks. JASA. 1977;62(S1):S63."
-)
 
 
 # ---------------------------------------------------------------- tokenization (sacreBLEU 13a)
@@ -188,17 +162,7 @@ def _prep(texts: list[str], lowercase: bool, tok: Callable[[str], list[str]]) ->
     return [tok((t.lower() if lowercase else t).rstrip()) for t in texts]
 
 
-@register(
-    category=_C,
-    task="generation",
-    name="BLEU",
-    definition="Corpus-level geometric mean of clipped n-gram precisions (n = 1..4) times a brevity penalty, "
-    "computed exactly as sacreBLEU (13a tokenization, exponential smoothing).",
-    formula="BLEU = BP · exp(Σ_n (1/N) log p_n), BP = min(1, exp(1 − r/c))",
-    range="[0, 100]",
-    input_requirements=("references", "predictions"),
-    references=(_REF_BLEU, _REF_SACRE, _REF_SMOOTH),
-)
+@metric("text")
 @per_item
 def bleu(
     references: Any,
@@ -282,17 +246,7 @@ def _bleu(
     )
 
 
-@register(
-    category=_C,
-    task="generation",
-    name="Sentence BLEU",
-    definition="BLEU computed for each example separately (exponential smoothing, effective order) and "
-    "averaged; use for per-example scores, not for reporting corpus quality.",
-    formula="mean_i BLEU(prediction_i, references_i)",
-    range="[0, 100]",
-    input_requirements=("references", "predictions"),
-    references=(_REF_BLEU, _REF_SMOOTH),
-)
+@metric("text")
 @per_item
 def sentence_bleu(
     references: Any,
@@ -416,17 +370,7 @@ def _chrf_f(stats: Sequence[float], order: int, beta: float, eps_smoothing: bool
     return 100 * (1 + factor) * avg_p * avg_r / (factor * avg_p + avg_r) if avg_p + avg_r else 0.0
 
 
-@register(
-    category=_C,
-    task="generation",
-    name="chrF / chrF++",
-    definition="F-beta score (β = 2) over character n-grams (n = 1..6), plus word uni- and bigrams for chrF++ "
-    "(word_order=2); robust for morphologically rich languages. Computed exactly as sacreBLEU.",
-    formula="chrF_β = (1 + β²) · chrP · chrR / (β² · chrP + chrR)",
-    range="[0, 100]",
-    input_requirements=("references", "predictions"),
-    references=(_REF_CHRF, _REF_CHRFPP, _REF_SACRE),
-)
+@metric("text")
 @per_item
 def chrf(
     references: Any,
@@ -664,19 +608,7 @@ def _ter_edits(hyp: list[str], ref: list[str]) -> int:
         words = new_words
 
 
-@register(
-    category=_C,
-    task="generation",
-    name="TER",
-    definition="Translation edit rate: minimum number of insertions, deletions, substitutions and block shifts "
-    "to turn the prediction into the closest reference, divided by the average reference length (Tercom, as in "
-    "sacreBLEU). Lower is better.",
-    formula="TER = Σ edits / Σ average reference length × 100",
-    range="[0, ∞)",
-    input_requirements=("references", "predictions"),
-    references=(_REF_TER, _REF_SACRE),
-    higher_is_better=False,
-)
+@metric("text")
 @per_item
 def ter(references: Any, predictions: Any, *, case_sensitive: bool = False) -> MetricResult:
     """Corpus TER (0–100+, lower is better), identical to ``sacrebleu.corpus_ter`` with default settings."""
@@ -924,20 +856,6 @@ def _rouge(
     return MetricResult(metric, f"ROUGE-{variant}", value, {"measure": measure, "stemmer": stemmer is not None})
 
 
-def _rouge_doc(variant: str, what: str) -> dict[str, Any]:
-    return {
-        "category": _C,
-        "task": "generation",
-        "name": f"ROUGE-{variant}",
-        "definition": f"{what} between prediction and reference after lowercasing and splitting on "
-        "non-alphanumerics (as Google's rouge-score); F-measure averaged over examples, best reference per "
-        "example.",
-        "range": "[0, 1]",
-        "input_requirements": ("references", "predictions"),
-        "references": (_REF_ROUGE,),
-    }
-
-
 class _RougeMetric(Protocol):
     def __call__(
         self,
@@ -968,23 +886,18 @@ def _rouge_metric(variant: str, name: str, doc: str) -> _RougeMetric:
     return per_item(fn)
 
 
-rouge_1 = register(formula="F1 of clipped unigram overlap", **_rouge_doc("1", "Unigram overlap"))(
+rouge_1 = metric("text")(
     _rouge_metric(
         "1",
         "rouge_1",
         "ROUGE-1 (identical to ``rouge_score`` ``rouge1``; pass ``stemmer=PorterStemmer().stem`` for stemming).",
     )
 )
-rouge_2 = register(formula="F1 of clipped bigram overlap", **_rouge_doc("2", "Bigram overlap"))(
-    _rouge_metric("2", "rouge_2", "ROUGE-2 (identical to ``rouge_score`` ``rouge2``).")
-)
-rouge_l = register(formula="P = LCS/|pred|, R = LCS/|ref|, F1", **_rouge_doc("L", "Longest common subsequence"))(
+rouge_2 = metric("text")(_rouge_metric("2", "rouge_2", "ROUGE-2 (identical to ``rouge_score`` ``rouge2``)."))
+rouge_l = metric("text")(
     _rouge_metric("L", "rouge_l", "ROUGE-L, sentence-level LCS (identical to ``rouge_score`` ``rougeL``).")
 )
-rouge_lsum = register(
-    formula="union-LCS over newline-separated sentences",
-    **_rouge_doc("Lsum", "Summary-level union LCS over sentences (one sentence per line)"),
-)(
+rouge_lsum = metric("text")(
     _rouge_metric(
         "Lsum", "rouge_lsum", "ROUGE-Lsum (identical to ``rouge_score`` ``rougeLsum``); put one sentence per line."
     )
@@ -992,17 +905,7 @@ rouge_lsum = register(
 
 
 # ---------------------------------------------------------------- diversity
-@register(
-    category=_C,
-    task="generation",
-    name="Distinct-n",
-    definition="Number of distinct n-grams divided by the total number of n-grams across all predictions "
-    "(whitespace tokens); a simple lexical-diversity indicator.",
-    formula="|unique n-grams| / |n-grams|",
-    range="[0, 1]",
-    input_requirements=("predictions",),
-    references=(_REF_DISTINCT,),
-)
+@metric("text")
 @per_item
 def distinct_n(predictions: Any, *, n: int = 1, lowercase: bool = False) -> MetricResult:
     """Distinct-n over the whole set of predictions (``n=1`` Distinct-1, ``n=2`` Distinct-2)."""
@@ -1022,18 +925,7 @@ def distinct_n(predictions: Any, *, n: int = 1, lowercase: bool = False) -> Metr
     return MetricResult("distinct_n", f"Distinct-{n}", unique / total, {"n": n, "total_ngrams": total})
 
 
-@register(
-    category=_C,
-    task="generation",
-    name="Self-BLEU",
-    definition="Average sentence BLEU of each prediction against all other predictions as references; higher "
-    "means the outputs are more alike (less diverse).",
-    formula="mean_i BLEU(p_i, {p_j : j ≠ i})",
-    range="[0, 100]",
-    input_requirements=("predictions",),
-    references=(_REF_SELFBLEU,),
-    higher_is_better=False,
-)
+@metric("text")
 @per_item
 def self_bleu(predictions: Any, *, max_order: int = 4, tokenize: Any = "13a") -> MetricResult:
     """Self-BLEU with sacreBLEU sentence settings (exponential smoothing, effective order)."""
@@ -1075,18 +967,7 @@ def _logprob_arrays(token_logprobs: Any) -> list[np.ndarray]:
     return out  # pragma: no cover - unreachable: the pooled check failed, so some sequence fails
 
 
-@register(
-    category=_C,
-    task="language-modeling",
-    name="Cross-entropy (negative log-likelihood)",
-    definition="Average negative log-probability the model assigns to the observed tokens, pooled over all "
-    "tokens of all sequences.",
-    formula="H = −(1/T) Σ_t log p(x_t | x_<t)",
-    range="[0, ∞)",
-    input_requirements=("token_logprobs",),
-    references=(_REF_PPL,),
-    higher_is_better=False,
-)
+@metric("text")
 @per_item
 def cross_entropy(token_logprobs: Any, *, base: float = math.e) -> MetricResult:
     """Token-pooled cross-entropy from natural-log token probabilities, in nats (``base=2`` for bits)."""
@@ -1100,18 +981,7 @@ def cross_entropy(token_logprobs: Any, *, base: float = math.e) -> MetricResult:
     return MetricResult("cross_entropy", "Cross-entropy", value, {"base": base, "n_tokens": n_tokens})
 
 
-@register(
-    category=_C,
-    task="language-modeling",
-    name="Perplexity",
-    definition="Exponentiated token-average negative log-likelihood, pooled over all tokens. Only comparable "
-    "between models that share a tokenizer.",
-    formula="PPL = exp(−(1/T) Σ_t log p(x_t | x_<t))",
-    range="[1, ∞)",
-    input_requirements=("token_logprobs",),
-    references=(_REF_PPL,),
-    higher_is_better=False,
-)
+@metric("text")
 @per_item
 def perplexity(token_logprobs: Any, *, average: str = "tokens") -> MetricResult:
     """Perplexity from per-token natural-log probabilities (one array per sequence).
@@ -1126,17 +996,6 @@ def perplexity(token_logprobs: Any, *, average: str = "tokens") -> MetricResult:
     else:
         raise InputValidationError("average must be 'tokens' or 'sequences'.")
     return MetricResult("perplexity", "Perplexity", value, {"average": average, "n_sequences": len(seqs)})
-
-
-# ---------------------------------------------------------------- METEOR
-_REF_METEOR = (
-    "Lavie A, Agarwal A. METEOR: an automatic metric for MT evaluation with high levels of correlation with "
-    "human judgments. WMT. 2007:228-231."
-)
-_REF_BANERJEE = (
-    "Banerjee S, Lavie A. METEOR: an automatic metric for MT evaluation with improved correlation with human "
-    "judgments. ACL Workshop on Evaluation Measures. 2005:65-72."
-)
 
 
 @functools.lru_cache(maxsize=1)
@@ -1222,18 +1081,7 @@ def _meteor_single(
     return float((1 - gamma * (chunks / m) ** beta) * fmean)
 
 
-@register(
-    category=_C,
-    task="generation",
-    name="METEOR",
-    definition="Unigram alignment between prediction and reference by exact, stemmed and (optionally) synonym "
-    "matches; harmonic mean weighted towards recall, penalised for fragmented alignments. Best reference per "
-    "example, averaged over examples (NLTK's meteor_score).",
-    formula="(1 − γ (chunks/m)^β) · P·R / (α P + (1 − α) R)",
-    range="[0, 1]",
-    input_requirements=("references", "predictions"),
-    references=(_REF_BANERJEE, _REF_METEOR),
-)
+@metric("text")
 @per_item
 def meteor(
     references: Any,
@@ -1301,12 +1149,6 @@ def meteor(
     )
 
 
-# ---------------------------------------------------------------- CIDEr-D
-_REF_CIDER = (
-    "Vedantam R, Zitnick CL, Parikh D. CIDEr: consensus-based image description evaluation. CVPR. 2015:4566-4575."
-)
-
-
 def _cider_counts(words: list[str], n: int) -> Counter[tuple[str, ...]]:
     c: Counter[tuple[str, ...]] = Counter()
     for k in range(1, n + 1):
@@ -1314,18 +1156,7 @@ def _cider_counts(words: list[str], n: int) -> Counter[tuple[str, ...]]:
     return c
 
 
-@register(
-    category=_C,
-    task="captioning",
-    name="CIDEr-D",
-    definition="Consensus with several references: cosine similarity of TF-IDF weighted n-gram vectors "
-    "(n = 1..4), clipped to the reference counts and damped by a Gaussian length penalty; IDF comes from the "
-    "references of the whole evaluated set (the coco-caption implementation).",
-    formula="10 · mean_n mean_refs [Σ min(g_h, g_r)·g_r / (‖g_h‖‖g_r‖)] · exp(−Δ²/2σ²)",
-    range="[0, 10]",
-    input_requirements=("references", "predictions"),
-    references=(_REF_CIDER,),
-)
+@metric("text")
 @per_item
 def cider(
     references: Any,

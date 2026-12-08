@@ -292,10 +292,6 @@ def _delta_binary(buf: bytes, p: int, limit: int) -> tuple[np.ndarray, int]:
     return np.asarray(vals[:total], dtype=np.int64), p
 
 
-def _skip_delta_tail(buf: bytes, p: int) -> int:
-    return p
-
-
 _PLAIN_DTYPE = {1: "<i4", 2: "<i8", 4: "<f4", 5: "<f8"}
 
 

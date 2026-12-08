@@ -10,7 +10,7 @@ import numpy as np
 
 from .._native import Vocab, core
 from ..core.exceptions import InputValidationError
-from ..core.registry import registrar
+from ..core.registry import metric
 from ..core.result import MetricResult
 from ._common import _seq, as_references, check_positive_int, per_item
 from .qa import _norm, normalize_answers
@@ -18,11 +18,6 @@ from .qa import _norm, normalize_answers
 __all__ = ["benchmark_accuracy", "extract_answer", "majority_vote_accuracy", "pass_at_k"]
 
 _C = "reasoning"
-_REF_CHEN = "Chen M, et al. Evaluating large language models trained on code. arXiv:2107.03374. 2021."
-_REF_WANG = (
-    "Wang X, Wei J, Schuurmans D, et al. Self-consistency improves chain of thought reasoning in language "
-    "models. ICLR. 2023."
-)
 
 
 def _pass_at_k(n: int, c: int, k: int) -> float:
@@ -31,18 +26,7 @@ def _pass_at_k(n: int, c: int, k: int) -> float:
     return float(1.0 - np.prod(1.0 - k / np.arange(n - c + 1, n + 1)))
 
 
-_reg = registrar(category=_C, range="[0, 1]")
-
-
-@_reg(
-    task="sampling",
-    name="pass@k",
-    definition="Probability that at least one of k samples drawn without replacement from the n generated for "
-    "a problem passes its tests, estimated without bias from the c passing samples and averaged over problems.",
-    formula="pass@k = mean_problems [1 − C(n − c, k) / C(n, k)]",
-    input_requirements=("n_samples", "n_correct"),
-    references=(_REF_CHEN,),
-)
+@metric("reasoning")
 @per_item
 def pass_at_k(n_samples: Any, n_correct: Any, *, k: int = 1, average: Optional[str] = "mean") -> MetricResult:
     """Unbiased pass@k (Chen et al. 2021) from per-problem sample counts ``n`` and passing counts ``c``.
@@ -66,15 +50,7 @@ def pass_at_k(n_samples: Any, n_correct: Any, *, k: int = 1, average: Optional[s
     return MetricResult("pass_at_k", f"pass@{k}", value, {"k": k, "n_problems": int(c.size)})
 
 
-@_reg(
-    task="sampling",
-    name="Majority-vote accuracy",
-    definition="Accuracy of the most frequent answer among several samples per question (self-consistency); "
-    "ties go to the answer seen first.",
-    formula="mean_i [mode(samples_i) matches a reference]",
-    input_requirements=("references", "samples"),
-    references=(_REF_WANG,),
-)
+@metric("reasoning")
 @per_item
 def majority_vote_accuracy(
     references: Any, samples: Any, *, normalize: Any = True, average: Optional[str] = "mean"
@@ -123,15 +99,6 @@ def majority_vote_accuracy(
     return MetricResult("majority_vote_accuracy", "Majority-vote accuracy", value, {"n_questions": len(scores)})
 
 
-# ---------------------------------------------------------------- answer extraction and benchmark accuracy
-_REF_GSM8K = (
-    "Cobbe K, Kosaraju V, Bavarian M, et al. Training verifiers to solve math word problems. "
-    "arXiv:2110.14168. 2021."
-)
-_REF_MATH = (
-    "Hendrycks D, Burns C, Kadavath S, et al. Measuring mathematical problem solving with the MATH dataset. "
-    "NeurIPS Datasets and Benchmarks. 2021."
-)
 _NUMBER = re.compile(r"-?\$?\d[\d,]*(?:\.\d+)?")
 
 
@@ -240,16 +207,7 @@ def extract_answer(text: str, *, style: str = "gsm8k") -> Optional[str]:
     raise InputValidationError("style must be 'gsm8k', 'boxed', 'math', 'choice' or 'last_line'.")
 
 
-@_reg(
-    task="reasoning",
-    name="Benchmark accuracy",
-    definition="Share of benchmark questions answered correctly after extracting the final answer with the "
-    "benchmark's convention (GSM8K '####' or last number, MATH \\boxed{}, multiple-choice letter) and "
-    "comparing with the gold answer.",
-    formula="mean_i [extract(output_i) = gold_i]",
-    input_requirements=("references", "outputs"),
-    references=(_REF_GSM8K, _REF_MATH),
-)
+@metric("reasoning")
 @per_item
 def benchmark_accuracy(
     references: Any, outputs: Any, *, style: str = "gsm8k", normalize: Any = None, average: Optional[str] = "mean"
