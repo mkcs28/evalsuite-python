@@ -21,7 +21,7 @@ from ..core.exceptions import InputValidationError, UndefinedMetricWarning
 from ..core.export import PathLike, SavingReportMixin, csv_text, html_document, html_table, write_text
 from ..core.frozen import FrozenMapping
 from ..core.options import as_float, as_int
-from ..core.registry import registrar
+from ..core.registry import metric
 from ..core.result import MetricResult, _fmt, _json_safe, _latex_escape, _latex_table
 from ..core.types import ArrayLike
 
@@ -49,26 +49,9 @@ Average = Optional[Literal["macro", "micro", "weighted"]]
 Aggregate = Literal["dataset", "image"]
 Empty = Union[Literal["ignore"], float]
 
-_REF_DICE = "Dice LR. Measures of the amount of ecologic association between species. Ecology. 1945;26(3):297-302."
-_REF_JACCARD = "Jaccard P. The distribution of the flora in the alpine zone. New Phytol. 1912;11(2):37-50."
 _REF_VOC = (
     "Everingham M, Van Gool L, Williams CKI, Winn J, Zisserman A. The PASCAL Visual Object Classes (VOC) "
     "challenge. Int J Comput Vis. 2010;88(2):303-338."
-)
-_REF_LONG = (
-    "Long J, Shelhamer E, Darrell T. Fully convolutional networks for semantic segmentation. CVPR 2015:3431-3440."
-)
-_REF_BIOU = (
-    "Cheng B, Girshick R, Dollár P, Berg AC, Kirillov A. Boundary IoU: improving object-centric image "
-    "segmentation evaluation. CVPR 2021:15334-15342."
-)
-_REF_MAIER = (
-    "Maier-Hein L, Reinke A, Godau P, et al. Metrics reloaded: recommendations for image analysis validation. "
-    "Nat Methods. 2024;21(2):195-212."
-)
-_REF_HD = (
-    "Huttenlocher DP, Klanderman GA, Rucklidge WJ. Comparing images using the Hausdorff distance. IEEE Trans "
-    "Pattern Anal Mach Intell. 1993;15(9):850-863."
 )
 
 
@@ -333,11 +316,6 @@ def _overlap(
     return MetricResult(kind, name, value, params)
 
 
-_reg = registrar(
-    category=_C, task="segmentation", input_requirements=("y_true mask", "y_pred mask"), range="[0, 1]"
-)
-
-
 class _OverlapMetric(Protocol):
     def __call__(
         self,
@@ -390,13 +368,7 @@ def _overlap_metric(metric: Literal["dice", "iou"], name: str, doc: str) -> _Ove
     return fn
 
 
-dice = _reg(
-    name="Dice coefficient",
-    definition="Overlap between predicted and true region of a class: twice the intersection over the sum of "
-    "the two areas (identical to the F1 score on pixels).",
-    formula="Dice = 2|A ∩ B| / (|A| + |B|) = 2TP / (2TP + FP + FN)",
-    references=(_REF_DICE, _REF_MAIER),
-)(
+dice = metric("segmentation")(
     _overlap_metric(
         "dice",
         "Dice",
@@ -408,25 +380,14 @@ dice = _reg(
     """,
     )
 )
-iou = _reg(
-    name="Intersection over union (Jaccard)",
-    definition="Overlap between predicted and true region of a class: intersection over union.",
-    formula="IoU = |A ∩ B| / |A ∪ B| = TP / (TP + FP + FN)",
-    references=(_REF_JACCARD, _REF_VOC),
-)(
+iou = metric("segmentation")(
     _overlap_metric(
         "iou", "IoU", "Intersection over union (Jaccard index) per class; same options as :func:`dice`."
     )
 )
 
 
-@_reg(
-    name="Mean intersection over union (mIoU)",
-    definition="IoU of each class from pixel counts summed over the dataset, averaged over the classes that "
-    "occur: the standard semantic segmentation benchmark score.",
-    formula="mIoU = (1/K) Σ_k TP_k / (TP_k + FP_k + FN_k)",
-    references=(_REF_VOC, _REF_LONG),
-)
+@metric("segmentation")
 def miou(
     y_true: Masks,
     y_pred: Masks,
@@ -448,12 +409,7 @@ def miou(
     return MetricResult("miou", "mIoU", float(r), r.params)
 
 
-@_reg(
-    name="Pixel accuracy",
-    definition="Proportion of (non-ignored) pixels whose class is predicted correctly.",
-    formula="Σ_k TP_k / N_pixels",
-    references=(_REF_LONG,),
-)
+@metric("segmentation")
 def pixel_accuracy(y_true: Masks, y_pred: Masks, *, ignore_index: Optional[int] = None) -> MetricResult:
     """Overall pixel accuracy, excluding ``ignore_index`` pixels."""
     correct = total = 0
@@ -466,13 +422,7 @@ def pixel_accuracy(y_true: Masks, y_pred: Masks, *, ignore_index: Optional[int] 
     return MetricResult("pixel_accuracy", "Pixel accuracy", correct / total, {"ignore_index": ignore_index})
 
 
-@_reg(
-    name="Mean pixel accuracy",
-    definition="Per-class pixel recall (correct pixels of the class over its true pixels), averaged over the "
-    "classes that occur in the truth.",
-    formula="(1/K) Σ_k TP_k / (TP_k + FN_k)",
-    references=(_REF_LONG,),
-)
+@metric("segmentation")
 def mean_pixel_accuracy(
     y_true: Masks,
     y_pred: Masks,
@@ -659,15 +609,7 @@ def _surface_metric(
     return MetricResult(metric, name, float(finite.mean()), params)
 
 
-@_reg(
-    name="Hausdorff distance",
-    definition="Largest distance from a point on one boundary to the nearest point on the other (in pixels, "
-    "or physical units with spacing); percentile=95 gives the robust HD95.",
-    formula="HD = max(max_{a∈∂A} d(a, ∂B), max_{b∈∂B} d(b, ∂A))",
-    range="[0, ∞)",
-    references=(_REF_HD, _REF_MAIER),
-    higher_is_better=False,
-)
+@metric("segmentation")
 def hausdorff_distance(
     y_true: Masks,
     y_pred: Masks,
@@ -706,15 +648,7 @@ def hausdorff_distance(
     )
 
 
-@_reg(
-    name="Average symmetric surface distance",
-    definition="Mean distance from every boundary point of each mask to the nearest boundary point of the "
-    "other, pooled over both directions.",
-    formula="ASSD = (Σ_{a∈∂A} d(a, ∂B) + Σ_{b∈∂B} d(b, ∂A)) / (|∂A| + |∂B|)",
-    range="[0, ∞)",
-    references=(_REF_MAIER,),
-    higher_is_better=False,
-)
+@metric("segmentation")
 def average_surface_distance(
     y_true: Masks,
     y_pred: Masks,
@@ -756,13 +690,7 @@ def _boundary_region(mask: NDArray[np.bool_], d: int) -> NDArray[np.bool_]:
     return out
 
 
-@_reg(
-    name="Boundary IoU",
-    definition="IoU computed only on the pixels within distance d of each mask's contour, so it is sensitive "
-    "to boundary quality and fair across object sizes; d is a fraction of the image diagonal.",
-    formula="BIoU = |(G_d ∩ G) ∩ (P_d ∩ P)| / |(G_d ∩ G) ∪ (P_d ∩ P)|",
-    references=(_REF_BIOU,),
-)
+@metric("segmentation")
 def boundary_iou(
     y_true: Masks,
     y_pred: Masks,

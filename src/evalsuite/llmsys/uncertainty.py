@@ -11,7 +11,7 @@ import numpy as np
 
 from ..core.exceptions import InputValidationError
 from ..core.options import as_float, as_int
-from ..core.registry import registrar
+from ..core.registry import metric
 from ..core.result import MetricResult
 from ._common import bools, floats, same_length
 
@@ -26,19 +26,6 @@ __all__ = [
 ]
 
 _C = "uncertainty"
-_REF_NIXON = (
-    "Nixon J, Dusenberry M, Jerfel G, Nguyen T, Liu J, Zhang L, Tran D. Measuring calibration in deep learning. "
-    "CVPR Workshops. 2019."
-)
-_REF_GEIFMAN = (
-    "Geifman Y, Uziel G, El-Yaniv R. Bias-reduced uncertainty estimation for deep neural classifiers. ICLR. 2019."
-)
-_REF_ELYANIV = (
-    "El-Yaniv R, Wiener Y. On the foundations of noise-free selective classification. JMLR. 2010;11:1605-1641."
-)
-_REF_KADAVATH = (
-    "Kadavath S, Conerly T, Askell A, et al. Language models (mostly) know what they know. arXiv:2207.05221. 2022."
-)
 
 
 def _inputs(correct: Any, confidence: Any) -> tuple[np.ndarray, np.ndarray]:
@@ -61,23 +48,7 @@ def risk_coverage_curve(correct: Any, confidence: Any) -> tuple[np.ndarray, np.n
     return k[last] / c.size, risk[last], ps[last]
 
 
-_reg = registrar(
-    category=_C,
-    task="selective-prediction",
-    input_requirements=("correct", "confidence"),
-    range="[0, 1]",
-    higher_is_better=False,
-)
-
-
-@_reg(
-    task="calibration",
-    name="Adaptive calibration error (ACE)",
-    definition="Calibration error with equal-mass bins: the unweighted mean |accuracy − confidence| over R bins "
-    "that each hold the same number of predictions, so sparse high-confidence regions do not hide errors.",
-    formula="ACE = (1/R) Σ_r |acc(r) − conf(r)|, bins of equal count",
-    references=(_REF_NIXON,),
-)
+@metric("uncertainty")
 def adaptive_calibration_error(correct: Any, confidence: Any, *, n_bins: int = 15) -> MetricResult:
     n_bins = as_int(n_bins, "n_bins", minimum=1, maximum=1_000_000)
     c, p = _inputs(correct, confidence)
@@ -91,13 +62,7 @@ def adaptive_calibration_error(correct: Any, confidence: Any, *, n_bins: int = 1
     )
 
 
-@_reg(
-    name="Selective risk",
-    definition="Error rate on the questions the model answers when it abstains on the least confident ones so "
-    "that a given share (coverage) is answered.",
-    formula="risk(c) = errors among the ⌈c·n⌉ most confident / ⌈c·n⌉",
-    references=(_REF_ELYANIV, _REF_GEIFMAN),
-)
+@metric("uncertainty")
 def selective_risk(correct: Any, confidence: Any, *, coverage: float = 0.8) -> MetricResult:
     coverage = as_float(coverage, "coverage", finite=False)
     if not 0 < coverage <= 1:
@@ -114,13 +79,7 @@ def selective_risk(correct: Any, confidence: Any, *, coverage: float = 0.8) -> M
     )
 
 
-@_reg(
-    name="Area under the risk-coverage curve (AURC)",
-    definition="Mean selective risk over all coverages when questions are answered in order of decreasing "
-    "confidence; lower means confidence ranks errors last. E-AURC subtracts the AURC of a perfect ranking.",
-    formula="AURC = (1/n) Σ_k risk(k/n); E-AURC = AURC − AURC*",
-    references=(_REF_GEIFMAN,),
-)
+@metric("uncertainty")
 def aurc(correct: Any, confidence: Any) -> MetricResult:
     c, p = _inputs(correct, confidence)
     order = np.argsort(-p, kind="mergesort")
@@ -133,13 +92,7 @@ def aurc(correct: Any, confidence: Any) -> MetricResult:
     return MetricResult("aurc", "AURC", value, {"e_aurc": value - opt, "optimal_aurc": opt, "n": n})
 
 
-@_reg(
-    name="Risk at fixed coverage",
-    definition="Selective risk at the target coverage, read from the risk-coverage curve at the smallest "
-    "confidence threshold whose coverage reaches the target (ties are answered together).",
-    formula="risk at the first curve point with coverage ≥ target",
-    references=(_REF_ELYANIV, _REF_GEIFMAN),
-)
+@metric("uncertainty")
 def risk_at_coverage(correct: Any, confidence: Any, *, coverage: float = 0.8) -> MetricResult:
     coverage = as_float(coverage, "coverage", finite=False)
     if not 0 < coverage <= 1:
@@ -154,14 +107,7 @@ def risk_at_coverage(correct: Any, confidence: Any, *, coverage: float = 0.8) ->
     )
 
 
-@_reg(
-    name="Coverage at fixed risk",
-    definition="The largest share of questions the model can answer (abstaining on the rest by confidence) while "
-    "keeping the selective error rate at or below the target risk.",
-    formula="max coverage over curve points with risk ≤ target",
-    references=(_REF_ELYANIV, _REF_GEIFMAN),
-    higher_is_better=True,
-)
+@metric("uncertainty")
 def coverage_at_risk(correct: Any, confidence: Any, *, risk: float = 0.05) -> MetricResult:
     risk = as_float(risk, "risk", finite=False)
     if not 0 <= risk < 1:
@@ -179,16 +125,7 @@ def coverage_at_risk(correct: Any, confidence: Any, *, risk: float = 0.05) -> Me
     )
 
 
-@_reg(
-    task="calibration",
-    name="Confidence–accuracy correlation",
-    definition="How well confidence discriminates correct from incorrect answers: the AUROC of confidence for "
-    "correctness (P(true) discrimination, Kadavath et al.), with the point-biserial and Spearman correlations.",
-    formula="AUROC = P(conf_correct > conf_wrong) + ½ P(tie)",
-    range="[0, 1] (0.5 = no signal)",
-    references=(_REF_KADAVATH,),
-    higher_is_better=True,
-)
+@metric("uncertainty")
 def confidence_accuracy_correlation(correct: Any, confidence: Any) -> MetricResult:
     from .. import _stats as stats
 

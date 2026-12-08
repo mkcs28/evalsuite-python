@@ -11,7 +11,7 @@ from typing import Any, Optional, Union
 import numpy as np
 
 from ..core.exceptions import InputValidationError
-from ..core.registry import register
+from ..core.registry import metric
 from ..core.result import MetricResult
 from ..core.validation import items_of
 from ._common import per_item
@@ -19,10 +19,6 @@ from ._common import per_item
 __all__ = ["spice"]
 
 Tuple_ = tuple[str, ...]
-_REF_SPICE = (
-    "Anderson P, Fernando B, Johnson M, Gould S. SPICE: semantic propositional image caption evaluation. ECCV. "
-    "2016:382-398."
-)
 
 
 def _tuples(x: Any, name: str) -> list[Tuple_]:
@@ -69,18 +65,7 @@ def _match_count(cand: set[Tuple_], ref: set[Tuple_], syn: Optional[Callable[[st
     return n
 
 
-@register(
-    category="text",
-    task="captioning",
-    name="SPICE",
-    definition="F-score between the semantic tuples (objects, attributes, relations) of the candidate caption's "
-    "scene graph and the union of the references' scene graphs, with exact or synonym matching; averaged over "
-    "images.",
-    formula="P = |T(c) ⊗ T(S)| / |T(c)|, R = |T(c) ⊗ T(S)| / |T(S)|, SPICE = 2PR / (P + R)",
-    range="[0, 1]",
-    input_requirements=("references", "candidates"),
-    references=(_REF_SPICE,),
-)
+@metric("text")
 @per_item
 def spice(
     references: Any,

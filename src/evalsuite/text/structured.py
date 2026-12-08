@@ -18,7 +18,7 @@ import numpy as np
 
 from ..core.exceptions import InputValidationError
 from ..core.options import as_list
-from ..core.registry import registrar
+from ..core.registry import metric
 from ..core.result import MetricResult
 from ..core.validation import items_of
 from ._common import per_item
@@ -43,19 +43,9 @@ __all__ = [
 ]
 
 _C = "text"
-_REF_IFEVAL = (
-    "Zhou J, Lu T, Mishra S, et al. Instruction-following evaluation for large language models (IFEval). "
-    "arXiv:2311.07911. 2023."
-)
 _REF_BFCL = (
     "Patil SG, Mao H, Yan F, et al. The Berkeley Function Calling Leaderboard (BFCL): from tool use to agentic "
     "evaluation of large language models. ICML. 2025."
-)
-_REF_JSONSCHEMA = "JSON Schema: a media type for describing JSON documents. Draft 2020-12. json-schema.org."
-_REF_XML = "Extensible Markup Language (XML) 1.0, 5th ed. W3C Recommendation. 2008."
-_REF_MULTI = (
-    "Kwan WC, Zeng X, Jiang Y, et al. MT-Eval: a multi-turn capabilities evaluation benchmark for large "
-    "language models. EMNLP. 2024."
 )
 
 
@@ -125,18 +115,7 @@ def _try_json(text: str, mode: str) -> tuple[bool, Any]:
         return False, None
 
 
-_reg = registrar(category=_C, range="[0, 1]")
-
-
-@_reg(
-    task="structured-output",
-    name="JSON validity",
-    definition="Share of outputs that parse as JSON (the whole output, or the fenced / embedded JSON in lenient "
-    "modes).",
-    formula="parseable outputs / outputs",
-    input_requirements=("outputs",),
-    references=("Bray T. The JavaScript Object Notation (JSON) data interchange format. RFC 8259. 2017.",),
-)
+@metric("text")
 @per_item
 def json_validity(outputs: Any, *, mode: str = "strict", average: Optional[str] = "mean") -> MetricResult:
     """JSON validity. ``mode``: ``"strict"`` (default), ``"fenced"`` or ``"lenient"`` (see ``extract_json``)."""
@@ -345,15 +324,7 @@ def validate_json_schema(instance: Any, schema: Mapping[str, Any]) -> list[str]:
     return _errors(instance, schema, schema, "$")
 
 
-@_reg(
-    task="structured-output",
-    name="JSON Schema compliance",
-    definition="Share of outputs that parse as JSON and validate against a JSON Schema (types, required and "
-    "additional properties, enums, ranges, patterns, arrays, combinators, local $ref).",
-    formula="outputs valid against the schema / outputs",
-    input_requirements=("outputs", "schema"),
-    references=(_REF_JSONSCHEMA,),
-)
+@metric("text")
 @per_item
 def json_schema_compliance(
     outputs: Any, schema: Mapping[str, Any], *, mode: str = "strict", average: Optional[str] = "mean"
@@ -377,15 +348,7 @@ def json_schema_compliance(
     return _rate("json_schema_compliance", "JSON Schema compliance", ok, {"mode": mode, "errors": errors}, average)
 
 
-@_reg(
-    task="structured-output",
-    name="XML validity",
-    definition="Share of outputs that are well-formed XML (one root element); document type declarations are "
-    "rejected so that untrusted output cannot trigger entity expansion.",
-    formula="well-formed outputs / outputs",
-    input_requirements=("outputs",),
-    references=(_REF_XML,),
-)
+@metric("text")
 @per_item
 def xml_validity(outputs: Any, *, root_tag: Optional[str] = None, average: Optional[str] = "mean") -> MetricResult:
     """Well-formedness (and, with ``root_tag``, the expected root element)."""
@@ -417,15 +380,7 @@ def _get(obj: Any, path: str) -> tuple[bool, Any]:
     return True, node
 
 
-@_reg(
-    task="structured-output",
-    name="Required-field accuracy",
-    definition="Share of expected fields (dotted paths) present in the parsed output with the expected value, "
-    "pooled over all examples; a missing field or unparseable output counts as wrong.",
-    formula="correct fields / expected fields",
-    input_requirements=("expected", "outputs"),
-    references=(_REF_BFCL,),
-)
+@metric("text")
 @per_item
 def required_field_accuracy(
     expected: Any, outputs: Any, *, mode: str = "strict", normalize: Any = None, average: Optional[str] = "micro"
@@ -495,15 +450,7 @@ def _pair_calls(exp: list[list[dict[str, Any]]], pred: list[list[dict[str, Any]]
         raise InputValidationError("expected_calls and predicted_calls must be non-empty and the same length.")
 
 
-@_reg(
-    task="tool-use",
-    name="Tool-selection accuracy",
-    definition="Share of examples whose predicted tool calls name exactly the expected tools (as a multiset; "
-    "order ignored unless ordered=True).",
-    formula="mean[tools(predicted) = tools(expected)]",
-    input_requirements=("expected_calls", "predicted_calls"),
-    references=(_REF_BFCL,),
-)
+@metric("text")
 @per_item
 def tool_selection_accuracy(
     expected_calls: Any, predicted_calls: Any, *, ordered: bool = False, average: Optional[str] = "mean"
@@ -519,15 +466,7 @@ def tool_selection_accuracy(
     return _rate("tool_selection_accuracy", "Tool-selection accuracy", ok, {"ordered": ordered}, average)
 
 
-@_reg(
-    task="tool-use",
-    name="Tool-argument accuracy",
-    definition="Share of expected tool calls reproduced with the right tool and exactly the expected arguments "
-    "(JSON equality after optional normalisation); calls are matched by tool name in order.",
-    formula="expected calls matched with equal arguments / expected calls",
-    input_requirements=("expected_calls", "predicted_calls"),
-    references=(_REF_BFCL,),
-)
+@metric("text")
 @per_item
 def tool_argument_accuracy(expected_calls: Any, predicted_calls: Any, *, normalize: Any = None) -> MetricResult:
     """Pooled over all expected calls. ``normalize`` maps argument dicts before comparison (for example to
@@ -555,15 +494,7 @@ def tool_argument_accuracy(expected_calls: Any, predicted_calls: Any, *, normali
     )
 
 
-@_reg(
-    task="tool-use",
-    name="Tool-call precision, recall and F1",
-    definition="Matching of predicted to expected calls (same tool, and same arguments unless "
-    "match='name'), pooled over examples: precision over predicted calls, recall over expected calls.",
-    formula="F1 = 2PR/(P+R), P = matched/predicted, R = matched/expected",
-    input_requirements=("expected_calls", "predicted_calls"),
-    references=(_REF_BFCL,),
-)
+@metric("text")
 @per_item
 def tool_call_f1(expected_calls: Any, predicted_calls: Any, *, match: str = "arguments") -> MetricResult:
     """Tool-call F1 with precision and recall in ``params``; ``params["invalid_call_rate"]`` counts predicted
@@ -604,15 +535,7 @@ def tool_call_f1(expected_calls: Any, predicted_calls: Any, *, match: str = "arg
     )
 
 
-@_reg(
-    task="tool-use",
-    name="API-call success rate",
-    definition="Share of tool or API calls that completed successfully (status flags, HTTP status codes below "
-    "400, or exceptions recorded as failures).",
-    formula="successful calls / calls",
-    input_requirements=("results",),
-    references=(_REF_BFCL,),
-)
+@metric("text")
 @per_item
 def api_call_success_rate(results: Any) -> MetricResult:
     """``results``: booleans, HTTP status codes, or ``None`` / exception objects for failures."""
@@ -648,15 +571,7 @@ def _check_matrix(checks: Any, name: str) -> list[list[bool]]:
     return out
 
 
-@_reg(
-    task="instruction-following",
-    name="Instruction compliance rate",
-    definition="Share of outputs that satisfy every instruction checked for them (IFEval prompt-level strict "
-    "accuracy).",
-    formula="outputs with all checks passed / outputs",
-    input_requirements=("checks",),
-    references=(_REF_IFEVAL,),
-)
+@metric("text")
 @per_item
 def instruction_compliance_rate(checks: Any) -> MetricResult:
     """``checks`` holds, per output, the list of pass/fail results of its verifiable instructions."""
@@ -664,15 +579,7 @@ def instruction_compliance_rate(checks: Any) -> MetricResult:
     return _rate("instruction_compliance_rate", "Instruction compliance rate", [all(r) for r in m])
 
 
-@_reg(
-    task="instruction-following",
-    name="Constraint satisfaction rate",
-    definition="Share of individual constraints satisfied, pooled over all outputs (IFEval instruction-level "
-    "accuracy).",
-    formula="satisfied constraints / constraints",
-    input_requirements=("checks",),
-    references=(_REF_IFEVAL,),
-)
+@metric("text")
 @per_item
 def constraint_satisfaction_rate(checks: Any) -> MetricResult:
     """Same input as ``instruction_compliance_rate``; every constraint counts once."""
@@ -686,15 +593,7 @@ def constraint_satisfaction_rate(checks: Any) -> MetricResult:
     )
 
 
-@_reg(
-    task="instruction-following",
-    name="Format compliance",
-    definition="Share of outputs that fully match a required format, given as a regular expression (for "
-    "example a refusal template or an answer line such as 'Answer: <letter>').",
-    formula="outputs matching the format / outputs",
-    input_requirements=("outputs", "pattern"),
-    references=(_REF_IFEVAL,),
-)
+@metric("text")
 @per_item
 def format_compliance(
     outputs: Any, pattern: str, *, flags: int = re.S, average: Optional[str] = "mean"
@@ -720,15 +619,7 @@ def format_compliance(
     )
 
 
-@_reg(
-    task="instruction-following",
-    name="Multi-turn instruction retention",
-    definition="Share of later turns in which instructions given earlier in the conversation are still "
-    "satisfied, pooled over conversations.",
-    formula="later-turn checks passed / later-turn checks",
-    input_requirements=("turn_checks",),
-    references=(_REF_MULTI,),
-)
+@metric("text")
 @per_item
 def instruction_retention(turn_checks: Any) -> MetricResult:
     """``turn_checks``: per conversation, a list over turns (after the instruction was given) of booleans or
@@ -749,16 +640,7 @@ def instruction_retention(turn_checks: Any) -> MetricResult:
     )
 
 
-@_reg(
-    task="structured-output",
-    name="Unwanted extra-content rate",
-    definition="Share of outputs that contain text beyond the requested payload, e.g. prose or code fences "
-    "around JSON that should stand alone.",
-    formula="outputs with extra content / outputs",
-    input_requirements=("outputs",),
-    references=(_REF_IFEVAL,),
-    higher_is_better=False,
-)
+@metric("text")
 @per_item
 def extra_content_rate(outputs: Any, *, payload: str = "json", pattern: Optional[str] = None) -> MetricResult:
     """``payload="json"``: extra content means the output is not JSON on its own but JSON can be found inside it

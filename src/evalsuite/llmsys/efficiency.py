@@ -13,7 +13,7 @@ import numpy as np
 
 from ..core.exceptions import InputValidationError
 from ..core.options import as_float
-from ..core.registry import registrar
+from ..core.registry import metric
 from ..core.result import MetricResult
 from ._common import floats, rate, same_length, seq, summary
 
@@ -31,18 +31,6 @@ __all__ = [
 ]
 
 _C = "efficiency"
-_REF_VLLM = (
-    "Kwon W, Li Z, Zhuang S, et al. Efficient memory management for large language model serving with "
-    "PagedAttention. SOSP. 2023:611-626."
-)
-_REF_MLPERF = "Reddi VJ, Cheng C, Kanter D, et al. MLPerf inference benchmark. ISCA. 2020:446-459."
-_REF_DEAN = "Dean J, Barroso LA. The tail at scale. Commun ACM. 2013;56(2):74-80."
-_REF_LUCCIONI = (
-    "Luccioni S, Jernite Y, Strubell E. Power hungry processing: watts driving the cost of AI deployment? ACM "
-    "FAccT. "
-    "2024:85-99."
-)
-_REF_SRE = "Beyer B, Jones C, Petoff J, Murphy NR. Site Reliability Engineering. O'Reilly; 2016."
 
 
 def _durations(start: Any, end: Any, a: str, b: str) -> np.ndarray:
@@ -60,18 +48,7 @@ def _stat_result(
     return MetricResult(metric, name, float(x.mean()), {"unit": unit, **summary(x), **(extra or {})})
 
 
-_reg = registrar(category=_C, higher_is_better=False)
-
-
-@_reg(
-    task="latency",
-    name="Time to First Token (TTFT)",
-    definition="Time from sending a request to receiving the first output token; mean with p50/p90/p95/p99.",
-    formula="TTFT = t_first_token − t_request",
-    range="[0, ∞) s",
-    input_requirements=("request_times", "first_token_times"),
-    references=(_REF_VLLM, _REF_MLPERF),
-)
+@metric("efficiency")
 def time_to_first_token(request_times: Any, first_token_times: Any) -> MetricResult:
     return _stat_result(
         "time_to_first_token",
@@ -81,16 +58,7 @@ def time_to_first_token(request_times: Any, first_token_times: Any) -> MetricRes
     )
 
 
-@_reg(
-    task="latency",
-    name="Time per Output Token (TPOT)",
-    definition="Mean time between output tokens after the first (inter-token latency), per request: "
-    "(t_end − t_first) / (output tokens − 1).",
-    formula="TPOT = (t_end − t_first) / (n_out − 1)",
-    range="[0, ∞) s",
-    input_requirements=("first_token_times", "end_times", "output_tokens"),
-    references=(_REF_VLLM, _REF_MLPERF),
-)
+@metric("efficiency")
 def time_per_output_token(first_token_times: Any, end_times: Any, output_tokens: Any) -> MetricResult:
     d = _durations(first_token_times, end_times, "first_token_times", "end_times")
     n = floats(output_tokens, "output_tokens", lo=0)
@@ -103,16 +71,7 @@ def time_per_output_token(first_token_times: Any, end_times: Any, output_tokens:
     )
 
 
-@_reg(
-    task="latency",
-    name="p50 / p95 / p99 latency",
-    definition="End-to-end request latency percentiles; tail latency (p95, p99) governs user experience at "
-    "scale. The value is p95; mean, p50, p90 and p99 are in ``params``.",
-    formula="p-th percentile of latency (linear interpolation)",
-    range="[0, ∞)",
-    input_requirements=("latencies",),
-    references=(_REF_DEAN,),
-)
+@metric("efficiency")
 def latency_percentiles(latencies: Any, *, unit: str = "s", percentile: float = 95) -> MetricResult:
     percentile = as_float(percentile, "percentile", finite=False)
     x = floats(latencies, "latencies", lo=0)
@@ -123,17 +82,7 @@ def latency_percentiles(latencies: Any, *, unit: str = "s", percentile: float = 
     return MetricResult("latency_percentiles", f"p{percentile:g} latency", value, {"unit": unit, **s})
 
 
-@_reg(
-    task="throughput",
-    name="Throughput / tokens per second",
-    definition="Output tokens generated per second: system throughput over the measurement window (total tokens / "
-    "wall-clock span), and the mean per-request decode speed when request durations are given.",
-    formula="Σ output tokens / (t_last_end − t_first_start)",
-    range="[0, ∞) tokens/s",
-    input_requirements=("output_tokens", "start_times", "end_times"),
-    references=(_REF_VLLM, _REF_MLPERF),
-    higher_is_better=True,
-)
+@metric("efficiency")
 def throughput(output_tokens: Any, start_times: Any, end_times: Any) -> MetricResult:
     n = floats(output_tokens, "output_tokens", lo=0)
     d = _durations(start_times, end_times, "start_times", "end_times")
@@ -151,16 +100,7 @@ def throughput(output_tokens: Any, start_times: Any, end_times: Any) -> MetricRe
     )
 
 
-@_reg(
-    task="usage",
-    name="Input / output token counts",
-    definition="Token usage per request: mean input and output tokens (the value is mean total tokens), with "
-    "percentiles and totals.",
-    formula="mean_r (input_r + output_r)",
-    range="[0, ∞)",
-    input_requirements=("input_tokens", "output_tokens"),
-    references=(_REF_MLPERF,),
-)
+@metric("efficiency")
 def token_usage(input_tokens: Any, output_tokens: Any) -> MetricResult:
     i = floats(input_tokens, "input_tokens", lo=0)
     o = floats(output_tokens, "output_tokens", lo=0)
@@ -173,16 +113,7 @@ def token_usage(input_tokens: Any, output_tokens: Any) -> MetricResult:
     )
 
 
-@_reg(
-    task="cost",
-    name="Cost per request / per 1,000 tokens",
-    definition="Monetary cost from token counts and per-million-token prices (input and output priced "
-    "separately): mean cost per request (the value) and blended cost per 1,000 tokens.",
-    formula="cost_r = in_r · p_in / 10⁶ + out_r · p_out / 10⁶",
-    range="[0, ∞) currency units",
-    input_requirements=("input_tokens", "output_tokens", "input_price", "output_price"),
-    references=(_REF_LUCCIONI,),
-)
+@metric("efficiency")
 def inference_cost(
     input_tokens: Any,
     output_tokens: Any,
@@ -225,16 +156,7 @@ def inference_cost(
     )
 
 
-@_reg(
-    task="resources",
-    name="Peak memory / CPU / GPU utilization",
-    definition="From periodic resource readings (memory in GB, CPU and GPU utilisation in %), the peak and mean "
-    "of each series; the value is peak memory when memory readings are given, otherwise the first series' peak.",
-    formula="peak = max_t reading_t; mean = mean_t reading_t",
-    range="[0, ∞)",
-    input_requirements=("readings",),
-    references=(_REF_MLPERF,),
-)
+@metric("efficiency")
 def resource_utilization(readings: Mapping[str, Any]) -> MetricResult:
     """``readings``: mapping series name (``"memory_gb"``, ``"gpu_util"``, ``"cpu_util"``...) -> samples."""
     if not isinstance(readings, Mapping) or not readings:
@@ -247,16 +169,7 @@ def resource_utilization(readings: Mapping[str, Any]) -> MetricResult:
     return MetricResult("resource_utilization", f"Peak {key}", out[key]["peak"], {"series": out, "primary": key})
 
 
-@_reg(
-    task="energy",
-    name="Energy per request",
-    definition="Energy consumed per request in watt-hours, from power readings sampled at a fixed interval over "
-    "the run (trapezoidal integration) or from a measured total, divided by the requests served.",
-    formula="E = ∫ P dt / 3600 / n_requests",
-    range="[0, ∞) Wh",
-    input_requirements=("power_watts", "interval_s", "n_requests"),
-    references=(_REF_LUCCIONI,),
-)
+@metric("efficiency")
 def energy_per_request(
     power_watts: Any = None,
     *,
@@ -288,16 +201,7 @@ def energy_per_request(
     )
 
 
-@_reg(
-    task="throughput",
-    name="Requests per second",
-    definition="Completed requests per second over the measurement window, from request completion times.",
-    formula="(n − 1) / (t_last − t_first)",
-    range="[0, ∞)",
-    input_requirements=("completion_times",),
-    references=(_REF_MLPERF,),
-    higher_is_better=True,
-)
+@metric("efficiency")
 def requests_per_second(completion_times: Any, *, start_time: Optional[float] = None) -> MetricResult:
     """With ``start_time`` (when the load test began) the rate is n / (t_last − start_time)."""
     if start_time is not None:
@@ -316,17 +220,7 @@ def requests_per_second(completion_times: Any, *, start_time: Optional[float] = 
     )
 
 
-@_reg(
-    task="reliability",
-    name="Error rate / availability",
-    definition="Availability: share of requests served successfully (the value), with the error rate and the "
-    "error budget remaining against a service-level objective.",
-    formula="availability = successful / total; budget = 1 − (1 − availability) / (1 − SLO)",
-    range="[0, 1]",
-    input_requirements=("success",),
-    references=(_REF_SRE,),
-    higher_is_better=True,
-)
+@metric("efficiency")
 def availability(success: Any, *, slo: float = 0.999) -> MetricResult:
     slo = as_float(slo, "slo", finite=False)
     items = seq(success, "success")

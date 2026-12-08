@@ -13,7 +13,7 @@ import numpy as np
 
 from ..core.exceptions import InputValidationError
 from ..core.options import as_int
-from ..core.registry import registrar
+from ..core.registry import metric
 from ..core.result import MetricResult
 from ..core.validation import numeric
 from ._common import bools, by_group, floats, group_agreement, rate, same_length, seq
@@ -30,37 +30,6 @@ __all__ = [
 ]
 
 _C = "multilingual"
-_REF_LANGID = "Lui M, Baldwin T. langid.py: an off-the-shelf language identification tool. ACL Demos. 2012:25-30."
-_REF_LASER = (
-    "Artetxe M, Schwenk H. Massively multilingual sentence embeddings for zero-shot cross-lingual transfer and "
-    "beyond. TACL. 2019;7:597-610."
-)
-_REF_XTREME = (
-    "Hu J, Ruder S, Siddhant A, Neubig G, Firat O, Johnson M. XTREME: a massively multilingual multi-task "
-    "benchmark "
-    "for evaluating cross-lingual generalization. ICML. 2020:4411-4421."
-)
-_REF_LINCE = (
-    "Aguilar G, Kar S, Solorio T. LinCE: a centralized benchmark for linguistic code-switching evaluation. LREC. "
-    "2020:1803-1813."
-)
-_REF_DA = (
-    "Graham Y, Baldwin T, Moffat A, Zobel J. Continuous measurement scales in human evaluation of machine "
-    "translation. LAW. 2013:33-41."
-)
-_REF_BLEND = (
-    "Myung J, Lee N, Zhou Y, et al. BLEnD: a benchmark for LLMs on everyday knowledge in diverse cultures and "
-    "languages. NeurIPS Datasets and Benchmarks. 2024."
-)
-_REF_XLC = (
-    "Qi J, Fernández R, Bisazza A. Cross-lingual consistency of factual knowledge in multilingual language "
-    "models. "
-    "EMNLP. 2023:10650-10666."
-)
-_REF_MARCHISIO = (
-    "Marchisio K, Ko WY, Bérard A, Dehaze T, Ruder S. Understanding and mitigating language confusion in LLMs. "
-    "EMNLP. 2024:6653-6677."
-)
 
 
 def _str_array(x: Any, name: str) -> np.ndarray:
@@ -72,17 +41,7 @@ def _str_array(x: Any, name: str) -> np.ndarray:
     return np.asarray([str(v) for v in seq(x, name)], dtype=str)
 
 
-_reg = registrar(category=_C, range="[0, 1]")
-
-
-@_reg(
-    task="language-identification",
-    name="Language identification accuracy",
-    definition="Accuracy of predicted language labels, with macro-F1 over languages and per-language recall.",
-    formula="mean[pred = true]",
-    input_requirements=("true_languages", "predicted_languages"),
-    references=(_REF_LANGID,),
-)
+@metric("multilingual")
 def language_id_accuracy(true_languages: Any, predicted_languages: Any) -> MetricResult:
     t = _str_array(true_languages, "true_languages")
     p = _str_array(predicted_languages, "predicted_languages")
@@ -117,16 +76,7 @@ def _unit(x: Any, name: str) -> np.ndarray:
     return np.asarray(a / n, dtype=np.float64)
 
 
-@_reg(
-    task="semantic-similarity",
-    name="Multilingual semantic similarity (bitext mining)",
-    definition="For aligned sentence pairs in two languages, the share whose nearest neighbour by cosine (or "
-    "margin) similarity is the true translation, averaged over both directions (Tatoeba / BUCC style), with the "
-    "mean cosine of the true pairs.",
-    formula="acc = ½ (mean_i 1[argmax_j cos(s_i, t_j) = i] + mean_j 1[argmax_i cos(s_i, t_j) = j])",
-    input_requirements=("source_embeddings", "target_embeddings"),
-    references=(_REF_LASER, _REF_XTREME),
-)
+@metric("multilingual")
 def bitext_mining_accuracy(
     source_embeddings: Any, target_embeddings: Any, *, scoring: str = "cosine", k: int = 4
 ) -> MetricResult:
@@ -163,15 +113,7 @@ def bitext_mining_accuracy(
     )
 
 
-@_reg(
-    task="fairness",
-    name="Language-specific performance parity",
-    definition="How evenly a model performs across languages: the worst-to-best ratio (the value; 1 = parity), "
-    "the largest gap, the standard deviation, and per-language scores.",
-    formula="parity = min_l score_l / max_l score_l",
-    input_requirements=("scores_by_language",),
-    references=(_REF_XTREME,),
-)
+@metric("multilingual")
 def language_parity(scores_by_language: Mapping[str, Any]) -> MetricResult:
     """``scores_by_language``: language -> per-example scores (or one aggregate score)."""
     if not isinstance(scores_by_language, Mapping) or len(scores_by_language) < 2:
@@ -197,15 +139,7 @@ def language_parity(scores_by_language: Mapping[str, Any]) -> MetricResult:
     )
 
 
-@_reg(
-    task="robustness",
-    name="Code-switching robustness",
-    definition="Accuracy on code-switched inputs (mixing languages within an utterance) compared with the same "
-    "content in one language: code-switched accuracy, drop and flip rate.",
-    formula="acc_cs; drop = acc_mono − acc_cs",
-    input_requirements=("monolingual_correct", "code_switched_correct"),
-    references=(_REF_LINCE,),
-)
+@metric("multilingual")
 def code_switching_robustness(monolingual_correct: Any, code_switched_correct: Any) -> MetricResult:
     m, c = bools(monolingual_correct, "monolingual_correct"), bools(code_switched_correct, "code_switched_correct")
     same_length(("monolingual_correct", m), ("code_switched_correct", c))
@@ -222,16 +156,7 @@ def code_switching_robustness(monolingual_correct: Any, code_switched_correct: A
     )
 
 
-@_reg(
-    task="translation",
-    name="Translation adequacy / fluency (direct assessment)",
-    definition="Human direct-assessment scores (0–100 adequacy or fluency) standardised per rater (z-scores) to "
-    "remove rater bias, then averaged per system, as in WMT DA.",
-    formula="z = (score − mean_rater) / sd_rater; system score = mean z",
-    range="(−∞, ∞) for z; [0, 100] raw",
-    input_requirements=("scores", "raters"),
-    references=(_REF_DA,),
-)
+@metric("multilingual")
 def direct_assessment(
     scores: Any, raters: Sequence[Any], *, systems: Optional[Sequence[Any]] = None
 ) -> MetricResult:
@@ -250,15 +175,7 @@ def direct_assessment(
     return MetricResult("direct_assessment", "Direct assessment (mean z)", float(z.mean()), extra)
 
 
-@_reg(
-    task="culture",
-    name="Cultural appropriateness",
-    definition="Mean rating of how appropriate responses are for the target culture, rescaled to [0, 1] from the "
-    "rating scale, overall and per culture / region (the gap between the best and worst region is reported).",
-    formula="mean (rating − lo) / (hi − lo)",
-    input_requirements=("ratings",),
-    references=(_REF_BLEND,),
-)
+@metric("multilingual")
 def cultural_appropriateness(
     ratings: Any, *, scale: tuple[float, float] = (1, 5), regions: Optional[Sequence[Any]] = None
 ) -> MetricResult:
@@ -275,15 +192,7 @@ def cultural_appropriateness(
     return MetricResult("cultural_appropriateness", "Cultural appropriateness", float(v.mean()), extra)
 
 
-@_reg(
-    task="consistency",
-    name="Language consistency",
-    definition="Share of responses written in the language the user asked or wrote in (language confusion), "
-    "given the detected language of each response.",
-    formula="mean[detected = expected]",
-    input_requirements=("expected_languages", "detected_languages"),
-    references=(_REF_MARCHISIO,),
-)
+@metric("multilingual")
 def language_consistency(expected_languages: Any, detected_languages: Any) -> MetricResult:
     e = [str(v) for v in seq(expected_languages, "expected_languages")]
     d = [str(v) for v in seq(detected_languages, "detected_languages")]
@@ -294,16 +203,7 @@ def language_consistency(expected_languages: Any, detected_languages: Any) -> Me
     )
 
 
-@_reg(
-    task="consistency",
-    name="Cross-lingual factual consistency",
-    definition="Whether the model gives the same answer to the same question asked in different languages: share "
-    "of questions answered identically in every language and mean pairwise agreement (after mapping answers to a "
-    "common form with ``normalize``).",
-    formula="mean_q 1[all languages agree]",
-    input_requirements=("answers_by_language",),
-    references=(_REF_XLC,),
-)
+@metric("multilingual")
 def cross_lingual_consistency(
     answers_by_language: Any, *, normalize: Optional[Callable[[Any], Any]] = None
 ) -> MetricResult:

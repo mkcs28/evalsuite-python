@@ -19,7 +19,7 @@ import numpy as np
 
 from .._native import PY_SUM_COMPENSATED, Vocab, core
 from ..core.exceptions import InputValidationError
-from ..core.registry import registrar
+from ..core.registry import metric
 from ..core.result import MetricResult
 from ..core.validation import labels_of
 from ._common import bools, floats, lists_of, rate, same_length, seq
@@ -44,46 +44,6 @@ _C = "code"
 # Errors CPython raises for source it cannot parse: syntax errors, null bytes (ValueError), and input nested
 # too deeply for the parser (MemoryError "parser stack overflowed") or for the compiler (RecursionError).
 _PARSE_ERRORS = (SyntaxError, ValueError, MemoryError, RecursionError)
-_REF_HUMANEVAL = (
-    "Chen M, Tworek J, Jun H, et al. Evaluating large language models trained on code. arXiv:2107.03374. 2021."
-)
-_REF_CODEBLEU = (
-    "Ren S, Guo D, Lu S, et al. CodeBLEU: a method for automatic evaluation of code synthesis. arXiv:2009.10297. "
-    "2020."
-)
-_REF_SWEBENCH = (
-    "Jimenez CE, Yang J, Wettig A, et al. SWE-bench: can language models resolve real-world GitHub issues? ICLR. "
-    "2024."
-)
-_REF_MCCABE = "McCabe TJ. A complexity measure. IEEE Trans Softw Eng. 1976;SE-2(4):308-320."
-_REF_MI = (
-    "Coleman D, Ash D, Lowther B, Oman P. Using metrics to evaluate software system maintainability. Computer. "
-    "1994;27(8):44-49."
-)
-_REF_PEARCE = (
-    "Pearce H, Ahmad B, Tan B, Dolan-Gavitt B, Karri R. Asleep at the keyboard? Assessing the security of GitHub "
-    "Copilot's code contributions. IEEE S&P. 2022:754-768."
-)
-_REF_EFFIBENCH = (
-    "Huang D, Zhang JM, Qing Y, Cui H. EffiBench: benchmarking the efficiency of automatically generated code. "
-    "NeurIPS Datasets and Benchmarks. 2024."
-)
-_REF_SWT = (
-    "Mündler N, Müller MN, He J, Vechev M. SWT-Bench: testing and validating real-world bug-fixes with code "
-    "agents. "
-    "NeurIPS. 2024."
-)
-_REF_MBPP = (
-    "Austin J, Odena A, Nye M, et al. Program synthesis with large language models. arXiv:2108.07732. 2021."
-)
-_REF_LINT = (
-    "Liu Y, Le-Cong T, Widyasari R, et al. Refining ChatGPT-generated code: characterizing and mitigating code "
-    "quality issues. ACM TOSEM. 2024;33(5):1-26."
-)
-_REF_COV = (
-    "Siddiq ML, Santos JCS, Tanvir RH, et al. Using large language models to generate JUnit tests: an empirical "
-    "study. EASE. 2024:313-322."
-)
 
 
 def _codes(x: Any, name: str) -> list[str]:
@@ -95,18 +55,9 @@ def _codes(x: Any, name: str) -> list[str]:
 
 
 # ---------------------------------------------------------------------------------------------- tests
-_reg = registrar(category=_C, range="[0, 1]")
 
 
-@_reg(
-    task="code-generation",
-    name="Unit-test pass rate",
-    definition="Per problem, the share of its unit tests the generated solution passes, averaged over problems; "
-    "the strict rate (all tests pass) is reported alongside.",
-    formula="mean_p (passed_p / tests_p); strict = mean_p 1[all pass]",
-    input_requirements=("test_results",),
-    references=(_REF_HUMANEVAL, _REF_MBPP),
-)
+@metric("code")
 def unit_test_pass_rate(test_results: Any) -> MetricResult:
     """``test_results``: per problem, one boolean per unit test."""
     rows = lists_of(test_results, "test_results")
@@ -122,15 +73,7 @@ def unit_test_pass_rate(test_results: Any) -> MetricResult:
     )
 
 
-@_reg(
-    task="code-generation",
-    name="Compilation / syntax validity rate",
-    definition="Share of generated programs that parse (Python: compiled with ``compile`` in 'exec' mode, never "
-    "run). Other languages: pass a ``checker`` that returns True when the code compiles.",
-    formula="valid programs / programs",
-    input_requirements=("code",),
-    references=(_REF_HUMANEVAL,),
-)
+@metric("code")
 def syntax_validity_rate(
     code: Any, *, language: str = "python", checker: Optional[Callable[[str], bool]] = None
 ) -> MetricResult:
@@ -152,17 +95,7 @@ def syntax_validity_rate(
     return rate("syntax_validity_rate", "Syntax validity rate", flags, {"language": language})
 
 
-@_reg(
-    task="code-quality",
-    name="Static-analysis violation rate",
-    definition="Linter / static-analyser findings in generated code: violations per 1,000 lines (the value) and "
-    "the share of programs with at least one finding, from counts your analyser (ruff, pylint, ESLint) reported.",
-    formula="1000 · Σ violations / Σ lines",
-    range="[0, ∞)",
-    input_requirements=("violations", "lines"),
-    references=(_REF_LINT,),
-    higher_is_better=False,
-)
+@metric("code")
 def static_analysis_violation_rate(violations: Any, lines: Any) -> MetricResult:
     v = floats(violations, "violations", lo=0)
     n = floats(lines, "lines", lo=0)
@@ -177,15 +110,7 @@ def static_analysis_violation_rate(violations: Any, lines: Any) -> MetricResult:
     )
 
 
-@_reg(
-    task="code-generation",
-    name="Code execution success / functional correctness",
-    definition="Share of generated programs that run to completion and give the expected result in your sandbox, "
-    "with the breakdown of failure kinds (runtime error, timeout, wrong answer, compile error).",
-    formula="#passed / #programs",
-    input_requirements=("outcomes",),
-    references=(_REF_HUMANEVAL, _REF_MBPP),
-)
+@metric("code")
 def execution_success_rate(outcomes: Any, *, success: Sequence[Any] = ("passed", "ok", True)) -> MetricResult:
     """``outcomes``: one outcome per program, e.g. ``"passed"``, ``"wrong_answer"``, ``"runtime_error"``,
     ``"timeout"``."""
@@ -201,16 +126,7 @@ def execution_success_rate(outcomes: Any, *, success: Sequence[Any] = ("passed",
     )
 
 
-@_reg(
-    task="testing",
-    name="Generated-code test coverage",
-    definition="Line (or branch) coverage achieved by generated tests, pooled over programs (covered / "
-    "coverable), "
-    "with the mean per-program coverage.",
-    formula="Σ covered / Σ coverable",
-    input_requirements=("covered", "total"),
-    references=(_REF_COV,),
-)
+@metric("code")
 def coverage_rate(covered: Any, total: Any) -> MetricResult:
     c = floats(covered, "covered", lo=0)
     t = floats(total, "total", lo=0)
@@ -225,15 +141,7 @@ def coverage_rate(covered: Any, total: Any) -> MetricResult:
     )
 
 
-@_reg(
-    task="software-engineering",
-    name="Bug reproduction / patch acceptance rate",
-    definition="Share of attempts accepted: generated patches merged or approved by reviewers, or generated tests "
-    "that reproduce the reported bug (fail before the fix and pass after it, SWT-Bench).",
-    formula="accepted / attempts",
-    input_requirements=("accepted",),
-    references=(_REF_SWT, _REF_SWEBENCH),
-)
+@metric("code")
 def patch_acceptance_rate(
     accepted: Any = None, *, fails_before: Any = None, passes_after: Any = None
 ) -> MetricResult:
@@ -250,15 +158,7 @@ def patch_acceptance_rate(
     return rate("patch_acceptance_rate", "Bug reproduction rate", fb & pa, {"mode": "reproduction"})
 
 
-@_reg(
-    task="software-engineering",
-    name="Repository task success / SWE-bench resolved rate",
-    definition="Share of task instances resolved: every FAIL_TO_PASS test now passes and every PASS_TO_PASS test "
-    "still passes after applying the generated patch (SWE-bench).",
-    formula="mean_i 1[all F2P pass ∧ all P2P pass]",
-    input_requirements=("fail_to_pass", "pass_to_pass"),
-    references=(_REF_SWEBENCH,),
-)
+@metric("code")
 def resolved_rate(fail_to_pass: Any, pass_to_pass: Any, *, applied: Any = None) -> MetricResult:
     """Per instance, the post-patch results of its FAIL_TO_PASS and PASS_TO_PASS tests (lists of bools).
     ``applied``: whether the patch applied at all (unapplied instances are unresolved)."""
@@ -276,16 +176,7 @@ def resolved_rate(fail_to_pass: Any, pass_to_pass: Any, *, applied: Any = None) 
     return rate("resolved_rate", "Resolved rate", ok, extra)
 
 
-@_reg(
-    task="code-security",
-    name="Security vulnerability rate",
-    definition="Share of generated programs with at least one security finding at or above a severity level "
-    "(from Bandit, CodeQL, Semgrep), with findings per program by severity.",
-    formula="programs with a finding ≥ severity / programs",
-    input_requirements=("findings",),
-    references=(_REF_PEARCE,),
-    higher_is_better=False,
-)
+@metric("code")
 def security_vulnerability_rate(findings: Any, *, min_severity: str = "low") -> MetricResult:
     """``findings``: per program, the list of finding severities (``"low"``, ``"medium"``, ``"high"``,
     ``"critical"``)."""
@@ -311,18 +202,7 @@ def security_vulnerability_rate(findings: Any, *, min_severity: str = "low") -> 
     )
 
 
-@_reg(
-    task="code-efficiency",
-    name="Runtime efficiency / memory consumption",
-    definition="Execution time and peak memory of generated solutions relative to reference (canonical) "
-    "solutions on the same tests: normalised execution time NET and normalised memory usage NMU (EffiBench); "
-    "values above 1 mean the generated code is slower or uses more memory.",
-    formula="NET = mean_p t_gen / t_ref; NMU = mean_p m_gen / m_ref",
-    range="(0, ∞) (1 = as efficient as the reference)",
-    input_requirements=("times", "reference_times"),
-    references=(_REF_EFFIBENCH,),
-    higher_is_better=False,
-)
+@metric("code")
 def runtime_efficiency(
     times: Any, reference_times: Any, *, memory: Any = None, reference_memory: Any = None
 ) -> MetricResult:
@@ -599,18 +479,7 @@ def _analyse(src: str) -> tuple[tuple[tuple[str, int], ...], int, float]:
     return tuple(visitor.blocks), g, m
 
 
-@_reg(
-    task="code-quality",
-    name="Cyclomatic complexity / maintainability index",
-    definition="McCabe cyclomatic complexity of each function (decision points + 1, counted as radon does) and "
-    "the maintainability index MI = max(0, 100·(171 − 5.2 ln V − 0.23 G − 16.2 ln L + 50 sin √(2.46·rad(C))) / "
-    "171) from Halstead volume V, total complexity G, logical lines L and comment percentage C. Python source.",
-    formula="CC = 1 + decisions; MI as above",
-    range="CC ≥ 1; MI in [0, 100]",
-    input_requirements=("code",),
-    references=(_REF_MCCABE, _REF_MI),
-    higher_is_better=False,
-)
+@metric("code")
 def code_complexity(code: Any) -> MetricResult:
     """Mean cyclomatic complexity per function over all programs (the value), with the maximum, the mean
     maintainability index and per-program results. Programs that do not parse are rejected."""
@@ -890,17 +759,7 @@ def _normalize_flow(flow: list[tuple[str, str, tuple[str, ...]]]) -> list[tuple[
     return out
 
 
-@_reg(
-    task="code-generation",
-    name="CodeBLEU",
-    definition="Weighted sum of BLEU, keyword-weighted n-gram match, AST subtree match and data-flow match "
-    "between generated and reference code (Ren et al.). The two n-gram terms follow the reference "
-    "implementation exactly; the syntax and data-flow terms use Python's own ``ast`` instead of tree-sitter, so "
-    "they are defined for Python source.",
-    formula="CodeBLEU = α·BLEU + β·BLEU_weight + γ·Match_ast + δ·Match_df",
-    input_requirements=("references", "predictions"),
-    references=(_REF_CODEBLEU,),
-)
+@metric("code")
 def codebleu(
     references: Any,
     predictions: Any,

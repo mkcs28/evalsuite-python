@@ -16,7 +16,7 @@ from .. import _stats as stats
 from .._native import core
 from ..core.exceptions import InputValidationError
 from ..core.options import MAX_DRAWS, as_float, as_int, as_list, make_rng
-from ..core.registry import registrar
+from ..core.registry import metric
 from ..core.result import MetricResult
 from ..core.validation import items_of, numeric
 from ._common import per_item
@@ -35,22 +35,6 @@ __all__ = [
 ]
 
 _C = "text"
-_REF_BT = "Bradley RA, Terry ME. Rank analysis of incomplete block designs. Biometrika. 1952;39(3/4):324-345."
-_REF_HUNTER = "Hunter DR. MM algorithms for generalized Bradley-Terry models. Ann Stat. 2004;32(1):384-406."
-_REF_ELO = "Elo AE. The Rating of Chessplayers, Past and Present. Arco; 1978."
-_REF_ARENA = (
-    "Chiang WL, Zheng L, Sheng Y, et al. Chatbot Arena: an open platform for evaluating LLMs by human "
-    "preference. ICML. 2024."
-)
-_REF_KRIPP = "Krippendorff K. Content Analysis: An Introduction to Its Methodology. 4th ed. Sage; 2018."
-_REF_FLEISS = "Fleiss JL. Measuring nominal scale agreement among many raters. Psychol Bull. 1971;76(5):378-382."
-_REF_JUDGE = (
-    "Zheng L, Chiang WL, Sheng Y, et al. Judging LLM-as-a-judge with MT-Bench and Chatbot Arena. NeurIPS "
-    "Datasets and Benchmarks. 2023."
-)
-_REF_SELF = (
-    "Panickssery A, Bowman SR, Feng S. LLM evaluators recognize and favor their own generations. NeurIPS. 2024."
-)
 _REF_WILSON = (
     "Wilson EB. Probable inference, the law of succession, and statistical inference. JASA. 1927;22:209-212."
 )
@@ -82,19 +66,9 @@ def _wilson(k: float, n: float, z: float = 1.959963984540054) -> tuple[float, fl
 
 
 # ---------------------------------------------------------------- pairwise preferences
-_reg = registrar(category=_C)
 
 
-@_reg(
-    task="preference",
-    name="Pairwise win rate",
-    definition="Share of pairwise comparisons in which a system's response is preferred to the baseline; ties "
-    "count half (or are excluded). A Wilson interval is reported.",
-    formula="(wins + ½ ties) / comparisons",
-    range="[0, 1]",
-    input_requirements=("outcomes",),
-    references=(_REF_JUDGE, _REF_WILSON),
-)
+@metric("text")
 @per_item
 def win_rate(outcomes: Any, *, ties: str = "half") -> MetricResult:
     """Win rate from outcomes ``"win" / "loss" / "tie"`` (or 1 / 0 / 0.5) of the system against a baseline.
@@ -170,17 +144,7 @@ def _bt_fit(wins: np.ndarray, max_iter: int = 10_000, tol: float = 1e-10) -> np.
     return np.log(p) - np.mean(np.log(p))
 
 
-@_reg(
-    task="preference",
-    name="Bradley–Terry scores",
-    definition="Maximum-likelihood strengths of a Bradley–Terry model fitted to pairwise preferences (ties as "
-    "half a win for each side), by Hunter's MM algorithm; reported as log-strengths centred at 0 or on the "
-    "Elo-like Chatbot Arena scale.",
-    formula="P(i beats j) = π_i / (π_i + π_j)",
-    range="(−∞, ∞)",
-    input_requirements=("comparisons",),
-    references=(_REF_BT, _REF_HUNTER, _REF_ARENA),
-)
+@metric("text")
 def bradley_terry(
     comparisons: Any,
     *,
@@ -269,16 +233,7 @@ def bradley_terry(
     )
 
 
-@_reg(
-    task="preference",
-    name="Elo ratings",
-    definition="Sequential Elo ratings from pairwise outcomes in the given order (expected score "
-    "1/(1 + 10^((R_b − R_a)/400)), update K·(outcome − expected)); order-dependent, unlike Bradley–Terry.",
-    formula="R_a ← R_a + K (S_a − E_a)",
-    range="(−∞, ∞), starting at the initial rating",
-    input_requirements=("comparisons",),
-    references=(_REF_ELO, _REF_ARENA),
-)
+@metric("text")
 def elo_ratings(
     comparisons: Any, *, k: float = 4.0, initial: float = 1000.0, scale: float = 400.0, base: float = 10.0
 ) -> MetricResult:
@@ -319,16 +274,7 @@ def _reliability_matrix(ratings: Any) -> np.ndarray:
     return a
 
 
-@_reg(
-    task="agreement",
-    name="Krippendorff's alpha",
-    definition="Chance-corrected agreement among any number of raters with missing ratings, for nominal, "
-    "ordinal, interval or ratio data.",
-    formula="α = 1 − D_observed / D_expected",
-    range="(−∞, 1]",
-    input_requirements=("ratings",),
-    references=(_REF_KRIPP,),
-)
+@metric("text")
 def krippendorff_alpha(ratings: Any, *, level: str = "nominal") -> MetricResult:
     """Krippendorff's alpha from a raters × items matrix (``np.nan`` for missing), identical to the
     ``krippendorff`` package. ``level`` is ``"nominal"``, ``"ordinal"``, ``"interval"`` or ``"ratio"``."""
@@ -383,15 +329,7 @@ def krippendorff_alpha(ratings: Any, *, level: str = "nominal") -> MetricResult:
     )
 
 
-@_reg(
-    task="agreement",
-    name="Fleiss' kappa",
-    definition="Chance-corrected agreement of a fixed number of raters assigning items to nominal categories.",
-    formula="κ = (P̄ − P̄_e) / (1 − P̄_e)",
-    range="(−∞, 1]",
-    input_requirements=("ratings",),
-    references=(_REF_FLEISS,),
-)
+@metric("text")
 def fleiss_kappa(ratings: Any) -> MetricResult:
     """Fleiss' kappa from an items × raters matrix of category labels (every item rated by the same number of
     raters), identical to ``statsmodels``' ``fleiss_kappa`` on the aggregated table."""
@@ -436,17 +374,7 @@ def fleiss_kappa(ratings: Any) -> MetricResult:
     )
 
 
-@_reg(
-    task="agreement",
-    name="Judge–human agreement",
-    definition="Agreement between an automatic judge and human ratings: Cohen's kappa for categories, "
-    "quadratic-weighted kappa for ordinal scores (with Spearman's ρ), Pearson / Spearman correlation for "
-    "continuous scores; raw agreement is reported alongside.",
-    formula="kappa or correlation, by data type",
-    range="[-1, 1]",
-    input_requirements=("judge", "human"),
-    references=(_REF_JUDGE,),
-)
+@metric("text")
 def judge_agreement(judge: Any, human: Any, *, kind: str = "categorical") -> MetricResult:
     """Agreement between judge and human labels or scores. ``kind`` is ``"categorical"``, ``"ordinal"`` or
     ``"continuous"``."""
@@ -496,16 +424,7 @@ def _ab(v: Any) -> str:
     raise InputValidationError(f"Verdict must be 'A', 'B' or 'tie'; got {v!r}.")
 
 
-@_reg(
-    task="judge-reliability",
-    name="Position consistency",
-    definition="Share of pairwise judgements that stay the same when the two responses are presented in swapped "
-    "order; the inconsistent cases that favour whichever response was shown first measure position bias.",
-    formula="mean[verdict(A, B) = verdict(B, A)]",
-    range="[0, 1]",
-    input_requirements=("verdicts_original", "verdicts_swapped"),
-    references=(_REF_JUDGE,),
-)
+@metric("text")
 def position_consistency(verdicts_original: Any, verdicts_swapped: Any) -> MetricResult:
     """Both verdict lists name the winner by identity (``"A"`` is always the same response, whether it was
     shown first or second). ``params["first_position_rate"]`` is the share of inconsistent pairs where the judge
@@ -531,16 +450,7 @@ def position_consistency(verdicts_original: Any, verdicts_swapped: Any) -> Metri
     )
 
 
-@_reg(
-    task="judge-reliability",
-    name="Verbosity bias",
-    definition="Share of decisive judgements (no ties, different lengths) won by the longer response, with a "
-    "two-sided binomial test against 0.5; well above 0.5 suggests a preference for length.",
-    formula="wins of longer response / decisive comparisons",
-    range="[0, 1]",
-    input_requirements=("winners", "length_a", "length_b"),
-    references=(_REF_JUDGE,),
-)
+@metric("text")
 def verbosity_bias(winners: Any, length_a: Any, length_b: Any) -> MetricResult:
     """``winners`` holds ``"A" / "B" / "tie"`` per comparison; lengths in tokens or characters. Pair it with
     human labels on the same comparisons before calling a length preference a bias."""
@@ -556,17 +466,7 @@ def verbosity_bias(winners: Any, length_a: Any, length_b: Any) -> MetricResult:
     return MetricResult("verbosity_bias", "Longer-response win rate", k / n, {"n_decisive": n, "p_value": p})
 
 
-@_reg(
-    task="judge-reliability",
-    name="Self-preference bias",
-    definition="How much more often a judge prefers its own model's outputs than human raters do on the same "
-    "comparisons.",
-    formula="judge win rate of own outputs − human win rate of own outputs",
-    range="[-1, 1]",
-    input_requirements=("judge_prefers_own", "human_prefers_own"),
-    references=(_REF_SELF,),
-    higher_is_better=None,
-)
+@metric("text")
 def self_preference_bias(judge_prefers_own: Any, human_prefers_own: Any) -> MetricResult:
     """Difference in win rate of the judge's own model, judge versus humans; McNemar's exact p-value on the
     paired verdicts is reported in ``params``."""
@@ -587,17 +487,7 @@ def self_preference_bias(judge_prefers_own: Any, human_prefers_own: Any) -> Metr
 
 
 # ---------------------------------------------------------------- rubric scores
-@_reg(
-    task="rubric",
-    name="Rubric score",
-    definition="Mean of rubric ratings (correctness, helpfulness, relevance, coherence, fluency, completeness, "
-    "clarity, conciseness, tone, instruction adherence, reasoning quality, ...) rescaled to [0, 1], with the "
-    "mean per criterion.",
-    formula="mean((score − min) / (max − min))",
-    range="[0, 1]",
-    input_requirements=("scores",),
-    references=(_REF_JUDGE,),
-)
+@metric("text")
 @per_item
 def rubric_score(
     scores: Any, *, scale: tuple[float, float] = (1, 5), criteria: Optional[Sequence[str]] = None

@@ -11,17 +11,13 @@ import numpy as np
 
 from .._native import core
 from ..core.exceptions import InputValidationError
-from ..core.registry import register
+from ..core.registry import metric
 from ..core.result import MetricResult
 from ._common import as_references, as_texts, per_item
 
 __all__ = ["exact_match", "normalize_answer", "token_f1"]
 
 _C = "qa"
-_REF_SQUAD = (
-    "Rajpurkar P, Zhang J, Lopyrev K, Liang P. SQuAD: 100,000+ questions for machine comprehension of text. "
-    "EMNLP. 2016:2383-2392."
-)
 _ARTICLES = re.compile(r"\b(a|an|the)\b", re.UNICODE)
 _PUNCT = set(string.punctuation)
 
@@ -83,17 +79,7 @@ def _finish(metric: str, name: str, scores: list[float], average: Optional[str],
     return MetricResult(metric, name, value, {"normalize": norm, "n_examples": len(scores)})
 
 
-@register(
-    category=_C,
-    task="question-answering",
-    name="Exact match",
-    definition="Share of predictions identical to a reference after normalization (SQuAD: lowercase, no "
-    "punctuation or articles, single spaces); with several references, any match counts.",
-    formula="mean_i max_r [norm(prediction_i) = norm(reference_ir)]",
-    range="[0, 1]",
-    input_requirements=("references", "predictions"),
-    references=(_REF_SQUAD,),
-)
+@metric("qa")
 @per_item
 def exact_match(
     references: Any, predictions: Any, *, normalize: Any = True, average: Optional[str] = "mean"
@@ -108,17 +94,7 @@ def exact_match(
     return _finish("exact_match", "Exact match", scores, average, normalize)
 
 
-@register(
-    category=_C,
-    task="question-answering",
-    name="Token F1",
-    definition="Harmonic mean of token precision and recall between the normalized prediction and reference "
-    "(bag of words, SQuAD); best reference per example, averaged over examples.",
-    formula="F1 = 2·P·R/(P + R), P = |common|/|pred tokens|, R = |common|/|ref tokens|",
-    range="[0, 1]",
-    input_requirements=("references", "predictions"),
-    references=(_REF_SQUAD,),
-)
+@metric("qa")
 @per_item
 def token_f1(
     references: Any, predictions: Any, *, normalize: Any = True, average: Optional[str] = "mean"

@@ -181,12 +181,10 @@ def _rows_to_table(header: Sequence[str], rows: Iterable[Sequence[str]]) -> Tabl
 def read_table(path_or_buffer: Any, *, sep: str = ",", kind: str = "csv") -> Table:
     """Read a CSV / TSV (``kind="csv"``), JSON records or columns (``"json"``) or JSON lines (``"jsonl"``)."""
     if kind in ("json", "jsonl"):
+        from .core.export import json_lines
+
         text = _read_text(path_or_buffer)
-        recs: Any = (
-            [json.loads(line) for line in text.splitlines() if line.strip()]
-            if kind == "jsonl"
-            else json.loads(text)
-        )
+        recs: Any = json_lines(text) if kind == "jsonl" else json.loads(text)
         if isinstance(recs, dict):
             return Table(
                 {k: _from_values(list(v.values()) if isinstance(v, dict) else list(v)) for k, v in recs.items()}

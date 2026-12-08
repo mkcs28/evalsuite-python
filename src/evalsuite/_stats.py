@@ -287,11 +287,6 @@ def rankdata(a: Any, method: str = "average", *, axis: Optional[int] = None) -> 
     return np.apply_along_axis(_rank1, axis, arr, method)
 
 
-def _tie_counts(a: NDArray[Any]) -> NDArray[np.float64]:
-    _, c = np.unique(a, return_counts=True)
-    return c.astype(np.float64)
-
-
 # --------------------------------------------------------------------------------------- correlations
 
 

@@ -6,6 +6,35 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [2.2.1] - 2026-12-08
+
+Cleanup release. Results are unchanged: the 970 recorded calls of all 340 public functions give identical output,
+and the metric registry and every `explain()` text are identical.
+
+### Changed
+- **The metric catalogue moved out of the code** into `evalsuite/data/metrics.json` (name, definition, formula,
+  range, inputs, references and direction of all 203 metrics). Built-in metrics register with
+  `@metric("<category>")`; `register(...)` with inline documentation stays for your own metrics.
+  `docs/metrics.md` is generated from the same file (`scripts/gen_metric_docs.py`; a test keeps it current).
+- **Unused private code removed** (constants, helpers and a leftover registration default).
+- Python package: **40,915 → 38,862 lines** (−2,050; −6,600 since 2.1.9).
+- JSON-lines inputs (`leaderboard`, `read_table(kind="jsonl")`) are read with `orjson` when it is installed:
+  about 3× faster on large files, the same records (lines `orjson` reads differently, `NaN` and integers beyond
+  64 bits, go to `json`). Nothing new is installed.
+
+### Fixed
+- The CLI printed a traceback for a missing input file (`evalsuite leaderboard missing.jsonl`); it now prints
+  the error and exits with status 2.
+- Two stray files committed by an earlier fuzz run (`nonexistent_option_zz`, `report.html`) are removed, and the
+  API fuzzer now runs in a scratch folder.
+
+### Testing
+- CLI fuzzing: 1,056 runs of every command with good, malformed, empty and missing files and bad options: no
+  tracebacks remain.
+- The JSON bridge fuzzer: 144,000 random calls, no panics.
+- Edge cases against SciPy (ties, constant samples, two observations, huge values) for the t-tests, Mann–Whitney
+  and Wilcoxon: no mismatches beyond documented choices (an error instead of NaN for zero-variance samples).
+
 ## [2.2.0] - 2026-12-08
 
 A leaner, cleaner package. Results are unchanged: every public function was replayed on the inputs recorded from

@@ -15,7 +15,7 @@ from numpy.typing import NDArray
 
 from ..core.exceptions import InputValidationError
 from ..core.options import as_float, make_rng
-from ..core.registry import registrar
+from ..core.registry import metric
 from ..core.result import MetricResult
 from ..core.validation import numeric
 from ._common import per_item
@@ -23,24 +23,6 @@ from ._common import per_item
 __all__ = ["bertscore", "embedding_similarity", "mauve", "model_score", "moverscore"]
 
 _C = "text"
-_REF_BERTSCORE = (
-    "Zhang T, Kishore V, Wu F, Weinberger KQ, Artzi Y. BERTScore: evaluating text generation with BERT. "
-    "ICLR. 2020."
-)
-_REF_MOVER = (
-    "Zhao W, Peyrard M, Liu F, Gao Y, Meyer CM, Eger S. MoverScore: text generation evaluating with "
-    "contextualized embeddings and earth mover distance. EMNLP. 2019:563-578."
-)
-_REF_MAUVE = (
-    "Pillutla K, Swayamdipta S, Zellers R, Thickstun J, Welleck S, Choi Y, Harchaoui Z. MAUVE: measuring the "
-    "gap between neural text and human text using divergence frontiers. NeurIPS. 2021."
-)
-_REF_MAUVE2 = (
-    "Pillutla K, Liu L, Thickstun J, Welleck S, Swayamdipta S, Zellers R, Oh S, Choi Y, Harchaoui Z. MAUVE "
-    "scores for generative models: theory and practice. JMLR. 2023;24(356):1-92."
-)
-_REF_COMET = "Rei R, Stewart C, Farinha AC, Lavie A. COMET: a neural framework for MT evaluation. EMNLP. 2020."
-_REF_BLEURT = "Sellam T, Das D, Parikh AP. BLEURT: learning robust metrics for text generation. ACL. 2020."
 
 
 # ---------------------------------------------------------------- input helpers
@@ -105,21 +87,9 @@ def _finish(
 
 
 # ---------------------------------------------------------------- BERTScore
-_reg = registrar(
-    category=_C, task="semantic-similarity", input_requirements=("reference_embeddings", "prediction_embeddings")
-)
 
 
-@_reg(
-    name="BERTScore",
-    definition="Greedy matching of contextual token embeddings by cosine similarity: precision averages, over "
-    "prediction tokens, the best similarity to any reference token; recall does the reverse; F1 combines them. "
-    "Optional IDF weights and baseline rescaling as in the original implementation.",
-    formula="P = Σ_j w_j max_i cos(r_i, p_j) / Σ_j w_j;  R = Σ_i w_i max_j cos(r_i, p_j) / Σ_i w_i;  "
-    "F1 = 2PR/(P+R)",
-    range="[-1, 1] ([0, 1] in practice)",
-    references=(_REF_BERTSCORE,),
-)
+@metric("text")
 @per_item
 def bertscore(
     reference_embeddings: Any,
@@ -176,14 +146,7 @@ def bertscore(
 
 
 # ---------------------------------------------------------------- sentence embeddings
-@_reg(
-    name="Embedding similarity",
-    definition="Similarity or distance between the sentence embedding of each prediction and of its reference: "
-    "cosine similarity, or Euclidean / Manhattan distance. Values depend on the embedding model.",
-    formula="cos = a·b / (‖a‖‖b‖);  euclidean = ‖a − b‖₂;  manhattan = ‖a − b‖₁",
-    range="cosine [-1, 1]; distances [0, ∞)",
-    references=("Reimers N, Gurevych I. Sentence-BERT. EMNLP-IJCNLP. 2019:3982-3992.",),
-)
+@metric("text")
 @per_item
 def embedding_similarity(
     reference_embeddings: Any,
@@ -234,14 +197,7 @@ def _emd(
     return transport_cost(a, b, cost)
 
 
-@_reg(
-    name="MoverScore",
-    definition="One minus the earth mover's distance between the IDF-weighted token embeddings of prediction "
-    "and reference, with Euclidean transport cost between L2-normalised embeddings (MoverScore v2 style).",
-    formula="1 − EMD(w_ref, w_pred; ‖r̂_i − p̂_j‖₂)",
-    range="(−∞, 1]",
-    references=(_REF_MOVER,),
-)
+@metric("text")
 @per_item
 def moverscore(
     reference_embeddings: Any,
@@ -338,17 +294,7 @@ def _kmeans(
     return best_labels
 
 
-@_reg(
-    task="generation",
-    name="MAUVE",
-    definition="Gap between the distribution of generated text and of human text: both sets of feature vectors "
-    "are quantized together (L2 normalisation, PCA to 90% variance, k-means), and MAUVE is the area under the "
-    "divergence frontier of the two histograms. 1 means indistinguishable.",
-    formula="area under {(exp(−c·KL(Q‖R_λ)), exp(−c·KL(P‖R_λ))) : R_λ = λP + (1−λ)Q}",
-    range="(0, 1]",
-    input_requirements=("reference_features", "generated_features"),
-    references=(_REF_MAUVE, _REF_MAUVE2),
-)
+@metric("text")
 def mauve(
     reference_features: Any,
     generated_features: Any,
@@ -415,16 +361,7 @@ def mauve(
 
 
 # ---------------------------------------------------------------- learned-metric adapter
-@_reg(
-    task="learned-metric",
-    name="Model-based score (COMET, BLEURT, BARTScore, AlignScore, ...)",
-    definition="Scores from any learned evaluation model or judge you supply, per example, so they get the same "
-    "confidence intervals, model comparison and reports as every other metric.",
-    formula="mean_i scorer(reference_i, prediction_i[, source_i])",
-    range="that of the scorer",
-    input_requirements=("references", "predictions", "scorer"),
-    references=(_REF_COMET, _REF_BLEURT),
-)
+@metric("text")
 @per_item
 def model_score(
     references: Any,

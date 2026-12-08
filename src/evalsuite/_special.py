@@ -799,5 +799,4 @@ def _use_core() -> None:
     _ibeta_parts = _ibeta_parts_native
 
 
-_ibeta_parts_python = _ibeta_parts
 _use_core()

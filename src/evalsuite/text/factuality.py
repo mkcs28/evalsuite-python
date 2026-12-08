@@ -11,7 +11,7 @@ import numpy as np
 
 from ..core.exceptions import InputValidationError
 from ..core.options import as_list
-from ..core.registry import registrar
+from ..core.registry import metric
 from ..core.result import MetricResult
 from ..core.validation import items_of, labels_of, numeric
 from ..llmsys._common import ragged_numbers
@@ -42,14 +42,6 @@ _REF_RAGAS = (
 _REF_ALCE = (
     "Gao T, Yen H, Yu J, Chen D. Enabling large language models to generate text with citations. EMNLP. "
     "2023:6465-6488."
-)
-_REF_FEVER = (
-    "Thorne J, Vlachos A, Christodoulopoulos C, Mittal A. FEVER: a large-scale dataset for fact extraction and "
-    "VERification. NAACL. 2018:809-819."
-)
-_REF_ABSTAIN = (
-    "Feng S, Shi W, Wang Y, Ding W, Balachandran V, Tsvetkov Y. Don't hallucinate, abstain: identifying LLM "
-    "knowledge gaps via multi-LLM collaboration. ACL. 2024:14664-14690."
 )
 
 _SUPPORTED = {"supported", "support", "entailed", "entailment", "true", "yes"}
@@ -113,17 +105,9 @@ def _aggregate(
 
 
 # ---------------------------------------------------------------- claims
-_reg = registrar(category=_C, task="factuality", range="[0, 1]")
 
 
-@_reg(
-    name="Faithfulness",
-    definition="Share of an answer's claims that the evidence supports (FActScore factual precision; RAGAS "
-    "faithfulness when the evidence is the retrieved context).",
-    formula="supported claims / claims",
-    input_requirements=("claim_verdicts",),
-    references=(_REF_FACTSCORE, _REF_RAGAS),
-)
+@metric("text")
 @per_item
 def faithfulness(claim_verdicts: Any, *, average: Optional[str] = "macro") -> MetricResult:
     """Faithfulness / factual precision from per-claim verdicts (``average="macro"`` per answer, as FActScore
@@ -139,15 +123,7 @@ def faithfulness(claim_verdicts: Any, *, average: Optional[str] = "macro") -> Me
     )
 
 
-@_reg(
-    name="Hallucination rate (unsupported-claim rate)",
-    definition="Share of an answer's claims that the evidence does not support, i.e. contradicted or "
-    "unverifiable claims, under the stated verification protocol.",
-    formula="(contradicted + unsupported claims) / claims",
-    input_requirements=("claim_verdicts",),
-    references=(_REF_FACTSCORE,),
-    higher_is_better=False,
-)
+@metric("text")
 @per_item
 def hallucination_rate(
     claim_verdicts: Any, *, count: str = "unsupported", average: Optional[str] = "micro"
@@ -166,14 +142,7 @@ def hallucination_rate(
     )
 
 
-@_reg(
-    name="Groundedness",
-    definition="Average support score of an answer's content given the supplied context, from graded scores in "
-    "[0, 1] (e.g. NLI entailment probabilities or judge ratings) rather than binary verdicts.",
-    formula="mean over claims (or sentences) of support score",
-    input_requirements=("support_scores",),
-    references=(_REF_RAGAS,),
-)
+@metric("text")
 @per_item
 def groundedness(support_scores: Any, *, average: Optional[str] = "macro") -> MetricResult:
     """Groundedness from graded support scores, one list of scores in [0, 1] per answer."""
@@ -231,14 +200,7 @@ def _citation_inputs(citations: Any) -> list[list[tuple[bool, list[bool]]]]:
     return out
 
 
-@_reg(
-    name="Citation recall",
-    definition="Share of statements whose cited passages, taken together, support them (statements without "
-    "citations count as unsupported); ALCE citation recall.",
-    formula="statements fully supported by their citations / statements",
-    input_requirements=("citations",),
-    references=(_REF_ALCE,),
-)
+@metric("text")
 @per_item
 def citation_recall(citations: Any, *, average: Optional[str] = "macro") -> MetricResult:
     """Citation recall. Each statement is ``{"supported": bool, "citations": [bool, ...]}``: whether all its
@@ -254,14 +216,7 @@ def citation_recall(citations: Any, *, average: Optional[str] = "macro") -> Metr
     )
 
 
-@_reg(
-    name="Citation precision",
-    definition="Share of citations that are relevant to the statement they are attached to (ALCE: a citation "
-    "counts if it supports, or is needed to support, the statement).",
-    formula="relevant citations / citations",
-    input_requirements=("citations",),
-    references=(_REF_ALCE,),
-)
+@metric("text")
 @per_item
 def citation_precision(citations: Any, *, average: Optional[str] = "macro") -> MetricResult:
     """Citation precision with the same input as ``citation_recall``."""
@@ -277,14 +232,7 @@ def citation_precision(citations: Any, *, average: Optional[str] = "macro") -> M
 
 
 # ---------------------------------------------------------------- verification and consistency
-@_reg(
-    name="Claim verification accuracy",
-    definition="Accuracy of supported / contradicted / not-enough-info verdicts against gold labels (FEVER "
-    "label accuracy); macro F1 is reported alongside because the classes are often imbalanced.",
-    formula="correct verdicts / claims",
-    input_requirements=("gold_verdicts", "predicted_verdicts"),
-    references=(_REF_FEVER,),
-)
+@metric("text")
 def claim_verification_accuracy(gold_verdicts: Any, predicted_verdicts: Any) -> MetricResult:
     """Label accuracy for claim verification, with macro F1 over the three verdict classes in ``params``."""
     gold = [_verdict(v, "gold_verdicts") for v in as_list(gold_verdicts, "gold_verdicts")]
@@ -306,14 +254,7 @@ def claim_verification_accuracy(gold_verdicts: Any, predicted_verdicts: Any) -> 
     )
 
 
-@_reg(
-    name="Knowledge consistency",
-    definition="Share of facts extracted from the outputs (e.g. subject–relation–object triples) that are present "
-    "in a specified trusted knowledge source.",
-    formula="|extracted facts ∩ knowledge base| / |extracted facts|",
-    input_requirements=("extracted_facts", "knowledge_base"),
-    references=(_REF_FACTSCORE,),
-)
+@metric("text")
 @per_item
 def knowledge_consistency(
     extracted_facts: Any, knowledge_base: Any, *, average: Optional[str] = "micro"
@@ -337,16 +278,7 @@ def knowledge_consistency(
 
 
 # ---------------------------------------------------------------- answers
-@_reg(
-    task="question-answering",
-    name="Answer correctness",
-    definition="Agreement of an answer with the reference at the level of statements: F1 over true-positive "
-    "(in both), false-positive (only in the answer) and false-negative (only in the reference) statements, "
-    "optionally blended with a semantic similarity score (RAGAS answer correctness).",
-    formula="w_f · TP/(TP + ½(FP + FN)) + w_s · similarity",
-    input_requirements=("tp", "fp", "fn"),
-    references=(_REF_RAGAS,),
-)
+@metric("text")
 @per_item
 def answer_correctness(
     tp: Any,
@@ -383,16 +315,7 @@ def answer_correctness(
     )
 
 
-@_reg(
-    task="question-answering",
-    name="Answer relevance",
-    definition="How directly an answer addresses the question: mean cosine similarity between the question's "
-    "embedding and embeddings of questions regenerated from the answer (RAGAS answer relevancy).",
-    formula="mean_k cos(e(question), e(regenerated question_k))",
-    range="[-1, 1]",
-    input_requirements=("question_embeddings", "generated_question_embeddings"),
-    references=(_REF_RAGAS,),
-)
+@metric("text")
 @per_item
 def answer_relevance(
     question_embeddings: Any, generated_question_embeddings: Any, *, average: Optional[str] = "mean"
@@ -416,16 +339,7 @@ def answer_relevance(
     return MetricResult("answer_relevance", "Answer relevance", value, {"n_examples": len(gens)})
 
 
-@_reg(
-    task="question-answering",
-    name="Abstention accuracy",
-    definition="Whether a system abstains exactly when it should (the evidence is insufficient or it would "
-    "otherwise be wrong): accuracy of the abstain / answer decision; abstention precision, recall and the "
-    "accuracy on answered questions are reported alongside.",
-    formula="mean[abstained_i = should_abstain_i]",
-    input_requirements=("should_abstain", "abstained"),
-    references=(_REF_ABSTAIN,),
-)
+@metric("text")
 @per_item
 def abstention_accuracy(should_abstain: Any, abstained: Any, *, correct: Any = None) -> MetricResult:
     """Abstention accuracy. ``correct`` (optional, one bool per question) gives the selective accuracy on the
