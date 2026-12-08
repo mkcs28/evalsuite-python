@@ -488,6 +488,33 @@
   
   
     <li class="md-nav__item">
+      <a href="../metrics/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Metric catalogue
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../modules/" class="md-nav__link">
         
   
@@ -582,10 +609,10 @@
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6" >
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_7" >
         
           
-          <label class="md-nav__link" for="__nav_6" id="__nav_6_label" tabindex="">
+          <label class="md-nav__link" for="__nav_7" id="__nav_7_label" tabindex="">
             
   
   
@@ -603,8 +630,8 @@
             <span class="md-nav__icon md-icon"></span>
           </label>
         
-        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_6_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_6">
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_7_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_7">
             <span class="md-nav__icon md-icon"></span>
             
   
@@ -1396,11 +1423,13 @@ evaluation into one consistent, validated, documented framework.</p>
 <blockquote>
 <p><strong>On an older version? Upgrade once:</strong> <code>pip install -U evalsuite-python</code>. From 1.1.2 on, EvalSuite tells you
 when a newer release is out (<code>evalsuite upgrade</code>).</p>
-<p><strong>Status: stable (2.2.0).</strong> <a href="https://github.com/mkcs28/evalsuite-python/blob/main/notebooks/README.md">Example notebooks</a> (Colab) ·
+<p><strong>Status: stable (2.2.1).</strong> <a href="https://github.com/mkcs28/evalsuite-python/blob/main/notebooks/README.md">Example notebooks</a> (Colab) ·
 <a href="https://evalsuite-nine.vercel.app/tools">in-browser tools</a> · <a href="https://github.com/mkcs28/evalsuite-python/blob/main/CHANGELOG.md">changelog</a></p>
 </blockquote>
 <p><strong>What's new</strong></p>
 <ul>
+<li><strong>2.2.1</strong> — metric catalogue moved to a data file (<code>docs/metrics.md</code> generated from it); 2,000 fewer lines;
+  faster JSON-lines reading with orjson when installed; clean CLI errors for missing files.</li>
 <li><strong>2.2.0</strong> — about 3,600 fewer lines with the same API and identical results; BLEU / ROUGE bootstrap
   70–120× faster; Cliff's delta and surface distances faster; notes on small test sets and rare classes in
   <code>evaluate()</code>; housekeeping after upgrades.</li>
@@ -1845,7 +1874,7 @@ graded = es.run_rubric(prompts, {&quot;a&quot;: outs_a}, {&quot;correct&quot;: &
 <p>Any EvalSuite result, Matplotlib figure or Markdown text becomes a section of one self-contained file (no
 scripts, no external requests).</p>
 <h2 id="evaluation-in-pull-requests">Evaluation in pull requests</h2>
-<pre><code class="language-yaml">- uses: mkcs28/evalsuite-python@v2.2.0
+<pre><code class="language-yaml">- uses: mkcs28/evalsuite-python@v2.2.1
   with:
     predictions: predictions.csv
     y-true: label
