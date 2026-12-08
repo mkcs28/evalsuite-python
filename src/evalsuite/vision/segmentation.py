@@ -11,7 +11,7 @@ import math
 import warnings
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
-from typing import TYPE_CHECKING, Any, Literal, Optional, Union, cast
+from typing import TYPE_CHECKING, Any, Literal, Optional, Protocol, Union, cast
 
 import numpy as np
 from numpy.typing import NDArray
@@ -338,82 +338,86 @@ _reg = registrar(
 )
 
 
-@_reg(
+class _OverlapMetric(Protocol):
+    def __call__(
+        self,
+        y_true: Masks,
+        y_pred: Masks,
+        *,
+        num_classes: Optional[int] = None,
+        labels: Optional[Sequence[int]] = None,
+        ignore_index: Optional[int] = None,
+        average: Average = "macro",
+        aggregate: Aggregate = "dataset",
+        include_background: bool = True,
+        empty: Empty = "ignore",
+    ) -> MetricResult: ...
+
+
+def _overlap_metric(metric: Literal["dice", "iou"], name: str, doc: str) -> _OverlapMetric:
+    """Dice and IoU: one signature and one body."""
+
+    def fn(
+        y_true: Masks,
+        y_pred: Masks,
+        *,
+        num_classes: Optional[int] = None,
+        labels: Optional[Sequence[int]] = None,
+        ignore_index: Optional[int] = None,
+        average: Average = "macro",
+        aggregate: Aggregate = "dataset",
+        include_background: bool = True,
+        empty: Empty = "ignore",
+    ) -> MetricResult:
+        if num_classes is not None:
+            num_classes = as_int(num_classes, "num_classes", minimum=1, maximum=10_000_000)
+        return _overlap(
+            metric,
+            name,
+            y_true,
+            y_pred,
+            num_classes=num_classes,
+            labels=labels,
+            ignore_index=ignore_index,
+            average=average,
+            aggregate=aggregate,
+            include_background=include_background,
+            empty=empty,
+        )
+
+    fn.__name__ = fn.__qualname__ = metric
+    fn.__doc__ = doc
+    return fn
+
+
+dice = _reg(
     name="Dice coefficient",
     definition="Overlap between predicted and true region of a class: twice the intersection over the sum of "
     "the two areas (identical to the F1 score on pixels).",
     formula="Dice = 2|A ∩ B| / (|A| + |B|) = 2TP / (2TP + FP + FN)",
     references=(_REF_DICE, _REF_MAIER),
-)
-def dice(
-    y_true: Masks,
-    y_pred: Masks,
-    *,
-    num_classes: Optional[int] = None,
-    labels: Optional[Sequence[int]] = None,
-    ignore_index: Optional[int] = None,
-    average: Average = "macro",
-    aggregate: Aggregate = "dataset",
-    include_background: bool = True,
-    empty: Empty = "ignore",
-) -> MetricResult:
-    """Dice coefficient (Sørensen–Dice) per class.
+)(
+    _overlap_metric(
+        "dice",
+        "Dice",
+        """Dice coefficient (Sørensen–Dice) per class.
 
     ``average``: ``"macro"`` (mean over classes, default), ``"micro"`` (pooled pixels), ``"weighted"`` (by
     true pixel count) or ``None`` (per class). See :mod:`evalsuite.vision.segmentation` for ``aggregate``,
     ``empty`` and the input conventions.
-    """
-    if num_classes is not None:
-        num_classes = as_int(num_classes, "num_classes", minimum=1, maximum=10_000_000)
-    return _overlap(
-        "dice",
-        "Dice",
-        y_true,
-        y_pred,
-        num_classes=num_classes,
-        labels=labels,
-        ignore_index=ignore_index,
-        average=average,
-        aggregate=aggregate,
-        include_background=include_background,
-        empty=empty,
+    """,
     )
-
-
-@_reg(
+)
+iou = _reg(
     name="Intersection over union (Jaccard)",
     definition="Overlap between predicted and true region of a class: intersection over union.",
     formula="IoU = |A ∩ B| / |A ∪ B| = TP / (TP + FP + FN)",
     references=(_REF_JACCARD, _REF_VOC),
-)
-def iou(
-    y_true: Masks,
-    y_pred: Masks,
-    *,
-    num_classes: Optional[int] = None,
-    labels: Optional[Sequence[int]] = None,
-    ignore_index: Optional[int] = None,
-    average: Average = "macro",
-    aggregate: Aggregate = "dataset",
-    include_background: bool = True,
-    empty: Empty = "ignore",
-) -> MetricResult:
-    """Intersection over union (Jaccard index) per class; same options as :func:`dice`."""
-    if num_classes is not None:
-        num_classes = as_int(num_classes, "num_classes", minimum=1, maximum=10_000_000)
-    return _overlap(
-        "iou",
-        "IoU",
-        y_true,
-        y_pred,
-        num_classes=num_classes,
-        labels=labels,
-        ignore_index=ignore_index,
-        average=average,
-        aggregate=aggregate,
-        include_background=include_background,
-        empty=empty,
+)(
+    _overlap_metric(
+        "iou", "IoU", "Intersection over union (Jaccard index) per class; same options as :func:`dice`."
     )
+)
 
 
 @_reg(

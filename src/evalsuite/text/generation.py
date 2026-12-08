@@ -10,7 +10,7 @@ import math
 import re
 from collections import Counter
 from collections.abc import Callable, Sequence
-from typing import Any, Literal, Optional
+from typing import Any, Literal, Optional, Protocol
 
 import numpy as np
 
@@ -898,63 +898,57 @@ def _rouge_doc(variant: str, what: str) -> dict[str, Any]:
     }
 
 
-@register(formula="F1 of clipped unigram overlap", **_rouge_doc("1", "Unigram overlap"))
-@per_item
-def rouge_1(
-    references: Any,
-    predictions: Any,
-    *,
-    measure: str = "fmeasure",
-    stemmer: Optional[Callable[[str], str]] = None,
-    average: Optional[str] = "mean",
-) -> MetricResult:
-    """ROUGE-1 (identical to ``rouge_score`` ``rouge1``; pass ``stemmer=PorterStemmer().stem`` for stemming)."""
-    return _rouge("1", references, predictions, measure, stemmer, average)
+class _RougeMetric(Protocol):
+    def __call__(
+        self,
+        references: Any,
+        predictions: Any,
+        *,
+        measure: str = "fmeasure",
+        stemmer: Optional[Callable[[str], str]] = None,
+        average: Optional[str] = "mean",
+    ) -> MetricResult: ...
 
 
-@register(formula="F1 of clipped bigram overlap", **_rouge_doc("2", "Bigram overlap"))
-@per_item
-def rouge_2(
-    references: Any,
-    predictions: Any,
-    *,
-    measure: str = "fmeasure",
-    stemmer: Optional[Callable[[str], str]] = None,
-    average: Optional[str] = "mean",
-) -> MetricResult:
-    """ROUGE-2 (identical to ``rouge_score`` ``rouge2``)."""
-    return _rouge("2", references, predictions, measure, stemmer, average)
+def _rouge_metric(variant: str, name: str, doc: str) -> _RougeMetric:
+    """One public ROUGE variant: the same signature and body for ROUGE-1, -2, -L and -Lsum."""
+
+    def fn(
+        references: Any,
+        predictions: Any,
+        *,
+        measure: str = "fmeasure",
+        stemmer: Optional[Callable[[str], str]] = None,
+        average: Optional[str] = "mean",
+    ) -> MetricResult:
+        return _rouge(variant, references, predictions, measure, stemmer, average)
+
+    fn.__name__ = fn.__qualname__ = name
+    fn.__doc__ = doc
+    return per_item(fn)
 
 
-@register(formula="P = LCS/|pred|, R = LCS/|ref|, F1", **_rouge_doc("L", "Longest common subsequence"))
-@per_item
-def rouge_l(
-    references: Any,
-    predictions: Any,
-    *,
-    measure: str = "fmeasure",
-    stemmer: Optional[Callable[[str], str]] = None,
-    average: Optional[str] = "mean",
-) -> MetricResult:
-    """ROUGE-L, sentence-level LCS (identical to ``rouge_score`` ``rougeL``)."""
-    return _rouge("L", references, predictions, measure, stemmer, average)
-
-
-@register(
+rouge_1 = register(formula="F1 of clipped unigram overlap", **_rouge_doc("1", "Unigram overlap"))(
+    _rouge_metric(
+        "1",
+        "rouge_1",
+        "ROUGE-1 (identical to ``rouge_score`` ``rouge1``; pass ``stemmer=PorterStemmer().stem`` for stemming).",
+    )
+)
+rouge_2 = register(formula="F1 of clipped bigram overlap", **_rouge_doc("2", "Bigram overlap"))(
+    _rouge_metric("2", "rouge_2", "ROUGE-2 (identical to ``rouge_score`` ``rouge2``).")
+)
+rouge_l = register(formula="P = LCS/|pred|, R = LCS/|ref|, F1", **_rouge_doc("L", "Longest common subsequence"))(
+    _rouge_metric("L", "rouge_l", "ROUGE-L, sentence-level LCS (identical to ``rouge_score`` ``rougeL``).")
+)
+rouge_lsum = register(
     formula="union-LCS over newline-separated sentences",
     **_rouge_doc("Lsum", "Summary-level union LCS over sentences (one sentence per line)"),
+)(
+    _rouge_metric(
+        "Lsum", "rouge_lsum", "ROUGE-Lsum (identical to ``rouge_score`` ``rougeLsum``); put one sentence per line."
+    )
 )
-@per_item
-def rouge_lsum(
-    references: Any,
-    predictions: Any,
-    *,
-    measure: str = "fmeasure",
-    stemmer: Optional[Callable[[str], str]] = None,
-    average: Optional[str] = "mean",
-) -> MetricResult:
-    """ROUGE-Lsum (identical to ``rouge_score`` ``rougeLsum``); put one sentence per line."""
-    return _rouge("Lsum", references, predictions, measure, stemmer, average)
 
 
 # ---------------------------------------------------------------- diversity
