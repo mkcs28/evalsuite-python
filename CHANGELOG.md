@@ -8,7 +8,30 @@ All notable changes to this project are documented here. The format follows
 
 ## [3.1.0a1] - Unreleased
 
-(draft)
+First pre-release of 3.1. Results are unchanged, apart from the signed-zero fix below.
+
+### Changed
+- **Python 3.12 or later.** Python 3.10 reached end of life in October 2026; 3.10 and 3.11 users keep 3.0.x.
+  Wheels target the stable ABI from 3.12 (one wheel per platform for every later version); CI tests 3.12–3.15.
+- **Rust 1.95 or later and edition 2024** for building from source (checked by a new CI job).
+- **npm package: Node 26 or later.** Pre-releases are published under the npm tag `next`, so
+  `npm install evalsuite` keeps installing the stable version.
+- Python's `sum()` is always compensated from 3.12, so the compiled core drops its second, old-version path.
+- Code modernised for Python 3.12 (type-parameter syntax, `datetime.UTC`); the consistency metrics share one
+  agreement helper.
+
+### Performance
+- Bootstrap intervals of MAE, MSE, RMSE, R², max error and mean bias run in the compiled core on every CPU core
+  (about 2× faster on two cores, more with more cores; identical intervals).
+- On a free-threaded Python (3.13t and later), pure-Python resampling loops spread across threads; results never
+  depend on the thread count. `EVALSUITE_NUM_THREADS` caps the threads of both the core and Python.
+
+### Fixed
+- `adjust_pvalues`: a p-value of -0.0 now gives 0.0 on both the compiled and the pure-Python path (they could
+  differ in the sign).
+
+### Docs
+- New getting-started page; usage notes for 3.0.0 and 3.1.0a1.
 
 ## [3.0.0] - 2026-12-09
 
