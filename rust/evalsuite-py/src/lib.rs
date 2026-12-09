@@ -30,7 +30,7 @@ fn view<'a, T>(addr: usize, len: usize) -> PyResult<&'a [T]> {
     if len == 0 {
         return Ok(&[]);
     }
-    if addr == 0 || addr % std::mem::align_of::<T>() != 0 {
+    if addr == 0 || !addr.is_multiple_of(std::mem::align_of::<T>()) {
         return Err(PyValueError::new_err(
             "array data must be non-null and aligned",
         ));
@@ -520,7 +520,8 @@ fn concordance_resamples(
     let w: &[f64] = view(weight.0, weight.1)?;
     let idx: &[i64] = view(indices.0, indices.1)?;
     let n = t.len();
-    if e.len() != n || r.len() != n || w.len() != n || rows == 0 || idx.len() % rows != 0 {
+    if e.len() != n || r.len() != n || w.len() != n || rows == 0 || !idx.len().is_multiple_of(rows)
+    {
         return Err(PyValueError::new_err("inconsistent lengths"));
     }
     if idx.iter().any(|&i| i < 0 || i as usize >= n) {
@@ -590,10 +591,10 @@ fn bootstrap_indices(
             Some((m, offsets.as_slice()))
         }
     };
-    if n == 0 || out.1 % n != 0 {
+    if n == 0 || !out.1.is_multiple_of(n) {
         return Err(PyValueError::new_err("output size must be a multiple of n"));
     }
-    if out.1 > 0 && (out.0 == 0 || out.0 % std::mem::align_of::<i64>() != 0) {
+    if out.1 > 0 && (out.0 == 0 || !out.0.is_multiple_of(std::mem::align_of::<i64>())) {
         return Err(PyValueError::new_err("invalid output buffer"));
     }
     let dst: &mut [i64] = if out.1 == 0 {
@@ -656,7 +657,7 @@ fn bootstrap_curves(
         None => None,
     };
     let idx: &[i64] = view(indices.0, indices.1)?;
-    if rows == 0 || idx.len() % rows != 0 {
+    if rows == 0 || !idx.len().is_multiple_of(rows) {
         return Err(PyValueError::new_err("indices must hold rows × n entries"));
     }
     let len = s.len() as i64;
@@ -681,7 +682,7 @@ fn bootstrap_regression(
     let (e, t): (&[f64], &[f64]) = (view(err.0, err.1)?, view(yt.0, yt.1)?);
     same_len(e.len(), t.len(), "err and y_true")?;
     let idx: &[i64] = view(indices.0, indices.1)?;
-    if rows == 0 || idx.len() % rows != 0 || idx.is_empty() || kind > 5 {
+    if rows == 0 || !idx.len().is_multiple_of(rows) || idx.is_empty() || kind > 5 {
         return Err(PyValueError::new_err("indices must hold rows × n entries"));
     }
     let len = e.len() as i64;
@@ -701,11 +702,7 @@ fn bootstrap_regression(
                     2 => er.iter().map(|x| x.abs()).fold(f64::NEG_INFINITY, f64::max),
                     3 | 4 => {
                         let v = np_sum(&er.iter().map(|x| x * x).collect::<Vec<_>>()) / mf;
-                        if kind == 4 {
-                            v.sqrt()
-                        } else {
-                            v
-                        }
+                        if kind == 4 { v.sqrt() } else { v }
                     }
                     _ => {
                         let tr: Vec<f64> = row.iter().map(|&i| t[i as usize]).collect();
@@ -717,11 +714,7 @@ fn bootstrap_regression(
                                 .collect::<Vec<_>>(),
                         );
                         if ss_tot == 0.0 {
-                            if ss_res == 0.0 {
-                                1.0
-                            } else {
-                                0.0
-                            }
+                            if ss_res == 0.0 { 1.0 } else { 0.0 }
                         } else {
                             1.0 - ss_res / ss_tot
                         }
@@ -1510,14 +1503,18 @@ fn _core(m: &Bound<'_, PyModule>) -> PyResult<()> {
     if let Some(n) = std::env::var("EVALSUITE_NUM_THREADS")
         .ok()
         .and_then(|v| v.trim().parse::<usize>().ok())
+        && n > 0
     {
-        if n > 0 {
-            let _ = rayon::ThreadPoolBuilder::new()
-                .num_threads(n)
-                .build_global();
-        }
+        let _ = rayon::ThreadPoolBuilder::new()
+            .num_threads(n)
+            .build_global();
     }
-    m.add("__version__", env!("CARGO_PKG_VERSION"))?;
+    // The Python form of the version: Cargo's 3.1.0-alpha.1 is 3.1.0a1 (PEP 440).
+    let version = env!("CARGO_PKG_VERSION")
+        .replace("-alpha.", "a")
+        .replace("-beta.", "b")
+        .replace("-rc.", "rc");
+    m.add("__version__", version)?;
     m.add_function(wrap_pyfunction!(concordance, m)?)?;
     m.add_function(wrap_pyfunction!(concordance_resamples, m)?)?;
     m.add_function(wrap_pyfunction!(bleu_stats, m)?)?;

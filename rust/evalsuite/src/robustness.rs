@@ -11,9 +11,9 @@
 
 use std::collections::HashMap;
 
-use crate::error::{invalid, Result};
+use crate::error::{Result, invalid};
 use crate::generation::py_split;
-use crate::summary::{by_group, floats, nonempty, rate, same, Rate};
+use crate::summary::{Rate, by_group, floats, nonempty, rate, same};
 use crate::util::{mean, var};
 
 fn pair(c: &[bool], p: &[bool], a: &str, b: &str) -> Result<()> {
@@ -185,13 +185,13 @@ pub fn ood_accuracy(correct: &[bool], is_ood: &[bool]) -> Result<(f64, f64, f64)
     let ood: Vec<bool> = correct
         .iter()
         .zip(is_ood)
-        .filter(|(_, &o)| o)
+        .filter(|&(_, &o)| o)
         .map(|(c, _)| *c)
         .collect();
     let ind: Vec<bool> = correct
         .iter()
         .zip(is_ood)
-        .filter(|(_, &o)| !o)
+        .filter(|&(_, &o)| !o)
         .map(|(c, _)| *c)
         .collect();
     if ood.is_empty() || ind.is_empty() {
@@ -336,7 +336,11 @@ pub fn contradiction_rate<S: AsRef<str>>(pair_labels: &[Vec<S>]) -> Result<Rate>
             match l.as_ref() {
                 "contradiction" => flat.push(true),
                 "entailment" | "neutral" => flat.push(false),
-                other => return invalid(format!("pair_labels[{i}] must be one of ['contradiction', 'entailment', 'neutral']; got {other:?}.")),
+                other => {
+                    return invalid(format!(
+                        "pair_labels[{i}] must be one of ['contradiction', 'entailment', 'neutral']; got {other:?}."
+                    ));
+                }
             }
         }
     }
@@ -467,7 +471,7 @@ pub fn truncation_sensitivity(
                 &correct
                     .iter()
                     .zip(context_lengths)
-                    .filter(|(_, &l)| l == v)
+                    .filter(|&(_, &l)| l == v)
                     .map(|(c, _)| *c)
                     .collect::<Vec<_>>(),
             )

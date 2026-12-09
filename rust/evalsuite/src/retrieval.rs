@@ -14,7 +14,7 @@
 use std::collections::{HashMap, HashSet};
 use std::hash::Hash;
 
-use crate::error::{invalid, Result};
+use crate::error::{Result, invalid};
 
 /// Relevance judgements of one query: document id → grade (> 0; ungraded relevance is grade 1).
 pub type Judgements<D> = HashMap<D, f64>;

@@ -6,7 +6,7 @@
 //! internal panic is reported as an error rather than ending the host process.
 
 use std::cell::RefCell;
-use std::ffi::{c_char, CStr, CString};
+use std::ffi::{CStr, CString, c_char};
 
 thread_local! {
     static LAST_ERROR: RefCell<Option<CString>> = const { RefCell::new(None) };
@@ -22,7 +22,7 @@ fn set_error(msg: String) {
 ///
 /// # Safety
 /// `metric` and `args_json` must be valid NUL-terminated UTF-8 strings.
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub unsafe extern "C" fn evalsuite_call(
     metric: *const c_char,
     args_json: *const c_char,
@@ -56,7 +56,7 @@ pub unsafe extern "C" fn evalsuite_call(
 
 /// The message of the last failed call on this thread (owned by the library; valid until the next call), or
 /// NULL.
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub extern "C" fn evalsuite_last_error() -> *const c_char {
     LAST_ERROR.with(|e| e.borrow().as_ref().map_or(std::ptr::null(), |c| c.as_ptr()))
 }
@@ -65,7 +65,7 @@ pub extern "C" fn evalsuite_last_error() -> *const c_char {
 ///
 /// # Safety
 /// `s` must come from `evalsuite_call` (or be NULL) and not be freed twice.
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub unsafe extern "C" fn evalsuite_free(s: *mut c_char) {
     if !s.is_null() {
         // SAFETY: `s` was produced by `CString::into_raw` in `evalsuite_call`.
@@ -74,7 +74,7 @@ pub unsafe extern "C" fn evalsuite_free(s: *mut c_char) {
 }
 
 /// The metric names `evalsuite_call` understands, as a JSON array (free with `evalsuite_free`).
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub extern "C" fn evalsuite_metrics() -> *mut c_char {
     let names: Vec<String> = evalsuite::bridge::METRICS
         .iter()
@@ -84,7 +84,7 @@ pub extern "C" fn evalsuite_metrics() -> *mut c_char {
 }
 
 /// The engine version (static string).
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub extern "C" fn evalsuite_version() -> *const c_char {
     concat!(env!("CARGO_PKG_VERSION"), "\0").as_ptr().cast()
 }

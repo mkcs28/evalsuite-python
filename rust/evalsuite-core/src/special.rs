@@ -83,27 +83,15 @@ pub fn lgamma(x: f64) -> f64 {
 
 /// CPython's `math.log1p` (zero returned as is, keeping its sign).
 fn log1p(x: f64) -> f64 {
-    if x == 0.0 {
-        x
-    } else {
-        x.ln_1p()
-    }
+    if x == 0.0 { x } else { x.ln_1p() }
 }
 
 fn py_max(a: f64, b: f64) -> f64 {
-    if b > a {
-        b
-    } else {
-        a
-    }
+    if b > a { b } else { a }
 }
 
 fn py_min(a: f64, b: f64) -> f64 {
-    if b < a {
-        b
-    } else {
-        a
-    }
+    if b < a { b } else { a }
 }
 
 fn stirling_corr(z: f64) -> f64 {
@@ -190,11 +178,7 @@ fn gammaincc(a: f64, x: f64) -> f64 {
 }
 
 fn tiny(v: f64) -> f64 {
-    if -TINY < v && v < TINY {
-        TINY
-    } else {
-        v
-    }
+    if -TINY < v && v < TINY { TINY } else { v }
 }
 
 fn betacf(a: f64, b: f64, x: f64) -> f64 {

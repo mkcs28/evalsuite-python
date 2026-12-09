@@ -1,6 +1,6 @@
 mod common;
 
-use common::{check, nums, Got};
+use common::{Got, check, nums};
 use evalsuite::efficiency::*;
 use evalsuite::summary::Summary;
 

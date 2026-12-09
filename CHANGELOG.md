@@ -6,6 +6,10 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [3.1.0a1] - Unreleased
+
+(draft)
+
 ## [3.0.0] - 2026-12-09
 
 New baseline for version numbers (see docs/versioning.md). The package name stays `evalsuite-python`; results are

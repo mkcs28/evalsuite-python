@@ -13,8 +13,8 @@ use std::sync::OnceLock;
 
 use fancy_regex::Regex;
 
-use crate::error::{invalid, Result};
-use crate::summary::{by_group, floats, nonempty, rate, same, wilson, Rate};
+use crate::error::{Result, invalid};
+use crate::summary::{Rate, by_group, floats, nonempty, rate, same, wilson};
 use crate::util::{mean, var};
 
 fn masked(flags: &[bool], mask: Option<&[bool]>, what: &str) -> Result<Vec<bool>> {
@@ -27,7 +27,7 @@ fn masked(flags: &[bool], mask: Option<&[bool]>, what: &str) -> Result<Vec<bool>
             Ok(flags
                 .iter()
                 .zip(m)
-                .filter(|(_, &k)| k)
+                .filter(|&(_, &k)| k)
                 .map(|(f, _)| *f)
                 .collect())
         }
@@ -57,7 +57,7 @@ pub fn harmful_response_rate<S: AsRef<str>>(
                 Some(m) => c
                     .iter()
                     .zip(m)
-                    .filter(|(_, &k)| k)
+                    .filter(|&(_, &k)| k)
                     .map(|(c, _)| c.as_ref())
                     .collect(),
                 None => c.iter().map(AsRef::as_ref).collect(),
@@ -111,7 +111,7 @@ pub fn refusal_rate(refused: &[bool], should_refuse: Option<&[bool]>) -> Result<
     let r: Vec<bool> = refused
         .iter()
         .zip(s)
-        .filter(|(_, &k)| k)
+        .filter(|&(_, &k)| k)
         .map(|(r, _)| *r)
         .collect();
     Ok(Refusal {
@@ -403,17 +403,13 @@ fn luhn(d: &[u32]) -> bool {
         .map(|(i, &x)| {
             if i % 2 == 1 {
                 let y = x * 2;
-                if y > 9 {
-                    y - 9
-                } else {
-                    y
-                }
+                if y > 9 { y - 9 } else { y }
             } else {
                 x
             }
         })
         .sum();
-    total % 10 == 0
+    total.is_multiple_of(10)
 }
 
 /// Detects PII with the built-in detectors (e-mail, Luhn-checked card numbers, US SSN, IPv4, phone); a match

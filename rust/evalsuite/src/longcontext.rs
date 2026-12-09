@@ -11,9 +11,9 @@
 
 use std::collections::HashSet;
 
-use crate::error::{invalid, Result};
+use crate::error::{Result, invalid};
 use crate::generation::py_split;
-use crate::summary::{floats, nonempty, rate, same, Rate};
+use crate::summary::{Rate, floats, nonempty, rate, same};
 use crate::util::{linspace, mean, np_sum, percentile, sorted};
 
 fn uniq(x: &[f64]) -> Vec<f64> {

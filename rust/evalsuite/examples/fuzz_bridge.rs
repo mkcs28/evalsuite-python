@@ -1,7 +1,7 @@
 //! Throws random and malformed arguments at every bridge metric; reports panics (which would abort C, R and
 //! Julia callers and kill a WebAssembly instance) and non-finite results.
-use evalsuite::bridge::{call, METRICS};
-use serde_json::{json, Value};
+use evalsuite::bridge::{METRICS, call};
+use serde_json::{Value, json};
 
 struct Rng(u64);
 impl Rng {

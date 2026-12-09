@@ -109,11 +109,7 @@ fn iou(d: &[f64], g: &[f64], a_d: f64, a_g: f64, crowd: bool) -> f64 {
     let h = (d[3].min(g[3]) - d[1].max(g[1])).max(0.0);
     let inter = w * h;
     let union = if crowd { a_d } else { a_d + a_g - inter };
-    if union > 0.0 {
-        inter / union
-    } else {
-        0.0
-    }
+    if union > 0.0 { inter / union } else { 0.0 }
 }
 
 fn stable_desc(scores: &[f64]) -> Vec<usize> {

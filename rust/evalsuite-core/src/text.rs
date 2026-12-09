@@ -1,6 +1,6 @@
 //! BLEU sufficient statistics, chrF / chrF++ statistics, ROUGE-N overlaps and longest common subsequences.
 
-use crate::hash::{ngram_counts, FxMap};
+use crate::hash::{FxMap, ngram_counts};
 
 /// `[hyp_len, closest_ref_len, correct_1..N, total_1..N]` for one segment, as sacreBLEU (`_bleu_stats`).
 /// The closest reference length is the one nearest the hypothesis length, the shorter one on ties.

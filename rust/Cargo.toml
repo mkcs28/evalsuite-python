@@ -3,9 +3,9 @@ members = ["evalsuite-core", "evalsuite", "evalsuite-cli", "evalsuite-py", "eval
 resolver = "2"
 
 [workspace.package]
-version = "3.0.0"
-edition = "2021"
-rust-version = "1.82"
+version = "3.1.0-alpha.1"
+edition = "2024"
+rust-version = "1.95"
 license = "MIT OR Apache-2.0"
 authors = ["Manoj Kumar C S", "Nikhil D Bharadwaj"]
 repository = "https://github.com/mkcs28/evalsuite-python"

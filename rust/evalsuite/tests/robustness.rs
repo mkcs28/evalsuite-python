@@ -1,6 +1,6 @@
 mod common;
 
-use common::{check, nums, rows, strs, Got};
+use common::{Got, check, nums, rows, strs};
 use evalsuite::robustness::*;
 use serde_json::Value;
 

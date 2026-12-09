@@ -1,8 +1,8 @@
 mod common;
 
-use common::{check, nums, Got};
+use common::{Got, check, nums};
 use evalsuite::agents::*;
-use serde_json::{json, Map, Value};
+use serde_json::{Map, Value, json};
 
 fn trajs(v: &Value) -> Vec<Vec<ToolCall>> {
     v.as_array()

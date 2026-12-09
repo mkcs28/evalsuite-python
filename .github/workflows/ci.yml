@@ -30,6 +30,17 @@ jobs:
       # Random and malformed arguments for every metric of the JSON bridge (npm, C, R, Julia): no panics.
       - run: cargo run --manifest-path rust/Cargo.toml -p evalsuite --release --example fuzz_bridge -- 300
 
+  msrv:
+    # The oldest Rust that rust/Cargo.toml allows (rust-version) must still build the workspace.
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: rustup toolchain install 1.95 --profile minimal && rustup default 1.95
+      - run: cargo check --manifest-path rust/Cargo.toml --workspace --all-targets --locked
+
   lint:
     runs-on: ubuntu-latest
     timeout-minutes: 10

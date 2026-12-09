@@ -14,7 +14,7 @@
 use std::collections::HashSet;
 use std::hash::Hash;
 
-use crate::error::{invalid, Result};
+use crate::error::{Result, invalid};
 use crate::util::{mean, np_sum};
 
 /// A claim verdict.
@@ -31,10 +31,16 @@ impl Claim {
     /// neutral / unknown / no.
     pub fn parse(s: &str) -> Result<Claim> {
         match s.trim().to_lowercase().as_str() {
-            "supported" | "support" | "entailed" | "entailment" | "true" | "yes" => Ok(Claim::Supported),
+            "supported" | "support" | "entailed" | "entailment" | "true" | "yes" => {
+                Ok(Claim::Supported)
+            }
             "contradicted" | "contradiction" | "refuted" | "false" => Ok(Claim::Contradicted),
-            "unsupported" | "not enough info" | "nei" | "neutral" | "unknown" | "no" => Ok(Claim::Unsupported),
-            _ => invalid(format!("verdict must be a boolean or one of 'supported', 'contradicted', 'unsupported'; got {s:?}.")),
+            "unsupported" | "not enough info" | "nei" | "neutral" | "unknown" | "no" => {
+                Ok(Claim::Unsupported)
+            }
+            _ => invalid(format!(
+                "verdict must be a boolean or one of 'supported', 'contradicted', 'unsupported'; got {s:?}."
+            )),
         }
     }
 }
@@ -298,11 +304,7 @@ pub fn answer_correctness(
     let f1: Vec<f64> = (0..tp.len())
         .map(|i| {
             let d = tp[i] + 0.5 * (fp[i] + fn_[i]);
-            if d > 0.0 {
-                tp[i] / d
-            } else {
-                1.0
-            }
+            if d > 0.0 { tp[i] / d } else { 1.0 }
         })
         .collect();
     let Some(sim) = similarity else { return Ok(f1) };

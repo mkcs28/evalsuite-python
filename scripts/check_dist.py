@@ -54,7 +54,7 @@ def check_wheel(wheel: Path, version: str, sdist_pkg: set[str], problems: list[s
     if not pure and len(cores) != 1:
         problems.append(f"{tag}: a binary wheel must contain exactly one compiled core, found {cores}")
     if not pure and "-cp312-abi3-" not in tag:
-        problems.append(f"{tag}: binary wheels must target the stable ABI for Python >= 3.10 (cp310-abi3)")
+        problems.append(f"{tag}: binary wheels must target the stable ABI for Python >= 3.12 (cp312-abi3)")
     for key in REQUIRED_META:
         if not meta.get(key):
             problems.append(f"{tag}: METADATA is missing {key}")

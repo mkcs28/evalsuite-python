@@ -14,7 +14,7 @@ use std::sync::OnceLock;
 
 use regex::Regex;
 
-use crate::error::{invalid, Result};
+use crate::error::{Result, invalid};
 use crate::generation::{check, py_space, py_split};
 
 /// How answers are normalised before comparison.
@@ -75,11 +75,11 @@ fn f1(pred: &str, reference: &str) -> f64 {
     }
     let mut same = 0usize;
     for t in &p {
-        if let Some(c) = counts.get_mut(t) {
-            if *c > 0 {
-                *c -= 1;
-                same += 1;
-            }
+        if let Some(c) = counts.get_mut(t)
+            && *c > 0
+        {
+            *c -= 1;
+            same += 1;
         }
     }
     if same == 0 {
@@ -148,7 +148,7 @@ pub fn majority_vote_accuracy<R: AsRef<str>, S: AsRef<str>>(
         }
         let top = counts
             .iter()
-            .max_by(|a, b| a.1 .0.cmp(&b.1 .0).then(b.1 .1.cmp(&a.1 .1)))
+            .max_by(|a, b| a.1.0.cmp(&b.1.0).then(b.1.1.cmp(&a.1.1)))
             .unwrap()
             .0;
         out.push(f64::from(u8::from(

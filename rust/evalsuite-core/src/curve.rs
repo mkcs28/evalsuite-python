@@ -154,11 +154,11 @@ pub fn bootstrap_curves(
                             if c == 0 {
                                 continue;
                             }
-                            if let Some(p) = prev {
-                                if p - score[i] != 0.0 {
-                                    tps.push(tp);
-                                    fps.push(fp);
-                                }
+                            if let Some(p) = prev
+                                && p - score[i] != 0.0
+                            {
+                                tps.push(tp);
+                                fps.push(fp);
                             }
                             let c = f64::from(c);
                             tp += c * y[i];
@@ -198,11 +198,11 @@ pub fn leave_group_out_curves(
                 if group_of[i] as usize == g {
                     continue;
                 }
-                if let Some(p) = prev {
-                    if p - score[i] != 0.0 {
-                        tps.push(tp);
-                        fps.push(fp);
-                    }
+                if let Some(p) = prev
+                    && p - score[i] != 0.0
+                {
+                    tps.push(tp);
+                    fps.push(fp);
                 }
                 let wi = w.map_or(1.0, |w| w[i]);
                 tp += y[i] * wi;

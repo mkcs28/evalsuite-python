@@ -15,9 +15,9 @@
 //! assert_eq!((r.value, r.strict_pass_rate), (0.75, 0.5));
 //! ```
 
-use crate::error::{invalid, Result};
-use crate::generation::{py_split, Vocab};
-use crate::summary::{floats, nonempty, rate, same, Rate};
+use crate::error::{Result, invalid};
+use crate::generation::{Vocab, py_split};
+use crate::summary::{Rate, floats, nonempty, rate, same};
 use crate::util::{mean, percentile, sorted};
 
 /// Unit-test pass rate: mean share of tests passed per problem, and the share of problems passing all.

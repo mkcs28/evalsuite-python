@@ -5,11 +5,7 @@
 #[inline]
 fn f64_key(x: f64) -> u64 {
     let b = if x == 0.0 { 0u64 } else { x.to_bits() };
-    if b >> 63 == 1 {
-        !b
-    } else {
-        b | (1 << 63)
-    }
+    if b >> 63 == 1 { !b } else { b | (1 << 63) }
 }
 
 /// (key, index) pairs sorted by (key, index): ascending keys, ties in input order (what a stable sort gives).

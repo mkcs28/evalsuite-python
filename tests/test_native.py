@@ -92,6 +92,10 @@ def test_backend_and_version():
     cargo = Path(__file__).resolve().parents[1] / "rust" / "Cargo.toml"
     if cargo.exists():
         version = re.search(r'^version = "(.+)"', cargo.read_text(encoding="utf-8"), re.M).group(1)
+        # Cargo writes pre-releases as 3.1.0-alpha.1; Python as 3.1.0a1.
+        version = re.sub(
+            r"-(alpha|beta|rc)\.(\d+)$", lambda m: {"alpha": "a", "beta": "b", "rc": "rc"}[m[1]] + m[2], version
+        )
         assert version == es.__version__, (
             "rust/Cargo.toml and src/evalsuite/version.py must carry the same version"
         )

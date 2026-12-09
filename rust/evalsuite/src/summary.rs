@@ -1,7 +1,7 @@
 //! Shared result shapes of the LLM-system metrics: a proportion with its 95% Wilson interval ([`Rate`]) and
 //! a distribution summary ([`Summary`]), as EvalSuite's Python `evalsuite.llmsys._common`.
 
-use crate::error::{invalid, Result};
+use crate::error::{Result, invalid};
 use crate::util::{np_sum, percentile, sorted};
 
 const Z95: f64 = 1.959963984540054;
@@ -92,15 +92,15 @@ pub(crate) fn floats(x: &[f64], name: &str, lo: Option<f64>, hi: Option<f64>) ->
     if x.iter().any(|v| !v.is_finite()) {
         return invalid(format!("{name} contains NaN or infinite values."));
     }
-    if let Some(lo) = lo {
-        if x.iter().any(|&v| v < lo) {
-            return invalid(format!("{name} must be >= {lo}."));
-        }
+    if let Some(lo) = lo
+        && x.iter().any(|&v| v < lo)
+    {
+        return invalid(format!("{name} must be >= {lo}."));
     }
-    if let Some(hi) = hi {
-        if x.iter().any(|&v| v > hi) {
-            return invalid(format!("{name} must be <= {hi}."));
-        }
+    if let Some(hi) = hi
+        && x.iter().any(|&v| v > hi)
+    {
+        return invalid(format!("{name} must be <= {hi}."));
     }
     Ok(())
 }

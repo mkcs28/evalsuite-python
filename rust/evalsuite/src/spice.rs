@@ -13,7 +13,7 @@
 
 use std::collections::{BTreeSet, HashMap, HashSet};
 
-use crate::error::{invalid, Result};
+use crate::error::{Result, invalid};
 use crate::util::mean;
 
 type Tuple = Vec<String>;

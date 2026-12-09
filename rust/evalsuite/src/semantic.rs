@@ -11,7 +11,7 @@
 //! assert!((s[0] - 1.0).abs() < 1e-12);
 //! ```
 
-use crate::error::{invalid, Result};
+use crate::error::{Result, invalid};
 use crate::util::np_sum;
 
 type Matrix = Vec<Vec<f64>>;
@@ -399,7 +399,7 @@ fn kl(p: &[f64], q: &[f64]) -> f64 {
     let t: Vec<f64> = p
         .iter()
         .zip(q)
-        .filter(|(&a, &b)| a != 0.0 && b != 0.0)
+        .filter(|&(&a, &b)| a != 0.0 && b != 0.0)
         .map(|(a, b)| a * (a / b).ln())
         .collect();
     np_sum(&t)
@@ -592,7 +592,7 @@ fn kmeans(x: &[Vec<f64>], k: usize, seed: u64, n_init: usize, max_iter: usize) -
                 let members: Vec<&Vec<f64>> = x
                     .iter()
                     .zip(&labels)
-                    .filter(|(_, &l)| l == j)
+                    .filter(|&(_, &l)| l == j)
                     .map(|(p, _)| p)
                     .collect();
                 if !members.is_empty() {

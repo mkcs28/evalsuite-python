@@ -3,8 +3,8 @@
 //! and Brier score are in [`crate::classification::binary`].
 
 use crate::classification::binary::{self, Strategy};
-use crate::classification::{check_probs, Ctx, Kind};
-use crate::error::{invalid, undefined, unsupported, Result};
+use crate::classification::{Ctx, Kind, check_probs};
+use crate::error::{Result, invalid, undefined, unsupported};
 use crate::labels::Label;
 use crate::special::chi2_sf;
 
@@ -81,13 +81,17 @@ pub fn logistic_fit(y: &[f64], x: &[f64], w: &[f64], offset: bool) -> Result<Vec
         }
         let step: Vec<f64> = if k == 1 {
             if hess[0][0] == 0.0 {
-                return undefined("The logistic recalibration model is singular (perfect separation or constant risk).");
+                return undefined(
+                    "The logistic recalibration model is singular (perfect separation or constant risk).",
+                );
             }
             vec![grad[0] / hess[0][0]]
         } else {
             let det = hess[0][0] * hess[1][1] - hess[0][1] * hess[1][0];
             if det == 0.0 || !det.is_finite() {
-                return undefined("The logistic recalibration model is singular (perfect separation or constant risk).");
+                return undefined(
+                    "The logistic recalibration model is singular (perfect separation or constant risk).",
+                );
             }
             vec![
                 (hess[1][1] * grad[0] - hess[0][1] * grad[1]) / det,
@@ -101,7 +105,9 @@ pub fn logistic_fit(y: &[f64], x: &[f64], w: &[f64], offset: bool) -> Result<Vec
             return Ok(beta);
         }
     }
-    undefined("The logistic recalibration did not converge (the predictions may separate the outcomes perfectly).")
+    undefined(
+        "The logistic recalibration did not converge (the predictions may separate the outcomes perfectly).",
+    )
 }
 
 fn need_both(y: &[f64], what: &str) -> Result<()> {

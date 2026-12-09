@@ -29,6 +29,7 @@ const pkg = {
     "./web": "./web/evalsuite.js",
   },
   files: ["evalsuite*", "web/", "README.md"],
+  engines: { node: ">=26" },
 };
 fs.writeFileSync(path.join(out, "package.json"), JSON.stringify(pkg, null, 2) + "\n");
 fs.copyFileSync(path.join(root, "README.md"), path.join(out, "README.md"));

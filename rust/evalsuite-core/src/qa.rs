@@ -64,11 +64,11 @@ pub fn f1(pred: &str, reference: &str) -> f64 {
     }
     let mut same = 0i64;
     for t in &p {
-        if let Some(c) = counts.get_mut(t) {
-            if *c > 0 {
-                *c -= 1;
-                same += 1;
-            }
+        if let Some(c) = counts.get_mut(t)
+            && *c > 0
+        {
+            *c -= 1;
+            same += 1;
         }
     }
     if same == 0 {

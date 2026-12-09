@@ -1,6 +1,6 @@
 //! Forecast scores: the empirical CRPS of an ensemble, the same bits as the Python package's `crps`.
 
-use crate::error::{invalid, Result};
+use crate::error::{Result, invalid};
 
 /// Mean continuous ranked probability score of ensemble forecasts: for each observation y with members
 /// x₁…x_m, E|X − y| − ½E|X − X'| (lower is better). `ensemble` holds one row of members per observation, all

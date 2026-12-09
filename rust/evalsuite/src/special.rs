@@ -134,11 +134,7 @@ pub fn norm_ppf(p: f64) -> f64 {
                     * r
                     + 1.0)
         };
-        if q < 0.0 {
-            -v
-        } else {
-            v
-        }
+        if q < 0.0 { -v } else { v }
     }
 }
 
@@ -325,11 +321,7 @@ pub fn t_cdf(t: f64, df: f64) -> f64 {
     }
     let x = df / (df + t * t);
     let tail = 0.5 * beta_inc(df / 2.0, 0.5, x);
-    if t > 0.0 {
-        1.0 - tail
-    } else {
-        tail
-    }
+    if t > 0.0 { 1.0 - tail } else { tail }
 }
 
 /// Student t survival function.
@@ -352,11 +344,7 @@ pub fn t_ppf(p: f64, df: f64) -> f64 {
     let tail = if p < 0.5 { p } else { 1.0 - p };
     let x = beta_inc_inv(df / 2.0, 0.5, 2.0 * tail);
     let t = (df * (1.0 / x - 1.0)).sqrt();
-    if p < 0.5 {
-        -t
-    } else {
-        t
-    }
+    if p < 0.5 { -t } else { t }
 }
 
 /// F distribution survival function.

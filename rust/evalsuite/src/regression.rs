@@ -4,7 +4,7 @@
 //! row per observation, one column per output) with uniform, raw or weighted averaging over outputs.
 
 use crate::classification::Score;
-use crate::error::{invalid, undefined, Result};
+use crate::error::{Result, invalid, undefined};
 use crate::util::{np_sum, same_len, weighted_mean, weights};
 
 struct In<'a> {
@@ -155,11 +155,7 @@ pub fn smape(y_true: &[f64], y_pred: &[f64], w: Option<&[f64]>) -> Result<f64> {
         .zip(i.t.iter().zip(i.p))
         .map(|(e, (t, p))| {
             let den = t.abs() + p.abs();
-            if den != 0.0 {
-                2.0 * e.abs() / den
-            } else {
-                0.0
-            }
+            if den != 0.0 { 2.0 * e.abs() / den } else { 0.0 }
         })
         .collect();
     Ok(i.mean(&terms))

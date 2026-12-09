@@ -66,4 +66,4 @@ pub(crate) mod util;
 
 pub use error::{Error, Result};
 pub use labels::Label;
-pub use serde_json::{json, Value};
+pub use serde_json::{Value, json};
