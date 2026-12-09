@@ -2339,6 +2339,159 @@
    ]
   }
  },
+ "FailureReport": {
+  "fields": [
+   "params",
+   "sections"
+  ],
+  "init": [
+   [
+    "sections",
+    "POSITIONAL_OR_KEYWORD",
+    ""
+   ],
+   [
+    "params",
+    "POSITIONAL_OR_KEYWORD",
+    "<factory>"
+   ]
+  ],
+  "kind": "class",
+  "methods": {
+   "save": [
+    [
+     "self",
+     "POSITIONAL_OR_KEYWORD",
+     ""
+    ],
+    [
+     "path",
+     "POSITIONAL_OR_KEYWORD",
+     ""
+    ]
+   ],
+   "summary": [
+    [
+     "self",
+     "POSITIONAL_OR_KEYWORD",
+     ""
+    ],
+    [
+     "digits",
+     "KEYWORD_ONLY",
+     "3"
+    ]
+   ],
+   "to_dict": [
+    [
+     "self",
+     "POSITIONAL_OR_KEYWORD",
+     ""
+    ]
+   ],
+   "to_markdown": [
+    [
+     "self",
+     "POSITIONAL_OR_KEYWORD",
+     ""
+    ],
+    [
+     "digits",
+     "KEYWORD_ONLY",
+     "3"
+    ]
+   ]
+  }
+ },
+ "FailureTable": {
+  "fields": [
+   "columns",
+   "notes",
+   "params",
+   "rows",
+   "title"
+  ],
+  "init": [
+   [
+    "title",
+    "POSITIONAL_OR_KEYWORD",
+    ""
+   ],
+   [
+    "columns",
+    "POSITIONAL_OR_KEYWORD",
+    ""
+   ],
+   [
+    "rows",
+    "POSITIONAL_OR_KEYWORD",
+    ""
+   ],
+   [
+    "notes",
+    "POSITIONAL_OR_KEYWORD",
+    "()"
+   ],
+   [
+    "params",
+    "POSITIONAL_OR_KEYWORD",
+    "<factory>"
+   ]
+  ],
+  "kind": "class",
+  "methods": {
+   "column": [
+    [
+     "self",
+     "POSITIONAL_OR_KEYWORD",
+     ""
+    ],
+    [
+     "name",
+     "POSITIONAL_OR_KEYWORD",
+     ""
+    ]
+   ],
+   "summary": [
+    [
+     "self",
+     "POSITIONAL_OR_KEYWORD",
+     ""
+    ],
+    [
+     "digits",
+     "KEYWORD_ONLY",
+     "3"
+    ]
+   ],
+   "to_dataframe": [
+    [
+     "self",
+     "POSITIONAL_OR_KEYWORD",
+     ""
+    ]
+   ],
+   "to_dict": [
+    [
+     "self",
+     "POSITIONAL_OR_KEYWORD",
+     ""
+    ]
+   ],
+   "to_markdown": [
+    [
+     "self",
+     "POSITIONAL_OR_KEYWORD",
+     ""
+    ],
+    [
+     "digits",
+     "KEYWORD_ONLY",
+     "3"
+    ]
+   ]
+  }
+ },
  "FairnessReport": {
   "fields": [
    "gaps",
@@ -6864,6 +7017,36 @@
    ]
   ]
  },
+ "confident_mistakes": {
+  "kind": "function",
+  "params": [
+   [
+    "y_true",
+    "POSITIONAL_OR_KEYWORD",
+    ""
+   ],
+   [
+    "y_prob",
+    "POSITIONAL_OR_KEYWORD",
+    ""
+   ],
+   [
+    "k",
+    "KEYWORD_ONLY",
+    "20"
+   ],
+   [
+    "labels",
+    "KEYWORD_ONLY",
+    "None"
+   ],
+   [
+    "min_confidence",
+    "KEYWORD_ONLY",
+    "0.0"
+   ]
+  ]
+ },
  "conformal_classification": {
   "kind": "function",
   "params": [
@@ -8074,6 +8257,36 @@
    ]
   ]
  },
+ "error_breakdown": {
+  "kind": "function",
+  "params": [
+   [
+    "y_true",
+    "POSITIONAL_OR_KEYWORD",
+    ""
+   ],
+   [
+    "y_pred",
+    "POSITIONAL_OR_KEYWORD",
+    ""
+   ],
+   [
+    "by",
+    "KEYWORD_ONLY",
+    "None"
+   ],
+   [
+    "bins",
+    "KEYWORD_ONLY",
+    "5"
+   ],
+   [
+    "outlier_z",
+    "KEYWORD_ONLY",
+    "3.5"
+   ]
+  ]
+ },
  "error_rate": {
   "kind": "function",
   "params": [
@@ -8441,6 +8654,51 @@
     "stage_names",
     "KEYWORD_ONLY",
     "('retrieval', 'generation', 'evidence', 'orchestration', 'other')"
+   ]
+  ]
+ },
+ "failure_report": {
+  "kind": "function",
+  "params": [
+   [
+    "y_true",
+    "POSITIONAL_OR_KEYWORD",
+    ""
+   ],
+   [
+    "y_pred",
+    "POSITIONAL_OR_KEYWORD",
+    "None"
+   ],
+   [
+    "y_prob",
+    "KEYWORD_ONLY",
+    "None"
+   ],
+   [
+    "groups",
+    "KEYWORD_ONLY",
+    "None"
+   ],
+   [
+    "features",
+    "KEYWORD_ONLY",
+    "None"
+   ],
+   [
+    "metric",
+    "KEYWORD_ONLY",
+    "None"
+   ],
+   [
+    "labels",
+    "KEYWORD_ONLY",
+    "None"
+   ],
+   [
+    "k",
+    "KEYWORD_ONLY",
+    "10"
    ]
   ]
  },
@@ -9936,6 +10194,31 @@
     "target_auc",
     "KEYWORD_ONLY",
     "0.99"
+   ]
+  ]
+ },
+ "likely_label_errors": {
+  "kind": "function",
+  "params": [
+   [
+    "y_true",
+    "POSITIONAL_OR_KEYWORD",
+    ""
+   ],
+   [
+    "y_prob",
+    "POSITIONAL_OR_KEYWORD",
+    ""
+   ],
+   [
+    "labels",
+    "KEYWORD_ONLY",
+    "None"
+   ],
+   [
+    "k",
+    "KEYWORD_ONLY",
+    "None"
    ]
   ]
  },
@@ -14173,6 +14456,31 @@
    ]
   ]
  },
+ "top_confusions": {
+  "kind": "function",
+  "params": [
+   [
+    "y_true",
+    "POSITIONAL_OR_KEYWORD",
+    ""
+   ],
+   [
+    "y_pred",
+    "POSITIONAL_OR_KEYWORD",
+    ""
+   ],
+   [
+    "k",
+    "KEYWORD_ONLY",
+    "10"
+   ],
+   [
+    "labels",
+    "KEYWORD_ONLY",
+    "None"
+   ]
+  ]
+ },
  "top_k_accuracy": {
   "kind": "function",
   "params": [
@@ -14388,6 +14696,46 @@
     "ties",
     "KEYWORD_ONLY",
     "'half'"
+   ]
+  ]
+ },
+ "worst_group": {
+  "kind": "function",
+  "params": [
+   [
+    "metric",
+    "POSITIONAL_OR_KEYWORD",
+    ""
+   ],
+   [
+    "y_true",
+    "POSITIONAL_OR_KEYWORD",
+    ""
+   ],
+   [
+    "y_pred",
+    "POSITIONAL_OR_KEYWORD",
+    "None"
+   ],
+   [
+    "groups",
+    "KEYWORD_ONLY",
+    ""
+   ],
+   [
+    "y_prob",
+    "KEYWORD_ONLY",
+    "None"
+   ],
+   [
+    "min_size",
+    "KEYWORD_ONLY",
+    "1"
+   ],
+   [
+    "kwargs",
+    "VAR_KEYWORD",
+    ""
    ]
   ]
  },

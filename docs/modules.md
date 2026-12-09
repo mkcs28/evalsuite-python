@@ -1092,3 +1092,27 @@ es.check_regression(result, model="v3", dataset="test-2024")  # against the late
 Logging writes each metric's value and interval bounds as scalar metrics (``accuracy``, ``accuracy_ci_low``,
 …), the full result as JSON, and its HTML table, so dashboards show intervals rather than bare numbers. The
 history is a plain JSON-lines file (one evaluation per line) that can live in the repository next to the code.
+
+## evalsuite.failure
+
+Where and how a model goes wrong. Each function returns a `FailureTable` (rows you can print, index, export with
+`to_dict()`, `to_json()`, `to_markdown()`, `to_html()` or `to_dataframe()`); `failure_report()` runs every analysis
+that fits the inputs and returns them as one `FailureReport` (also `save("report.html")`).
+
+- `top_confusions(y_true, y_pred)`: the most frequent true → predicted mistakes, with their share of the true
+  class and of all mistakes.
+- `confident_mistakes(y_true, y_prob)`: wrong predictions made with the highest confidence.
+- `likely_label_errors(y_true, y_prob)`: examples whose label is probably wrong (confident learning; use
+  cross-validated probabilities).
+- `error_breakdown(y_true, y_pred, by=...)`: regression error (MAE, bias, largest error) per bin of the target or a
+  feature, and outlying errors.
+- `worst_group(metric, y_true, y_pred, groups=...)`: any metric per group, worst first, and the best–worst gap.
+
+```python
+import evalsuite as es
+
+report = es.failure_report(y_true, y_pred, y_prob=y_prob, groups=site, features={"age": age})
+print(report)
+report["Top confusions"].to_dataframe()
+report.save("failures.html")
+```
