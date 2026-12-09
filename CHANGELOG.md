@@ -6,6 +6,31 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [3.0.0] - 2026-12-09
+
+New baseline for version numbers (see docs/versioning.md). The package name stays `evalsuite-python`; results are
+unchanged apart from the additions below.
+
+### Added
+- **Failure analysis** (`evalsuite.failure`): `top_confusions`, `confident_mistakes`, `likely_label_errors`
+  (confident learning), `error_breakdown` (bins or groups, with outliers), `worst_group` and `failure_report`.
+- **Plain-English verdict for `compare()`**: per metric and overall, shown at the top of the summary, in `to_dict()`
+  and as `ComparisonResult.verdict()`.
+- **Locked public API**: a reviewed snapshot (`tests/api_snapshot.json`) and a test that fails on any removal or
+  incompatible change.
+- Pre-release tags (a/b/rc) are checked against Cargo's form and published as pre-releases.
+
+### Changed
+- `StreamingClassification` keeps score counts in sorted arrays: ROC AUC is now 2.2× faster than scikit-learn
+  (was 1.06×), with identical results.
+- README rewritten; new docs page on version numbers; deprecation policy updated for 3.x.
+
+### Removed
+- The empty extras `llm`, `benchmarks`, `openai`, `gemini`, `anthropic` and `stats`.
+
+### Fixed
+- `worst_group` checks input lengths (found by the fuzzer) and sorts lower-is-better metrics correctly.
+
 ## [2.2.1] - 2026-12-08
 
 Cleanup release. Results are unchanged: the 970 recorded calls of all 340 public functions give identical output,

@@ -548,7 +548,7 @@ def clustered_comparison(
         rows.append({"model": m, "estimate": b, "ci_low": lo, "ci_high": hi, "p_value": p})
     from .stats.effect import adjust_pvalues
 
-    adj = adjust_pvalues([r["p_value"] for r in rows], method="holm")
+    adj = adjust_pvalues([float(r["p_value"]) for r in rows], method="holm")  # type: ignore[arg-type]
     for r, a in zip(rows, np.atleast_1d(adj)):
         r["p_adjusted"] = float(a)
     return ClusteredComparison(

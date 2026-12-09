@@ -93,7 +93,10 @@ class StreamingClassification:
         self.score_decimals = score_decimals
         self._cm: dict[tuple[Any, Any], int] = {}
         self._labels: set[Any] = set()
-        self._scores: dict[float, list[int]] = {}  # score -> [positives, negatives]
+        # distinct scores (sorted) with their positive and negative counts
+        self._skeys = np.empty(0)
+        self._spos = np.empty(0, dtype=np.int64)
+        self._sneg = np.empty(0, dtype=np.int64)
         self._brier = 0.0
         self._logloss = 0.0
         self._n_prob = 0
@@ -136,13 +139,25 @@ class StreamingClassification:
             self._logloss += float(-np.sum(pos * np.log(q) + (1 - pos) * np.log(1 - q)))
             self._n_prob += int(p.size)
             u, inv = np.unique(p, return_inverse=True)
-            npos = np.bincount(inv, weights=pos, minlength=u.size)
-            ntot = np.bincount(inv, minlength=u.size)
-            for s, a, t in zip(u.tolist(), npos.tolist(), ntot.tolist()):
-                cur = self._scores.setdefault(s, [0, 0])
-                cur[0] += int(a)
-                cur[1] += int(t - a)
+            npos = np.bincount(inv.ravel(), weights=pos, minlength=u.size).astype(np.int64)
+            ntot = np.bincount(inv.ravel(), minlength=u.size).astype(np.int64)
+            self._add_scores(u, npos, ntot - npos)
         return self
+
+    def _add_scores(self, keys: np.ndarray, pos: np.ndarray, neg: np.ndarray) -> None:
+        """Add per-score counts (``keys`` sorted and distinct) to the running totals (exact integer counts)."""
+        if self._skeys.size == 0:
+            self._skeys, self._spos, self._sneg = keys.astype(np.float64), pos.copy(), neg.copy()
+            return
+        merged = np.union1d(self._skeys, keys)
+        a = np.zeros(merged.size, dtype=np.int64)
+        b = np.zeros(merged.size, dtype=np.int64)
+        old, new = np.searchsorted(merged, self._skeys), np.searchsorted(merged, keys)
+        a[old] += self._spos
+        b[old] += self._sneg
+        a[new] += pos
+        b[new] += neg
+        self._skeys, self._spos, self._sneg = merged, a, b
 
     def _positive(self, y: np.ndarray) -> np.ndarray:
         """1 for the positive class. Outcomes coded 0 / 1 (or False / True) use 1; other labels need
@@ -161,10 +176,8 @@ class StreamingClassification:
         for k, v in other._cm.items():
             self._cm[k] = self._cm.get(k, 0) + v
         self._labels |= other._labels
-        for s, (a, b) in other._scores.items():
-            cur = self._scores.setdefault(s, [0, 0])
-            cur[0] += a
-            cur[1] += b
+        if other._skeys.size:
+            self._add_scores(other._skeys, other._spos, other._sneg)
         self._brier += other._brier
         self._logloss += other._logloss
         self._n_prob += other._n_prob
@@ -217,10 +230,9 @@ class StreamingClassification:
             if k > 2:
                 rec = np.diag(cm) / np.where(row > 0, row, 1)
                 out["balanced_accuracy"] = {"value": float(np.mean(rec[row > 0])), "low": None, "high": None}
-        if self._scores:
-            s = np.array(sorted(self._scores))
-            a = np.array([self._scores[x][0] for x in s], dtype=float)
-            b = np.array([self._scores[x][1] for x in s], dtype=float)
+        if self._skeys.size:
+            a = self._spos.astype(float)
+            b = self._sneg.astype(float)
             npos, nneg = a.sum(), b.sum()
             n = npos + nneg
             if npos > 0 and nneg > 0:

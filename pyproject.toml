@@ -40,20 +40,13 @@ dependencies = ["numpy>=2.0"]
 [project.optional-dependencies]
 plot = ["matplotlib>=3.8.4"]
 vision = ["pillow>=9"]
-llm = []  # METEOR stemming and SPICE synonyms are built in
 sklearn = ["scikit-learn>=1.4.2"]
 keras = ["keras>=3"]
 lightning = ["lightning>=2"]
 mlflow = ["mlflow>=2"]
 docx = ["python-docx>=1.0"]
-benchmarks = []  # benchmark files are downloaded and read without `datasets`
 wandb = ["wandb>=0.16"]
-# OpenAI, Anthropic and Gemini are called over plain HTTPS: these extras install nothing, kept for old commands
-openai = []
-gemini = []
-anthropic = []
 pandas = ["pandas>=2.2.2"]
-stats = []  # kept for old install commands: clustered_comparison no longer needs statsmodels
 all = ["matplotlib>=3.8.4", "pillow>=9", "nltk>=3.8", "pandas>=2.2.2"]
 dev = [
   "pytest>=7",
@@ -154,7 +147,7 @@ ignore = ["N803", "N806", "RUF022", "UP007", "UP045", "B905", "RUF007", "RUF001"
 "notebooks/*.ipynb" = ["E501", "I001", "S311"]
 
 [tool.mypy]
-python_version = "3.10"
+python_version = "3.12"  # NumPy 2.5+ type stubs use 3.12 syntax; the 3.10 support is checked by the test jobs
 strict = true
 files = ["src/evalsuite"]
 
