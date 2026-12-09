@@ -35,8 +35,10 @@ jobs:
         if: startsWith(github.ref, 'refs/tags/v')
         run: |
           crate_version=$(python3 -c "import re;print(re.search(r'^version = \"(.+)\"', open('rust/Cargo.toml').read(), re.M).group(1))")
-          if [ "v$crate_version" != "${GITHUB_REF_NAME}" ]; then
-            echo "::error::Tag ${GITHUB_REF_NAME} does not match rust/Cargo.toml version $crate_version."
+          # Pre-releases: Cargo's 3.1.0-alpha.1 / -beta.1 / -rc.1 are tagged v3.1.0a1 / v3.1.0b1 / v3.1.0rc1.
+          tag_version=$(python3 -c "import re,sys;print(re.sub(r'-(alpha|beta|rc)\.(\d+)$', lambda m: {'alpha':'a','beta':'b','rc':'rc'}[m[1]]+m[2], sys.argv[1]))" "$crate_version")
+          if [ "v$tag_version" != "${GITHUB_REF_NAME}" ]; then
+            echo "::error::Tag ${GITHUB_REF_NAME} does not match rust/Cargo.toml version $crate_version (expected v$tag_version)."
             exit 1
           fi
       - run: cargo fmt --manifest-path rust/Cargo.toml --all --check
