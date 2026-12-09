@@ -15,9 +15,9 @@
 //! assert_eq!((r.value, r.strict_pass_rate), (0.75, 0.5));
 //! ```
 
-use crate::error::{invalid, Result};
-use crate::generation::{py_split, Vocab};
-use crate::summary::{floats, nonempty, rate, same, Rate};
+use crate::error::{Result, invalid};
+use crate::generation::{Vocab, py_split};
+use crate::summary::{Rate, floats, nonempty, rate, same};
 use crate::util::{mean, percentile, sorted};
 
 /// Unit-test pass rate: mean share of tests passed per problem, and the share of problems passing all.
@@ -296,12 +296,11 @@ fn corpus_bleu(refs: &[Vec<Vec<&str>>], hyps: &[Vec<&str>], keywords: Option<&[&
         }
         flags
     });
-    // Python 3.12+ `sum()` is compensated; the fixtures and the Python package on current versions use it.
     let (mut num, mut den) = ([0.0f64; 4], [0.0f64; 4]);
     let (mut hl, mut rl) = (0i64, 0i64);
     for (h, rs) in h_ids.iter().zip(&r_ids) {
         let rr: Vec<&[u32]> = rs.iter().map(Vec::as_slice).collect();
-        let (terms, a, b) = evalsuite_core::text::codebleu_example(h, &rr, kw.as_deref(), true);
+        let (terms, a, b) = evalsuite_core::text::codebleu_example(h, &rr, kw.as_deref());
         for (n, ts) in terms.iter().enumerate() {
             for &(x, y) in ts {
                 num[n] += x;

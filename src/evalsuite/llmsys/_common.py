@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import math
 from collections.abc import Mapping, Sequence
+from itertools import combinations
 from typing import Any, Optional
 
 import numpy as np
@@ -231,6 +232,19 @@ def group_agreement(groups: list[list[Any]]) -> Optional[tuple[list[GroupStats],
     v = Vocab()
     stats: list[GroupStats] = c.group_stats([v.encode(g) for g in groups])
     return stats, list(v.ids)
+
+
+def agreement_rates(groups: list[list[Any]]) -> tuple[list[Any], list[Any]]:
+    """Per group of (already normalised) answers: whether all agree, and the share of agreeing pairs."""
+    native = group_agreement(groups)
+    if native is not None:
+        return [st[0] for st in native[0]], [st[1] / st[2] for st in native[0]]
+    full: list[Any] = []
+    pair: list[Any] = []
+    for v in groups:
+        full.append(all(x == v[0] for x in v))
+        pair.append(np.mean([x == y for x, y in combinations(v, 2)]))
+    return full, pair
 
 
 RowStats = tuple[float, float, float, int]  # NumPy sum, min, max, count > 0

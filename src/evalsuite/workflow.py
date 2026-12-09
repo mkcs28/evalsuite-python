@@ -124,7 +124,7 @@ def record_history(
     from .version import __version__
 
     entry = {
-        "time": _dt.datetime.now(_dt.timezone.utc).isoformat(timespec="seconds"),
+        "time": _dt.datetime.now(_dt.UTC).isoformat(timespec="seconds"),
         "model": str(model),
         "dataset": str(dataset),
         "metrics": metrics_dict(result),

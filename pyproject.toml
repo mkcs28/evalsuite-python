@@ -11,7 +11,7 @@ description = "A unified Python framework for machine-learning, clinical, statis
 readme = "README.md"
 license = "MIT OR Apache-2.0"
 license-files = ["LICENSE", "LICENSE-APACHE"]
-requires-python = ">=3.10"
+requires-python = ">=3.12"
 authors = [{ name = "Manoj Kumar C S" }, { name = "Nikhil D Bharadwaj" }]
 maintainers = [{ name = "Manoj Kumar C S" }, { name = "Nikhil D Bharadwaj" }]
 keywords = ["evaluation", "metrics", "segmentation", "object detection", "mAP", "clinical", "diagnostic accuracy", "calibration", "statistical tests", "machine learning", "statistics", "classification", "regression", "reproducibility", "rust"]
@@ -25,11 +25,10 @@ classifiers = [
   "Operating System :: OS Independent",
   "Programming Language :: Python :: 3",
   "Programming Language :: Python :: 3 :: Only",
-  "Programming Language :: Python :: 3.10",
-  "Programming Language :: Python :: 3.11",
   "Programming Language :: Python :: 3.12",
   "Programming Language :: Python :: 3.13",
   "Programming Language :: Python :: 3.14",
+  "Programming Language :: Python :: 3.15",
   "Programming Language :: Rust",
   "Topic :: Scientific/Engineering",
   "Topic :: Scientific/Engineering :: Artificial Intelligence",
@@ -127,7 +126,7 @@ include = ["src/evalsuite", "tests", "README.md", "LICENSE", "CHANGELOG.md", "CO
 
 [tool.ruff]
 line-length = 115
-target-version = "py310"
+target-version = "py312"
 src = ["src", "tests"]
 
 [tool.ruff.lint]
@@ -147,7 +146,7 @@ ignore = ["N803", "N806", "RUF022", "UP007", "UP045", "B905", "RUF007", "RUF001"
 "notebooks/*.ipynb" = ["E501", "I001", "S311"]
 
 [tool.mypy]
-python_version = "3.12"  # NumPy 2.5+ type stubs use 3.12 syntax; the 3.10 support is checked by the test jobs
+python_version = "3.12"
 strict = true
 files = ["src/evalsuite"]
 

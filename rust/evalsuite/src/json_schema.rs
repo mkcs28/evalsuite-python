@@ -11,7 +11,7 @@
 
 use serde_json::{Map, Value};
 
-use crate::error::{invalid, Result};
+use crate::error::{Result, invalid};
 
 /// The keywords the validator understands.
 pub const SUPPORTED_KEYWORDS: &[&str] = &[
@@ -220,7 +220,7 @@ fn errors(
         _ => {
             return invalid(format!(
                 "Invalid schema at {path}: expected an object or boolean."
-            ))
+            ));
         }
     };
     let mut unknown: Vec<&String> = s
@@ -256,37 +256,37 @@ fn errors(
             return Ok(errs);
         }
     }
-    if let Some(Value::Array(e)) = s.get("enum") {
-        if !e.iter().any(|x| json_equal(inst, x)) {
-            errs.push(format!("{path}: {inst} is not one of the allowed values"));
-        }
+    if let Some(Value::Array(e)) = s.get("enum")
+        && !e.iter().any(|x| json_equal(inst, x))
+    {
+        errs.push(format!("{path}: {inst} is not one of the allowed values"));
     }
-    if let Some(c) = s.get("const") {
-        if !json_equal(inst, c) {
-            errs.push(format!("{path}: must equal {c}"));
-        }
+    if let Some(c) = s.get("const")
+        && !json_equal(inst, c)
+    {
+        errs.push(format!("{path}: must equal {c}"));
     }
     if t == "integer" || t == "number" {
         let x = f(inst);
-        if let Some(m) = s.get("minimum") {
-            if x < f(m) {
-                errs.push(format!("{path}: {x} < minimum {m}"));
-            }
+        if let Some(m) = s.get("minimum")
+            && x < f(m)
+        {
+            errs.push(format!("{path}: {x} < minimum {m}"));
         }
-        if let Some(m) = s.get("maximum") {
-            if x > f(m) {
-                errs.push(format!("{path}: {x} > maximum {m}"));
-            }
+        if let Some(m) = s.get("maximum")
+            && x > f(m)
+        {
+            errs.push(format!("{path}: {x} > maximum {m}"));
         }
-        if let Some(m) = s.get("exclusiveMinimum") {
-            if x <= f(m) {
-                errs.push(format!("{path}: {x} <= exclusiveMinimum {m}"));
-            }
+        if let Some(m) = s.get("exclusiveMinimum")
+            && x <= f(m)
+        {
+            errs.push(format!("{path}: {x} <= exclusiveMinimum {m}"));
         }
-        if let Some(m) = s.get("exclusiveMaximum") {
-            if x >= f(m) {
-                errs.push(format!("{path}: {x} >= exclusiveMaximum {m}"));
-            }
+        if let Some(m) = s.get("exclusiveMaximum")
+            && x >= f(m)
+        {
+            errs.push(format!("{path}: {x} >= exclusiveMaximum {m}"));
         }
         if let Some(m) = s.get("multipleOf") {
             let q = x / f(m);
@@ -297,33 +297,33 @@ fn errors(
     }
     if let Value::String(text) = inst {
         let n = text.chars().count() as f64;
-        if let Some(m) = s.get("minLength") {
-            if n < f(m) {
-                errs.push(format!("{path}: shorter than {m}"));
-            }
+        if let Some(m) = s.get("minLength")
+            && n < f(m)
+        {
+            errs.push(format!("{path}: shorter than {m}"));
         }
-        if let Some(m) = s.get("maxLength") {
-            if n > f(m) {
-                errs.push(format!("{path}: longer than {m}"));
-            }
+        if let Some(m) = s.get("maxLength")
+            && n > f(m)
+        {
+            errs.push(format!("{path}: longer than {m}"));
         }
-        if let Some(Value::String(p)) = s.get("pattern") {
-            if !re_search(p, text)? {
-                errs.push(format!("{path}: does not match pattern {p:?}"));
-            }
+        if let Some(Value::String(p)) = s.get("pattern")
+            && !re_search(p, text)?
+        {
+            errs.push(format!("{path}: does not match pattern {p:?}"));
         }
     }
     if let Value::Array(items) = inst {
         let n = items.len() as f64;
-        if let Some(m) = s.get("minItems") {
-            if n < f(m) {
-                errs.push(format!("{path}: fewer than {m} items"));
-            }
+        if let Some(m) = s.get("minItems")
+            && n < f(m)
+        {
+            errs.push(format!("{path}: fewer than {m} items"));
         }
-        if let Some(m) = s.get("maxItems") {
-            if n > f(m) {
-                errs.push(format!("{path}: more than {m} items"));
-            }
+        if let Some(m) = s.get("maxItems")
+            && n > f(m)
+        {
+            errs.push(format!("{path}: more than {m} items"));
         }
         if truthy(s.get("uniqueItems"))
             && (0..items.len()).any(|i| (0..i).any(|j| json_equal(&items[i], &items[j])))
@@ -370,15 +370,15 @@ fn errors(
             }
         }
         let n = obj.len() as f64;
-        if let Some(m) = s.get("minProperties") {
-            if n < f(m) {
-                errs.push(format!("{path}: fewer than {m} properties"));
-            }
+        if let Some(m) = s.get("minProperties")
+            && n < f(m)
+        {
+            errs.push(format!("{path}: fewer than {m} properties"));
         }
-        if let Some(m) = s.get("maxProperties") {
-            if n > f(m) {
-                errs.push(format!("{path}: more than {m} properties"));
-            }
+        if let Some(m) = s.get("maxProperties")
+            && n > f(m)
+        {
+            errs.push(format!("{path}: more than {m} properties"));
         }
         let pattern_props = s
             .get("patternProperties")
@@ -396,10 +396,8 @@ fn errors(
                     errs.extend(sub(v, sc, &format!("{path}.{k}"))?);
                 }
             }
-            if !matched {
-                if let Some(sc) = s.get("additionalProperties") {
-                    errs.extend(sub(v, sc, &format!("{path}.{k}"))?);
-                }
+            if !matched && let Some(sc) = s.get("additionalProperties") {
+                errs.extend(sub(v, sc, &format!("{path}.{k}"))?);
             }
             if let Some(sc) = s.get("propertyNames") {
                 errs.extend(sub(
@@ -438,10 +436,10 @@ fn errors(
             ));
         }
     }
-    if let Some(sc) = s.get("not") {
-        if sub(inst, sc, path)?.is_empty() {
-            errs.push(format!("{path}: must not match 'not'"));
-        }
+    if let Some(sc) = s.get("not")
+        && sub(inst, sc, path)?.is_empty()
+    {
+        errs.push(format!("{path}: must not match 'not'"));
     }
     Ok(errs)
 }

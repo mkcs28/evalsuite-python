@@ -1,6 +1,6 @@
 //! BLEU sufficient statistics, chrF / chrF++ statistics, ROUGE-N overlaps and longest common subsequences.
 
-use crate::hash::{ngram_counts, FxMap};
+use crate::hash::{FxMap, ngram_counts};
 
 /// `[hyp_len, closest_ref_len, correct_1..N, total_1..N]` for one segment, as sacreBLEU (`_bleu_stats`).
 /// The closest reference length is the one nearest the hypothesis length, the shorter one on ties.
@@ -344,41 +344,33 @@ pub fn chrf_segment(
     best
 }
 
-/// Python's built-in `sum()` over floats, exactly: Python >= 3.12 uses Neumaier's compensated summation
-/// (CPython `builtin_sum_impl`), earlier versions add sequentially. `compensated` selects which.
+/// Python's built-in `sum()` over floats, exactly: Neumaier's compensated summation (CPython 3.12+
+/// `builtin_sum_impl`).
+#[derive(Default)]
 pub struct PySum {
     total: f64,
     c: f64,
-    compensated: bool,
 }
 
 impl PySum {
-    pub fn new(compensated: bool) -> Self {
-        PySum {
-            total: 0.0,
-            c: 0.0,
-            compensated,
-        }
+    pub fn new() -> Self {
+        Self::default()
     }
 
     #[inline]
     pub fn add(&mut self, x: f64) {
-        if self.compensated {
-            let t = self.total + x;
-            if self.total.abs() >= x.abs() {
-                self.c += (self.total - t) + x;
-            } else {
-                self.c += (x - t) + self.total;
-            }
-            self.total = t;
+        let t = self.total + x;
+        if self.total.abs() >= x.abs() {
+            self.c += (self.total - t) + x;
         } else {
-            self.total += x;
+            self.c += (x - t) + self.total;
         }
+        self.total = t;
     }
 
     pub fn value(&self) -> f64 {
         // As CPython: the compensation is applied only when non-zero and finite.
-        if self.compensated && self.c != 0.0 && self.c.is_finite() {
+        if self.c != 0.0 && self.c.is_finite() {
             self.total + self.c
         } else {
             self.total
@@ -449,13 +441,7 @@ fn cider_vec<'a>(
 #[allow(clippy::needless_range_loop)] // `k` indexes several per-order arrays at once
 /// CIDEr-D per prediction, before the final mean: for each prediction, the `n` per-order totals summed over its
 /// references (pycocoevalcap / EvalSuite's `cider`). The caller averages them and scales by 10 / len(refs).
-pub fn cider_totals(
-    hyps: &[&[u32]],
-    refs: &[Vec<&[u32]>],
-    n: usize,
-    sigma: f64,
-    compensated: bool,
-) -> Vec<Vec<f64>> {
+pub fn cider_totals(hyps: &[&[u32]], refs: &[Vec<&[u32]>], n: usize, sigma: f64) -> Vec<Vec<f64>> {
     use rayon::prelude::*;
 
     let ctest: Vec<Vec<(&[u32], u32)>> = hyps.iter().map(|h| ordered_counts(h, n)).collect();
@@ -491,7 +477,7 @@ pub fn cider_totals(
                 let dl = (vh.length - vr.length) as f64;
                 let damp = (-(dl * dl) / two_s2).exp();
                 for k in 0..n {
-                    let mut acc = PySum::new(compensated);
+                    let mut acc = PySum::new();
                     for &(g, w) in &vh.weights[k] {
                         let rv = vr.lookup[k].get(g).copied().unwrap_or(0.0);
                         acc.add(w.min(rv) * rv);
@@ -515,7 +501,6 @@ pub fn codebleu_example(
     hyp: &[u32],
     refs: &[&[u32]],
     keyword: Option<&[bool]>,
-    compensated: bool,
 ) -> (Vec<Vec<(f64, f64)>>, i64, i64) {
     let mut terms: Vec<Vec<(f64, f64)>> = vec![Vec::new(); 4];
     for n in 1..=4usize {
@@ -545,8 +530,8 @@ pub fn codebleu_example(
                         .collect();
                     if n == 1 {
                         let wt = |g: &[u32]| if kw[g[0] as usize] { 1.0 } else { 0.2 };
-                        let mut num = PySum::new(compensated);
-                        let mut den = PySum::new(compensated);
+                        let mut num = PySum::new();
+                        let mut den = PySum::new();
                         for &(g, c) in &rc {
                             let clipped = c.min(hc.get(g).copied().unwrap_or(0));
                             num.add(f64::from(clipped) * wt(g));

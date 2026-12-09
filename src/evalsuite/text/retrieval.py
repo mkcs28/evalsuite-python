@@ -11,7 +11,7 @@ from typing import Any, Optional
 
 import numpy as np
 
-from .._native import PY_SUM_COMPENSATED, core
+from .._native import core
 from ..core.exceptions import InputValidationError
 from ..core.options import as_int
 from ..core.registry import metric
@@ -85,7 +85,7 @@ def _native_scores(
         return None
     rel, ret = _seq(relevant, "relevant"), _seq(retrieved, "retrieved")
     try:
-        err, scores, empty = c.retrieval_scores(kind, rel, ret, k, gains == "exponential", PY_SUM_COMPENSATED)
+        err, scores, empty = c.retrieval_scores(kind, rel, ret, k, gains == "exponential")
     except TypeError:
         raise InputValidationError(
             "relevant and retrieved must hold document ids (strings or numbers), not lists or dicts."

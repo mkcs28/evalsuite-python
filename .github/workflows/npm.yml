@@ -30,6 +30,10 @@ jobs:
         run: |
           wasm-pack build --release --target nodejs --out-dir pkg-node --out-name evalsuite
           wasm-pack build --release --target web --out-dir pkg-web --out-name evalsuite
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 26
+          package-manager-cache: false
       - name: Smoke test under Node
         working-directory: rust/evalsuite-wasm
         run: node test/smoke.cjs
@@ -56,7 +60,7 @@ jobs:
           persist-credentials: false
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: 22
+          node-version: 26
           registry-url: https://registry.npmjs.org
           package-manager-cache: false # a publishing job never restores a cache (cache poisoning)
       - run: rustup toolchain install stable --profile minimal --target wasm32-unknown-unknown && rustup default stable
@@ -66,10 +70,12 @@ jobs:
           wasm-pack build --release --target nodejs --out-dir pkg-node --out-name evalsuite
           wasm-pack build --release --target web --out-dir pkg-web --out-name evalsuite
           node scripts/package.cjs
-      - run: npm install -g npm@latest # trusted publishing needs npm 11.5.1 or later
+      - run: npm install -g npm@latest # trusted publishing needs npm 11.5.1 or later; npm 12+ is the supported line
       - name: Publish (skipped if this version exists)
         working-directory: rust/evalsuite-wasm/npm
         run: |
           v=$(node -p "require('./package.json').version")
           if npm view "evalsuite@$v" version >/dev/null 2>&1; then echo "evalsuite@$v already published"; exit 0; fi
-          npm publish --access public --provenance
+          # Pre-releases (3.1.0-alpha.1 and so on) go to the "next" tag, so `npm install evalsuite` keeps the stable one.
+          case "$v" in *-*) tag=next ;; *) tag=latest ;; esac
+          npm publish --access public --provenance --tag "$tag"

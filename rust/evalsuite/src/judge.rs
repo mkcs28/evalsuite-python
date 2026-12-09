@@ -14,11 +14,11 @@
 use std::collections::HashMap;
 use std::hash::Hash;
 
-use crate::classification::{cohen_kappa, KappaWeights, ZeroDivision};
-use crate::error::{invalid, Result};
+use crate::Label;
+use crate::classification::{KappaWeights, ZeroDivision, cohen_kappa};
+use crate::error::{Result, invalid};
 use crate::special::binom_cdf;
 use crate::util::{mean, np_sum};
-use crate::Label;
 
 /// Parses an outcome: `win`/`w`/`a`/`1` → 1, `loss`/`lose`/`l`/`b`/`0` → 0, `tie`/`draw`/`t`/`0.5` → 0.5.
 pub fn outcome(s: &str) -> Result<f64> {
@@ -168,7 +168,9 @@ pub fn bradley_terry<M: Eq + Hash + Clone + std::fmt::Debug>(
         .zip(&total_g)
         .any(|(&w, &g)| w == 0.0 || w == g)
     {
-        return invalid("Every model must win and lose at least one comparison (else its strength is infinite).");
+        return invalid(
+            "Every model must win and lose at least one comparison (else its strength is infinite).",
+        );
     }
     let mut seen = vec![false; m];
     seen[0] = true;
@@ -182,7 +184,9 @@ pub fn bradley_terry<M: Eq + Hash + Clone + std::fmt::Debug>(
         }
     }
     if seen.iter().any(|s| !s) {
-        return invalid("The comparison graph is not connected; strengths are not comparable across components.");
+        return invalid(
+            "The comparison graph is not connected; strengths are not comparable across components.",
+        );
     }
     let mut p = vec![1.0; m];
     for _ in 0..max_iter {
@@ -261,7 +265,9 @@ pub enum Level {
 pub fn krippendorff_alpha(ratings: &[Vec<f64>], level: Level) -> Result<f64> {
     let n_items = ratings.first().map_or(0, Vec::len);
     if ratings.len() < 2 || n_items < 1 || ratings.iter().any(|r| r.len() != n_items) {
-        return invalid("ratings must be a 2-D array: one row per rater (>= 2), one column per item (NaN = missing).");
+        return invalid(
+            "ratings must be a 2-D array: one row per rater (>= 2), one column per item (NaN = missing).",
+        );
     }
     let mut values: Vec<f64> = ratings
         .iter()
@@ -317,11 +323,7 @@ pub fn krippendorff_alpha(ratings: &[Vec<f64>], level: Level) -> Result<f64> {
             Level::Interval => (a - b) * (a - b),
             Level::Ratio => {
                 let s = a + b;
-                if s == 0.0 {
-                    0.0
-                } else {
-                    ((a - b) / s).powi(2)
-                }
+                if s == 0.0 { 0.0 } else { ((a - b) / s).powi(2) }
             }
             Level::Ordinal => {
                 let (lo, hi) = (c.min(k), c.max(k));

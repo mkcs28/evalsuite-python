@@ -1,6 +1,6 @@
 //! `evalsuite._core`: Python bindings for evalsuite-core.
 //!
-//! Built against the stable ABI (abi3, Python >= 3.9), so one wheel per platform serves every supported Python.
+//! Built against the stable ABI (abi3, Python >= 3.12), so one wheel per platform serves every supported Python.
 //! Arrays are read in place through `(address, length)` views of checked, C-contiguous NumPy arrays (the buffer
 //! protocol joined the stable ABI only in Python 3.11); token sequences cross as lists of integer ids. The
 //! Python package decides when to call these and keeps its own implementation as the reference and fallback.
@@ -30,7 +30,7 @@ fn view<'a, T>(addr: usize, len: usize) -> PyResult<&'a [T]> {
     if len == 0 {
         return Ok(&[]);
     }
-    if addr == 0 || addr % std::mem::align_of::<T>() != 0 {
+    if addr == 0 || !addr.is_multiple_of(std::mem::align_of::<T>()) {
         return Err(PyValueError::new_err(
             "array data must be non-null and aligned",
         ));
@@ -520,7 +520,8 @@ fn concordance_resamples(
     let w: &[f64] = view(weight.0, weight.1)?;
     let idx: &[i64] = view(indices.0, indices.1)?;
     let n = t.len();
-    if e.len() != n || r.len() != n || w.len() != n || rows == 0 || idx.len() % rows != 0 {
+    if e.len() != n || r.len() != n || w.len() != n || rows == 0 || !idx.len().is_multiple_of(rows)
+    {
         return Err(PyValueError::new_err("inconsistent lengths"));
     }
     if idx.iter().any(|&i| i < 0 || i as usize >= n) {
@@ -590,10 +591,10 @@ fn bootstrap_indices(
             Some((m, offsets.as_slice()))
         }
     };
-    if n == 0 || out.1 % n != 0 {
+    if n == 0 || !out.1.is_multiple_of(n) {
         return Err(PyValueError::new_err("output size must be a multiple of n"));
     }
-    if out.1 > 0 && (out.0 == 0 || out.0 % std::mem::align_of::<i64>() != 0) {
+    if out.1 > 0 && (out.0 == 0 || !out.0.is_multiple_of(std::mem::align_of::<i64>())) {
         return Err(PyValueError::new_err("invalid output buffer"));
     }
     let dst: &mut [i64] = if out.1 == 0 {
@@ -656,7 +657,7 @@ fn bootstrap_curves(
         None => None,
     };
     let idx: &[i64] = view(indices.0, indices.1)?;
-    if rows == 0 || idx.len() % rows != 0 {
+    if rows == 0 || !idx.len().is_multiple_of(rows) {
         return Err(PyValueError::new_err("indices must hold rows × n entries"));
     }
     let len = s.len() as i64;
@@ -664,6 +665,64 @@ fn bootstrap_curves(
         return Err(PyValueError::new_err("resample index out of range"));
     }
     Ok(py.detach(|| curve::bootstrap_curves(y, s, w, idx, rows)))
+}
+
+/// Regression metric of every bootstrap resample, as the NumPy batch in `stats._resolve._batch_regression`
+/// computes it (row means and sums are NumPy's pairwise sums), one resample per task in parallel. `kind`: 0 MAE,
+/// 1 mean bias, 2 max error, 3 MSE, 4 RMSE, 5 R². `err` is `y_pred - y_true`; `yt` is `y_true` (used by R²).
+#[pyfunction]
+fn bootstrap_regression(
+    py: Python<'_>,
+    err: View,
+    yt: View,
+    indices: View,
+    rows: usize,
+    kind: u8,
+) -> PyResult<Vec<f64>> {
+    let (e, t): (&[f64], &[f64]) = (view(err.0, err.1)?, view(yt.0, yt.1)?);
+    same_len(e.len(), t.len(), "err and y_true")?;
+    let idx: &[i64] = view(indices.0, indices.1)?;
+    if rows == 0 || !idx.len().is_multiple_of(rows) || idx.is_empty() || kind > 5 {
+        return Err(PyValueError::new_err("indices must hold rows × n entries"));
+    }
+    let len = e.len() as i64;
+    if idx.iter().any(|&i| i < 0 || i >= len) {
+        return Err(PyValueError::new_err("resample index out of range"));
+    }
+    let m = idx.len() / rows;
+    use evalsuite_core::curve::np_sum;
+    Ok(py.detach(|| {
+        idx.par_chunks(m)
+            .map(|row| {
+                let er: Vec<f64> = row.iter().map(|&i| e[i as usize]).collect();
+                let mf = m as f64;
+                match kind {
+                    0 => np_sum(&er.iter().map(|x| x.abs()).collect::<Vec<_>>()) / mf,
+                    1 => np_sum(&er) / mf,
+                    2 => er.iter().map(|x| x.abs()).fold(f64::NEG_INFINITY, f64::max),
+                    3 | 4 => {
+                        let v = np_sum(&er.iter().map(|x| x * x).collect::<Vec<_>>()) / mf;
+                        if kind == 4 { v.sqrt() } else { v }
+                    }
+                    _ => {
+                        let tr: Vec<f64> = row.iter().map(|&i| t[i as usize]).collect();
+                        let mean = np_sum(&tr) / mf;
+                        let ss_res = np_sum(&er.iter().map(|x| x * x).collect::<Vec<_>>());
+                        let ss_tot = np_sum(
+                            &tr.iter()
+                                .map(|x| (x - mean) * (x - mean))
+                                .collect::<Vec<_>>(),
+                        );
+                        if ss_tot == 0.0 {
+                            if ss_res == 0.0 { 1.0 } else { 0.0 }
+                        } else {
+                            1.0 - ss_res / ss_tot
+                        }
+                    }
+                }
+            })
+            .collect()
+    }))
 }
 
 /// Leave-one-block-out binary-curve scores (jackknife): `group_of` is a uint32 view giving each observation's
@@ -1184,9 +1243,6 @@ fn win_matrix(rows: Vec<(usize, usize, f64)>, m: usize) -> PyResult<Vec<f64>> {
     Ok(agreement::win_matrix(&rows, m))
 }
 
-/// `compensated` (below) must be `sys.version_info >= (3, 12)`: it selects the float summation of Python's
-/// built-in `sum()` so results match the running interpreter (see `evalsuite_core::text::PySum`).
-///
 /// CIDEr-D per-order totals for each prediction (see `evalsuite_core::text::cider_totals`).
 #[pyfunction]
 fn cider_totals(
@@ -1195,7 +1251,6 @@ fn cider_totals(
     refs: Vec<Vec<Vec<u32>>>,
     n: usize,
     sigma: f64,
-    compensated: bool,
 ) -> PyResult<Vec<Vec<f64>>> {
     same_len(hyps.len(), refs.len(), "hyps and refs")?;
     Ok(py.detach(|| {
@@ -1204,21 +1259,20 @@ fn cider_totals(
             .iter()
             .map(|rs| rs.iter().map(|x| x.as_slice()).collect())
             .collect();
-        text::cider_totals(&h, &r, n, sigma, compensated)
+        text::cider_totals(&h, &r, n, sigma)
     }))
 }
 
 /// CodeBLEU's corpus BLEU statistics `(num[4], den[4], hyp_len, ref_len)`, accumulated in example order.
 /// `keyword[w]` marks keyword token ids for the keyword-weighted variant (omit for plain BLEU).
 #[pyfunction]
-#[pyo3(signature = (hyps, refs, keyword, compensated))]
+#[pyo3(signature = (hyps, refs, keyword))]
 #[allow(clippy::type_complexity)]
 fn codebleu_stats(
     py: Python<'_>,
     hyps: Vec<Vec<u32>>,
     refs: Vec<Vec<Vec<u32>>>,
     keyword: Option<Vec<bool>>,
-    compensated: bool,
 ) -> PyResult<(Vec<f64>, Vec<f64>, i64, i64)> {
     same_len(hyps.len(), refs.len(), "hyps and refs")?;
     if let Some(kw) = &keyword {
@@ -1234,7 +1288,7 @@ fn codebleu_stats(
             .with_min_len(MIN_PER_TASK)
             .map(|(h, rs)| {
                 let rr: Vec<&[u32]> = rs.iter().map(|r| r.as_slice()).collect();
-                text::codebleu_example(h, &rr, keyword.as_deref(), compensated)
+                text::codebleu_example(h, &rr, keyword.as_deref())
             })
             .collect();
         let (mut num, mut den) = (vec![0.0f64; 4], vec![0.0f64; 4]);
@@ -1282,7 +1336,6 @@ fn retrieval_scores(
     retrieved: Vec<Bound<'_, PyAny>>,
     k: Option<usize>,
     exponential: bool,
-    compensated: bool,
 ) -> PyResult<(Option<String>, Vec<f64>, Vec<usize>)> {
     use pyo3::types::{PyBytes as Bytes, PyDict, PyFloat, PySet, PyString};
     if relevant.len() != retrieved.len() {
@@ -1413,7 +1466,7 @@ fn retrieval_scores(
             }
             "ndcg" => {
                 let g = |x: f64| if exponential { 2.0f64.powf(x) - 1.0 } else { x };
-                let mut dcg = text::PySum::new(compensated);
+                let mut dcg = text::PySum::new();
                 for (i, x) in top.iter().enumerate() {
                     let grade = match rel.get_item(x)? {
                         Some(v) => v.extract::<f64>()?,
@@ -1431,7 +1484,7 @@ fn retrieval_scores(
                 if let Some(k) = k {
                     ideal.truncate(k);
                 }
-                let mut idcg = text::PySum::new(compensated);
+                let mut idcg = text::PySum::new();
                 for (i, x) in ideal.iter().enumerate() {
                     idcg.add(g(*x) / ((i + 2) as f64).log2());
                 }
@@ -1450,14 +1503,18 @@ fn _core(m: &Bound<'_, PyModule>) -> PyResult<()> {
     if let Some(n) = std::env::var("EVALSUITE_NUM_THREADS")
         .ok()
         .and_then(|v| v.trim().parse::<usize>().ok())
+        && n > 0
     {
-        if n > 0 {
-            let _ = rayon::ThreadPoolBuilder::new()
-                .num_threads(n)
-                .build_global();
-        }
+        let _ = rayon::ThreadPoolBuilder::new()
+            .num_threads(n)
+            .build_global();
     }
-    m.add("__version__", env!("CARGO_PKG_VERSION"))?;
+    // The Python form of the version: Cargo's 3.1.0-alpha.1 is 3.1.0a1 (PEP 440).
+    let version = env!("CARGO_PKG_VERSION")
+        .replace("-alpha.", "a")
+        .replace("-beta.", "b")
+        .replace("-rc.", "rc");
+    m.add("__version__", version)?;
     m.add_function(wrap_pyfunction!(concordance, m)?)?;
     m.add_function(wrap_pyfunction!(concordance_resamples, m)?)?;
     m.add_function(wrap_pyfunction!(bleu_stats, m)?)?;
@@ -1475,6 +1532,7 @@ fn _core(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_function(wrap_pyfunction!(bootstrap_indices, m)?)?;
     m.add_function(wrap_pyfunction!(curve_scores, m)?)?;
     m.add_function(wrap_pyfunction!(bootstrap_curves, m)?)?;
+    m.add_function(wrap_pyfunction!(bootstrap_regression, m)?)?;
     m.add_function(wrap_pyfunction!(leave_group_out_curves, m)?)?;
     m.add_function(wrap_pyfunction!(delong_ranks, m)?)?;
     m.add_function(wrap_pyfunction!(qa_scores, m)?)?;

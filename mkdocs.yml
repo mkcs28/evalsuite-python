@@ -27,6 +27,7 @@ extra:
     provider: mike
 nav:
   - Home: index.md
+  - Getting started: getting-started.md
   - Guides:
       - Conformal prediction: guides/conformal.md
       - Data quality and leakage: guides/data-quality.md

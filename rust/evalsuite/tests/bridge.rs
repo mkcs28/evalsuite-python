@@ -32,10 +32,12 @@ fn bridge_matches_direct_calls() {
     assert!(b.contains("100"));
     let ks = call("ks", r#"{"reference":[1,2,3,4],"current":[1,2,3,4]}"#).unwrap();
     assert!(ks.contains("\"statistic\":0.0"));
-    assert!(call("nope", "{}")
-        .unwrap_err()
-        .to_string()
-        .contains("unknown metric"));
+    assert!(
+        call("nope", "{}")
+            .unwrap_err()
+            .to_string()
+            .contains("unknown metric")
+    );
     assert!(call("f1", r#"{"y_true":[0,1]}"#).is_err());
     assert!(call("f1", "not json").is_err());
 }
@@ -92,20 +94,24 @@ fn bridge_new_metrics_and_intervals() {
     )
     .unwrap();
     assert!((val(&n, "value") - 1.0).abs() < 1e-12);
-    assert!(call(
-        "precision_at_k",
-        r#"{"relevant":[["a"]],"retrieved":[["a"]]}"#
-    )
-    .is_err());
+    assert!(
+        call(
+            "precision_at_k",
+            r#"{"relevant":[["a"]],"retrieved":[["a"]]}"#
+        )
+        .is_err()
+    );
     // segmentation
     let d = call("dice", r#"{"shape":[2,2],"y_true":[0,1,1,0],"y_pred":[0,1,0,0],"num_classes":2,"include_background":false}"#).unwrap();
     assert!((val(&d, "value") - 2.0 / 3.0).abs() < 1e-12);
     // errors
-    assert!(call(
-        "f1",
-        r#"{"y_true":[0,1,2],"y_pred":[0,1,1],"average":"none","ci":"bootstrap"}"#
-    )
-    .is_err());
+    assert!(
+        call(
+            "f1",
+            r#"{"y_true":[0,1,2],"y_pred":[0,1,1],"average":"none","ci":"bootstrap"}"#
+        )
+        .is_err()
+    );
     assert!(call("f1", r#"{"y_true":[0,1],"y_pred":[0,1],"ci":"maybe"}"#).is_err());
 }
 
@@ -153,15 +159,19 @@ fn bridge_strict_arguments_and_non_finite_values() {
         };
         assert!(call(metric, bad).is_err(), "{metric} {bad}");
     }
-    assert!(call(
-        "psi",
-        r#"{"reference":[1,2,3],"current":[1,2],"bins":100000000000}"#
-    )
-    .is_err());
+    assert!(
+        call(
+            "psi",
+            r#"{"reference":[1,2,3],"current":[1,2],"bins":100000000000}"#
+        )
+        .is_err()
+    );
     assert!(call("dice", r#"{"shape":[1e10,1e10],"y_true":[0],"y_pred":[0]}"#).is_err());
-    assert!(call(
-        "dice",
-        r#"{"shape":[2,2],"y_true":[0,0.5,1,1],"y_pred":[0,1,1,1]}"#
-    )
-    .is_err());
+    assert!(
+        call(
+            "dice",
+            r#"{"shape":[2,2],"y_true":[0,0.5,1,1],"y_pred":[0,1,1,1]}"#
+        )
+        .is_err()
+    );
 }

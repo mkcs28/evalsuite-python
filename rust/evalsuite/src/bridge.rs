@@ -12,11 +12,11 @@
 //! `{"metric": name, "value": number}` (or `"values": [...]` for per-class / per-example results); errors are
 //! returned as `Err` with EvalSuite's message.
 
-use serde_json::{json, Map, Value};
+use serde_json::{Map, Value, json};
 
 use crate::classification::{self as cls, Average, Opts, Score};
-use crate::error::{invalid, Result};
-use crate::generation as gen;
+use crate::error::{Result, invalid};
+use crate::generation as r#gen;
 use crate::labels::Label;
 use crate::stats::{self, Interval};
 use crate::{calibration as calib, clinical as clin, retrieval as ret, segmentation as seg};
@@ -196,7 +196,7 @@ fn floats(a: &Args<'_>, k: &str) -> Result<Vec<f64>> {
             return Ok(match a.idx {
                 Some(idx) => idx.iter().map(|&i| v[i] as f64).collect(),
                 None => v.iter().map(|&x| x as f64).collect(),
-            })
+            });
         }
         _ => {}
     }
@@ -586,12 +586,12 @@ fn compute(name: &str, a: &Args<'_>, analytic: Option<f64>) -> Result<(Value, Op
         "bleu" | "chrf" | "ter" | "rouge_1" | "rouge_2" | "rouge_l" => {
             let (r, p) = (references(a)?, strings(a, "predictions")?);
             match name {
-                "bleu" => num(gen::bleu(&r, &p, &gen::BleuOpts::default())?),
-                "chrf" => num(gen::chrf(&r, &p, &gen::ChrfOpts::default())?),
-                "ter" => num(gen::ter(&r, &p, false)?),
-                "rouge_1" => Value::Array(gen::rouge_1(&r, &p)?.into_iter().map(num).collect()),
-                "rouge_2" => Value::Array(gen::rouge_2(&r, &p)?.into_iter().map(num).collect()),
-                _ => Value::Array(gen::rouge_l(&r, &p)?.into_iter().map(num).collect()),
+                "bleu" => num(r#gen::bleu(&r, &p, &r#gen::BleuOpts::default())?),
+                "chrf" => num(r#gen::chrf(&r, &p, &r#gen::ChrfOpts::default())?),
+                "ter" => num(r#gen::ter(&r, &p, false)?),
+                "rouge_1" => Value::Array(r#gen::rouge_1(&r, &p)?.into_iter().map(num).collect()),
+                "rouge_2" => Value::Array(r#gen::rouge_2(&r, &p)?.into_iter().map(num).collect()),
+                _ => Value::Array(r#gen::rouge_l(&r, &p)?.into_iter().map(num).collect()),
             }
         }
         "ndcg" | "mrr" | "map" | "precision_at_k" | "recall_at_k" | "hit_rate" => {
@@ -661,7 +661,7 @@ fn compute(name: &str, a: &Args<'_>, analytic: Option<f64>) -> Result<(Value, Op
             return invalid(format!(
                 "unknown metric '{name}'. Available: {}.",
                 METRICS.join(", ")
-            ))
+            ));
         }
     };
     Ok((value, None))
@@ -771,7 +771,7 @@ fn n_obs(a: &Map<String, Value>) -> Result<usize> {
                 Some(m) if m != v.len() => {
                     return invalid(
                         "per-observation arguments must have the same length for an interval.",
-                    )
+                    );
                 }
                 _ => {}
             }

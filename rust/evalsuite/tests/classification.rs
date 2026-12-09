@@ -2,7 +2,7 @@ mod common;
 
 use common::*;
 use evalsuite::classification::{
-    self as c, binary, multilabel, Average, KappaWeights, MultiClass, Normalize, Opts, Score,
+    self as c, Average, KappaWeights, MultiClass, Normalize, Opts, Score, binary, multilabel,
 };
 use serde_json::Value;
 

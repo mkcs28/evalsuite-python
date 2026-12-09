@@ -13,7 +13,7 @@
 
 use std::collections::HashMap;
 
-use crate::error::{invalid, Result};
+use crate::error::{Result, invalid};
 use crate::util::np_sum;
 
 /// Python's `str.isspace()`: Unicode whitespace plus the information separators U+001C–U+001F.
@@ -292,10 +292,10 @@ fn tokenize_13a_cached(t: &str, lower: bool) -> Vec<String> {
     });
     let shard = &shards[(state.hash_one(t) as usize) % SHARDS];
     let which = usize::from(lower);
-    if let Ok(m) = shard.lock() {
-        if let Some(v) = m[which].get(t) {
-            return v.clone();
-        }
+    if let Ok(m) = shard.lock()
+        && let Some(v) = m[which].get(t)
+    {
+        return v.clone();
     }
     let v = if lower {
         tokenize_13a(py_rstrip(&py_lower(t)))
@@ -329,11 +329,11 @@ fn bleu_score(stats: &[f64], order: usize, smooth: Smooth, effective: bool) -> f
     let mut mteval = 1.0;
     let mut eff = order;
     for n in 1..=order {
-        if let Smooth::AddK(k) = smooth {
-            if n > 1 {
-                correct[n - 1] += k;
-                total[n - 1] += k;
-            }
+        if let Smooth::AddK(k) = smooth
+            && n > 1
+        {
+            correct[n - 1] += k;
+            total[n - 1] += k;
         }
         if total[n - 1] == 0.0 {
             break;
@@ -994,7 +994,7 @@ pub fn cider<R: AsRef<str>, P: AsRef<str>>(
         .map(|x| x.iter().map(Vec::as_slice).collect())
         .collect();
     // Compensated summation, as Python's built-in sum() on 3.12+ (and more accurate).
-    let totals = evalsuite_core::text::cider_totals(&hs, &rs, max_order, sigma, true);
+    let totals = evalsuite_core::text::cider_totals(&hs, &rs, max_order, sigma);
     Ok(totals
         .iter()
         .zip(references)

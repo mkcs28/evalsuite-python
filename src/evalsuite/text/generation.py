@@ -15,7 +15,7 @@ from typing import Any, Literal, Optional, Protocol
 import numpy as np
 from numpy.typing import NDArray
 
-from .._native import PY_SUM_COMPENSATED, Vocab, core
+from .._native import Vocab, core
 from ..core.exceptions import InputValidationError
 from ..core.options import as_float, as_int, as_list
 from ..core.registry import metric
@@ -1189,7 +1189,6 @@ def cider(
             [[v.encode(words(r)) for r in rs] for rs in refs],
             n,
             float(sigma),
-            PY_SUM_COMPENSATED,
         )
         arr = np.array([float(np.mean(np.array(t))) / len(rs) * 10.0 for t, rs in zip(totals, refs)])
         value_n: Any = arr if average is None else float(arr.mean())

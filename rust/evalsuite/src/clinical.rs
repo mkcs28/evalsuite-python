@@ -4,8 +4,8 @@
 //! Likelihood and odds ratios that divide by zero are reported as `+∞` (positive numerator) or NaN (0/0),
 //! never replaced by 0, since a ratio of 0 means the opposite of an infinite one.
 
-use crate::classification::{check_probs, Ctx, Kind, ZeroDivision};
-use crate::error::{invalid, unsupported, Result};
+use crate::classification::{Ctx, Kind, ZeroDivision, check_probs};
+use crate::error::{Result, invalid, unsupported};
 use crate::labels::Label;
 
 /// Weighted (TP, FP, FN, TN) of a binary test against a binary reference standard.
@@ -308,7 +308,7 @@ pub fn diagnostic_report<L: Label>(
     level: f64,
     method: crate::stats::ProportionMethod,
 ) -> Result<DiagnosticReport> {
-    use crate::stats::{proportion_ci, Interval};
+    use crate::stats::{Interval, proportion_ci};
     if !(level > 0.0 && level < 1.0) {
         return invalid("level must be between 0 and 1, for example 0.95.");
     }

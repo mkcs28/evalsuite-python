@@ -1,0 +1,70 @@
+# Getting started
+
+Install with `pip install evalsuite-python` (Python 3.12 or later) and import it as `evalsuite`. Prebuilt wheels
+include the compiled core; elsewhere the pure-Python version installs and gives the same results.
+
+## Evaluate a model
+
+Pass the true labels, the predictions and, when you have them, the predicted probabilities. EvalSuite detects
+the task (binary, multiclass, regression and so on), picks a sensible set of metrics and adds a confidence
+interval to each one.
+
+```python
+import numpy as np
+import evalsuite as es
+
+rng = np.random.default_rng(0)
+y_true = rng.integers(0, 2, 500)
+y_prob = np.clip(0.3 * y_true + 0.7 * rng.random(500), 0, 1)
+y_pred = (y_prob > 0.5).astype(int)
+
+result = es.evaluate(y_true, y_pred, y_prob=y_prob)
+print(result.summary())
+```
+
+Choose the metrics with `metrics=["f1", "roc_auc"]`, and the intervals with `ci="bootstrap"` (or `ci=None` to skip
+them). The metric catalogue lists every metric and its name.
+
+## One metric with its interval
+
+```python
+ci = es.bootstrap_ci("f1", y_true, y_pred, n_resamples=2000, random_state=0)
+print(ci)  # f1 0.7458 [95% CI 0.7057, 0.7816] (bootstrap-bca)
+```
+
+## Compare models
+
+`es.compare` tests every pair of models on the same test set, corrects for multiple comparisons and says in plain
+words which model is better and how sure that is.
+
+```python
+other = (rng.random(500) < 0.75) * y_true + (rng.random(500) < 0.2) * (1 - y_true)
+comparison = es.compare(y_true, {"model_a": y_pred, "model_b": other}, metrics=["f1", "accuracy"], random_state=0)
+print(comparison.verdict())
+```
+
+## Find where the model fails
+
+`es.failure_report` lists the most common confusions, the most confident mistakes and the examples whose labels
+are most likely wrong; with `groups=` it also shows the worst group and the slices where the model fails.
+
+```python
+report = es.failure_report(y_true, y_pred, y_prob=y_prob)
+print(report.summary())
+
+groups = rng.choice(["site A", "site B", "site C"], 500)
+print(es.worst_group("f1", y_true, y_pred, groups=groups).to_markdown())
+```
+
+## Speed and threads
+
+The compiled core uses every CPU core for resampling and large inputs; set `EVALSUITE_NUM_THREADS` to limit it.
+On a free-threaded Python (3.14t and later) the pure-Python version also spreads resamples across threads. Results
+never depend on the number of threads.
+
+## Next steps
+
+- [Metric catalogue](metrics.md): every metric, its name and its reference.
+- [Module notes](modules.md): what each part of the package covers.
+- [Guides](guides/llm.md): LLM systems, conformal prediction, data quality, reporting checklists and CI workflows.
+- [Version numbers](versioning.md): how releases and pre-releases are numbered.

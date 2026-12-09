@@ -17,7 +17,7 @@ use regex::Regex;
 use serde_json::{Map, Value};
 
 pub use crate::agents::ToolCall;
-use crate::error::{invalid, Result};
+use crate::error::{Result, invalid};
 use crate::generation::py_space;
 use crate::json_schema::{json_equal, validate};
 use crate::summary::nonempty;
@@ -58,17 +58,17 @@ fn fence() -> &'static Regex {
 /// Parses JSON from a model output (see [`JsonMode`]); `None` when nothing parses.
 pub fn extract_json(text: &str, mode: JsonMode) -> Option<Value> {
     let mut candidates: Vec<&str> = vec![py_strip(text)];
-    if mode != JsonMode::Strict {
-        if let Some(c) = fence().captures(text) {
-            candidates.insert(0, py_strip(c.get(1).unwrap().as_str()));
-        }
+    if mode != JsonMode::Strict
+        && let Some(c) = fence().captures(text)
+    {
+        candidates.insert(0, py_strip(c.get(1).unwrap().as_str()));
     }
     if mode == JsonMode::Lenient {
         for (o, c) in [('{', '}'), ('[', ']')] {
-            if let (Some(s), Some(e)) = (text.find(o), text.rfind(c)) {
-                if s < e {
-                    candidates.push(&text[s..=e]);
-                }
+            if let (Some(s), Some(e)) = (text.find(o), text.rfind(c))
+                && s < e
+            {
+                candidates.push(&text[s..=e]);
             }
         }
     }

@@ -126,7 +126,7 @@ def html_report(
         body.append(f'<nav class="toc">{links}</nav>')
     for i, (heading, content) in enumerate(items):
         body.append(f'<section id="s{i}"><h2>{html.escape(heading)}</h2>\n{_render(content)}</section>')
-    now = _dt.datetime.now(_dt.timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
+    now = _dt.datetime.now(_dt.UTC).strftime("%Y-%m-%d %H:%M UTC")
     meta = {"Generated": now, "EvalSuite": __version__, "Python": platform.python_version(), **(metadata or {})}
     foot = " · ".join(f"{html.escape(str(k))}: {html.escape(str(v))}" for k, v in meta.items())
     body.append(f"<footer>{foot}</footer>")

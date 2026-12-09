@@ -1,6 +1,6 @@
 mod common;
 
-use common::{check, Got};
+use common::{Got, check};
 use evalsuite::spice::spice;
 use serde_json::Value;
 

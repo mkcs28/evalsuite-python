@@ -1,7 +1,7 @@
 #![cfg(feature = "python")]
 mod common;
 
-use common::{check, strs, Got};
+use common::{Got, check, strs};
 use evalsuite::code::*;
 use serde_json::Value;
 

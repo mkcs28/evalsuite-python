@@ -2,7 +2,7 @@
 //! confidence intervals, DeLong's test, McNemar's test and bootstrap intervals and tests. SciPy is the
 //! reference; results agree to about 1e-12.
 
-use crate::error::{invalid, undefined, Result};
+use crate::error::{Result, invalid, undefined};
 use crate::special::{self, chi2_sf, ln_gamma, norm_cdf, norm_ppf, t_cdf, t_ppf};
 use crate::util::{np_sum, quantile, sorted};
 
@@ -253,11 +253,7 @@ pub fn mann_whitney_test(a: &[f64], b: &[f64], alt: Alternative) -> Result<TestR
             }
         };
         num -= 0.5 * sign;
-        if s > 0.0 {
-            z_p(num / s, alt)
-        } else {
-            f64::NAN
-        }
+        if s > 0.0 { z_p(num / s, alt) } else { f64::NAN }
     };
     Ok(TestResult {
         statistic: u,
@@ -1131,10 +1127,10 @@ fn check_boot(n: usize, o: &Bootstrap) -> Result<()> {
             "Resampling needs at least 2 observations; got {n}."
         ));
     }
-    if let Some(s) = &o.strata {
-        if s.len() != n {
-            return invalid("strata must have one entry per observation.");
-        }
+    if let Some(s) = &o.strata
+        && s.len() != n
+    {
+        return invalid("strata must have one entry per observation.");
     }
     Ok(())
 }
@@ -1369,10 +1365,10 @@ pub fn compare(
     if models.len() < 2 {
         return invalid("compare() needs at least two models.");
     }
-    if let Pairs::Baseline(b) = pairs {
-        if !models.iter().any(|(m, _)| m == b) {
-            return invalid(format!("baseline={b:?} is not one of the models."));
-        }
+    if let Pairs::Baseline(b) = pairs
+        && !models.iter().any(|(m, _)| m == b)
+    {
+        return invalid(format!("baseline={b:?} is not one of the models."));
     }
     let all: Vec<usize> = (0..n).collect();
     let idx = resample_indices(n, opts);

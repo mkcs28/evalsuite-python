@@ -1,5 +1,5 @@
 # Build the sdist, the pure-Python wheel and binary wheels with the compiled core (Linux x86_64/aarch64 glibc and
-# musl, macOS arm64/x86_64, Windows x64/arm64; abi3 for Python >= 3.10), test them, and publish to PyPI when a
+# musl, macOS arm64/x86_64, Windows x64/arm64; abi3 for Python >= 3.12), test them, and publish to PyPI when a
 # version tag is pushed (git tag v3.0.0 && git push origin v3.0.0),
 # or when a release is created in the GitHub UI with a new tag (the tag push triggers this workflow).
 # Pre-release tags (v3.1.0a1, v3.1.0b1, v3.1.0rc1) publish as pre-releases: PyPI marks them so, `pip install`
@@ -114,7 +114,7 @@ jobs:
           v=${{ needs.build.outputs.version }}
           test -f "dist/evalsuite_python-$v.tar.gz" || { echo "::error::sdist for $v missing"; exit 1; }
           test -f "dist/evalsuite_python-$v-py3-none-any.whl" || { echo "::error::pure-Python wheel for $v missing"; exit 1; }
-          n=$(ls dist/evalsuite_python-$v-cp310-abi3-*.whl | wc -l)
+          n=$(ls dist/evalsuite_python-$v-cp312-abi3-*.whl | wc -l)
           [ "$n" = "8" ] || { echo "::error::expected 8 binary wheels, found $n"; exit 1; }
           [ "$(ls dist | wc -l)" = "10" ] || { echo "::error::dist/ must contain exactly the sdist and 9 wheels"; exit 1; }
       - run: python scripts/check_dist.py dist
@@ -158,7 +158,7 @@ jobs:
           subject-path: dist/*
       - name: Software bill of materials (CycloneDX) of the installed package
         run: |
-          python -m venv /tmp/sbom && /tmp/sbom/bin/pip install -q dist/evalsuite_python-*-cp310-abi3-manylinux*x86_64.whl cyclonedx-bom
+          python -m venv /tmp/sbom && /tmp/sbom/bin/pip install -q dist/evalsuite_python-*-cp312-abi3-manylinux*x86_64.whl cyclonedx-bom
           /tmp/sbom/bin/cyclonedx-py environment /tmp/sbom/bin/python --output-format JSON -o "dist/evalsuite_python-${{ needs.build.outputs.version }}.cdx.json"
       - name: Per-metric benchmark of this release (attached as JSON; never blocks the release)
         continue-on-error: true
@@ -166,7 +166,7 @@ jobs:
         env:
           EVALSUITE_NO_UPDATE_CHECK: "1"
         run: |
-          python -m venv /tmp/bench && /tmp/bench/bin/pip install -q dist/evalsuite_python-*-cp310-abi3-manylinux*x86_64.whl scikit-learn scipy pandas
+          python -m venv /tmp/bench && /tmp/bench/bin/pip install -q dist/evalsuite_python-*-cp312-abi3-manylinux*x86_64.whl scikit-learn scipy pandas
           /tmp/bench/bin/evalsuite benchmark --suite metrics --sizes 10000 --format json \
             --output "dist/evalsuite_python-${{ needs.build.outputs.version }}.benchmark-metrics.json"
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

@@ -2,7 +2,7 @@ mod common;
 
 use std::collections::HashSet;
 
-use common::{check, nums, rows, strs, Got};
+use common::{Got, check, nums, rows, strs};
 use evalsuite::{factuality::*, rag::*};
 use serde_json::Value;
 

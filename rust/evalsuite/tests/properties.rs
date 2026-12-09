@@ -317,21 +317,27 @@ fn text_metrics_reward_identical_outputs() {
         100.0
     ));
     assert_eq!(generation::ter(&refs, &preds, false).unwrap(), 0.0);
-    assert!(generation::rouge_l(&refs, &preds)
-        .unwrap()
-        .iter()
-        .all(|v| *v == 1.0));
-    assert!(qa::exact_match(&refs, &preds, qa::Norm::Squad)
-        .unwrap()
-        .iter()
-        .all(|v| *v == 1.0));
+    assert!(
+        generation::rouge_l(&refs, &preds)
+            .unwrap()
+            .iter()
+            .all(|v| *v == 1.0)
+    );
+    assert!(
+        qa::exact_match(&refs, &preds, qa::Norm::Squad)
+            .unwrap()
+            .iter()
+            .all(|v| *v == 1.0)
+    );
     // A worse prediction never scores higher.
     let worse = vec!["the quick fox".to_owned(), "a b".to_owned()];
     assert!(generation::bleu(&refs, &worse, &generation::BleuOpts::default()).unwrap() < 100.0);
-    assert!(generation::rouge_1(&refs, &worse)
-        .unwrap()
-        .iter()
-        .all(|v| *v < 1.0));
+    assert!(
+        generation::rouge_1(&refs, &worse)
+            .unwrap()
+            .iter()
+            .all(|v| *v < 1.0)
+    );
 }
 
 #[test]

@@ -133,6 +133,8 @@ def adjust_pvalues(
     if float(np.min(p)) < 0 or float(np.max(p)) > 1:
         raise InputValidationError("p-values must be between 0 and 1.")
     m = p.shape[0]
+    if not p.all():
+        p = p + 0.0  # -0.0 becomes 0.0, so the compiled and NumPy paths agree on its sign
     if method == "bonferroni":  # no ranking needed
         bonf: NDArray[np.float64] = np.minimum(p * m, 1.0)
         return bonf

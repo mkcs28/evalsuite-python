@@ -19,12 +19,12 @@ fn match_words(
     let mut used_h = vec![false; hyp.len()];
     let mut used_r = vec![false; reference.len()];
     for i in (0..hyp.len()).rev() {
-        if let Some(pos) = positions.get_mut(&hyp[i].1) {
-            if let Some(j) = pos.pop() {
-                used_h[i] = true;
-                used_r[j] = true;
-                pairs.push((hyp[i].0, reference[j].0));
-            }
+        if let Some(pos) = positions.get_mut(&hyp[i].1)
+            && let Some(j) = pos.pop()
+        {
+            used_h[i] = true;
+            used_r[j] = true;
+            pairs.push((hyp[i].0, reference[j].0));
         }
     }
     let rest_h = (0..hyp.len()).filter(|&i| !used_h[i]).collect();

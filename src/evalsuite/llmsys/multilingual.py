@@ -6,7 +6,6 @@ Module notes and examples: docs/modules.md#evalsuitellmsysmultilingual.
 from __future__ import annotations
 
 from collections.abc import Callable, Mapping, Sequence
-from itertools import combinations
 from typing import Any, Optional
 
 import numpy as np
@@ -16,7 +15,7 @@ from ..core.options import as_int
 from ..core.registry import metric
 from ..core.result import MetricResult
 from ..core.validation import numeric
-from ._common import bools, by_group, floats, group_agreement, rate, same_length, seq
+from ._common import agreement_rates, bools, by_group, floats, rate, same_length, seq
 
 __all__ = [
     "bitext_mining_accuracy",
@@ -219,15 +218,7 @@ def cross_lingual_consistency(
                 for a in r.values()
             ]
         )
-    native = group_agreement(normed)
-    if native is not None:
-        full = [st[0] for st in native[0]]
-        pair = [st[1] / st[2] for st in native[0]]
-    else:
-        full, pair = [], []
-        for v in normed:
-            full.append(all(x == v[0] for x in v))
-            pair.append(np.mean([x == y for x, y in combinations(v, 2)]))
+    full, pair = agreement_rates(normed)
     return MetricResult(
         "cross_lingual_consistency",
         "Cross-lingual consistency",

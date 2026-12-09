@@ -26,7 +26,7 @@ library, and a compiled Rust core makes it faster than those libraries while giv
 ## Installation
 
 Install with `pip install evalsuite-python` and import it as `evalsuite`. Prebuilt wheels with the Rust core cover
-Linux, macOS and Windows on Python 3.10 to 3.14; anywhere else, the pure-Python version installs and gives the same
+Linux, macOS and Windows on Python 3.12 and later; anywhere else, the pure-Python version installs and gives the same
 results.
 
 ## Benchmarks
@@ -56,6 +56,7 @@ Per-metric results: [parity table](https://github.com/mkcs28/evalsuite-python/bl
 
 ## Learn more
 
+- [Getting started](https://github.com/mkcs28/evalsuite-python/blob/main/docs/getting-started.md)
 - [Usage guide](https://github.com/mkcs28/evalsuite-python/blob/main/docs/usage.md) and [module notes](https://github.com/mkcs28/evalsuite-python/blob/main/docs/modules.md)
 - [Metric catalogue](https://github.com/mkcs28/evalsuite-python/blob/main/docs/metrics.md)
 - [Version numbers](https://github.com/mkcs28/evalsuite-python/blob/main/docs/versioning.md) and [changelog](https://github.com/mkcs28/evalsuite-python/blob/main/CHANGELOG.md)

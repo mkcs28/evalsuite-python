@@ -26,11 +26,7 @@ pub fn nums(v: &Value) -> Vec<f64> {
 }
 
 pub fn opt_nums(v: &Value) -> Option<Vec<f64>> {
-    if v.is_null() {
-        None
-    } else {
-        Some(nums(v))
-    }
+    if v.is_null() { None } else { Some(nums(v)) }
 }
 
 pub fn rows(v: &Value) -> Vec<Vec<f64>> {

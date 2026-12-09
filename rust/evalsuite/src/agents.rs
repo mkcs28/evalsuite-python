@@ -17,9 +17,9 @@ use std::collections::HashSet;
 
 use serde_json::{Map, Value};
 
-use crate::error::{invalid, Result};
+use crate::error::{Result, invalid};
 use crate::json_schema::{canonical, py_equal, validate};
-use crate::summary::{floats, nonempty, rate, same, Rate, Summary};
+use crate::summary::{Rate, Summary, floats, nonempty, rate, same};
 use crate::util::mean;
 
 /// One tool call: its name, arguments (a JSON value) and, optionally, whether it executed successfully.
@@ -263,7 +263,7 @@ pub fn steps_per_task(
             let s: Vec<f64> = steps
                 .iter()
                 .zip(c)
-                .filter(|(_, &k)| k)
+                .filter(|&(_, &k)| k)
                 .map(|(&s, _)| s)
                 .collect();
             Some(if s.is_empty() { f64::NAN } else { mean(&s) })

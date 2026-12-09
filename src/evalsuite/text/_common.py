@@ -4,20 +4,18 @@ from __future__ import annotations
 
 from collections import Counter
 from collections.abc import Callable, Mapping, Sequence
-from typing import Any, TypeVar, Union
+from typing import Any, Union
 
 import numpy as np
 
 from ..core.exceptions import InputValidationError
 from ..core.options import as_list
 
-F = TypeVar("F", bound=Callable[..., Any])
-
 Texts = Sequence[str]
 References = Union[Sequence[str], Sequence[Sequence[str]]]
 
 
-def per_item(fn: F) -> F:
+def per_item[F: Callable[..., Any]](fn: F) -> F:
     """Mark a metric whose observations are whole items (texts, ranked lists, sample sets).
 
     ``bootstrap_ci``, ``compare`` and the paired tests then resample items as Python objects and never stratify

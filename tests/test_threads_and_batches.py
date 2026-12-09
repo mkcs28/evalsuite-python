@@ -1,0 +1,80 @@
+"""Thread-parallel resampling (free-threaded Python) and the compiled regression bootstrap give the same values
+as the single-threaded and NumPy paths."""
+
+import sys
+
+import numpy as np
+import pytest
+
+import evalsuite as es
+from evalsuite import _native
+from evalsuite.stats import _resolve, intervals
+
+
+def _ci(*args, **kw):
+    return repr(es.bootstrap_ci(*args, n_resamples=300, random_state=1, **kw))
+
+
+def test_python_threads_respects_gil_and_cap(monkeypatch):
+    monkeypatch.setattr(sys, "_is_gil_enabled", lambda: True, raising=False)
+    assert _native.python_threads() == 1
+    monkeypatch.setattr(sys, "_is_gil_enabled", lambda: False, raising=False)
+    monkeypatch.setattr("os.cpu_count", lambda: 8)
+    monkeypatch.setenv("EVALSUITE_NUM_THREADS", "3")
+    assert _native.python_threads() == 3
+    monkeypatch.setenv("EVALSUITE_NUM_THREADS", "junk")
+    assert _native.python_threads() == 8
+    monkeypatch.delattr(sys, "_is_gil_enabled", raising=False)
+    assert _native.python_threads() == 1
+
+
+def median_abs_error(y_true, y_pred):
+    return float(np.median(np.abs(np.asarray(y_pred) - np.asarray(y_true))))
+
+
+@pytest.mark.parametrize("metric", [median_abs_error, "f1"])
+def test_threaded_resamples_identical(monkeypatch, metric):
+    rng = np.random.default_rng(0)
+    if metric == "f1":
+        a, b = rng.integers(0, 2, 300), rng.integers(0, 2, 300)
+        monkeypatch.setattr(intervals, "core", None)
+        monkeypatch.setattr(_resolve, "core", None)
+    else:
+        a = rng.normal(size=300)
+        b = a + rng.normal(size=300)
+    single = _ci(metric, a, b)
+    monkeypatch.setattr(intervals, "python_threads", lambda: 4)
+    assert _ci(metric, a, b) == single
+
+
+def test_threaded_resamples_count_failures(monkeypatch):
+    # A metric that is undefined on some resamples: failures are counted across threads as without threads.
+    y = np.array([0] * 3 + [1] * 297)
+    p = y.copy()
+    single = es.bootstrap_ci("mcc", y, p, n_resamples=400, random_state=2, method="percentile", stratify=False)
+    monkeypatch.setattr(intervals, "python_threads", lambda: 3)
+    threaded = es.bootstrap_ci("mcc", y, p, n_resamples=400, random_state=2, method="percentile", stratify=False)
+    assert repr(threaded) == repr(single)
+
+
+@pytest.mark.parametrize("metric", ["mae", "mean_bias_error", "max_error", "mse", "rmse", "r2"])
+def test_regression_bootstrap_core_matches_numpy(monkeypatch, metric):
+    rng = np.random.default_rng(3)
+    yt = rng.normal(size=400) * 100
+    yp = yt + rng.normal(size=400)
+    fast = _ci(metric, yt, yp)
+    monkeypatch.setattr(_resolve, "core", None)
+    assert _ci(metric, yt, yp) == fast
+
+
+def test_regression_bootstrap_constant_target():
+    yt = np.ones(50)
+    with pytest.warns(Warning):
+        ci = es.bootstrap_ci("r2", yt, yt + 0.0, n_resamples=200, random_state=0, method="percentile")
+    assert ci.estimate == 1.0
+
+
+def test_adjust_pvalues_negative_zero():
+    p = np.array([-0.0, 0.01, 0.5, 0.0])
+    for method in ("holm", "hochberg", "bh", "by", "bonferroni"):
+        assert not np.signbit(es.adjust_pvalues(p, method=method)).any()

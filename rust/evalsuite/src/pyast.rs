@@ -3,8 +3,8 @@
 //! 3.12's `tokenize` (token kinds, `NL` / `NEWLINE`, indentation and positions), which radon's raw metrics
 //! and CodeBLEU's comment stripping depend on.
 
-use rustpython_parser::ast::{self, Constant, Expr, ExprContext, Pattern, Stmt};
 use rustpython_parser::Parse;
+use rustpython_parser::ast::{self, Constant, Expr, ExprContext, Pattern, Stmt};
 
 /// Expression context of `Name`, `Attribute`, `Subscript`, `Starred`, `List` and `Tuple` nodes.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -965,17 +965,17 @@ pub(crate) fn tokenize(src: &str) -> Result<Vec<Token>, ()> {
         return Err(());
     }
     let last = lines.len();
-    if let Some(t) = out.last() {
-        if !matches!(t.kind, Tok::Newline | Tok::Nl | Tok::Dedent) {
-            let col = lines.last().map_or(0, Vec::len);
-            push(
-                &mut out,
-                Tok::Newline,
-                String::new(),
-                (last, col),
-                (last, col + 1),
-            );
-        }
+    if let Some(t) = out.last()
+        && !matches!(t.kind, Tok::Newline | Tok::Nl | Tok::Dedent)
+    {
+        let col = lines.last().map_or(0, Vec::len);
+        push(
+            &mut out,
+            Tok::Newline,
+            String::new(),
+            (last, col),
+            (last, col + 1),
+        );
     }
     let end = (last + 1, 0);
     for _ in 1..indents.len() {

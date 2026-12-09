@@ -17,7 +17,7 @@
 
 use std::collections::{BTreeSet, HashMap};
 
-use crate::error::{invalid, undefined, unsupported, Result};
+use crate::error::{Result, invalid, undefined, unsupported};
 use crate::labels::Label;
 use crate::util::{np_sum, weighted_mean, weights};
 
@@ -166,13 +166,13 @@ impl<L: Label> Ctx<L> {
         if n == 0 {
             return invalid("y_true is empty. Provide at least one example.");
         }
-        if let Some(p) = y_pred {
-            if p.len() != n {
-                return invalid(format!(
-                    "y_true and y_pred must contain the same number of observations. Received {n} and {}.",
-                    p.len()
-                ));
-            }
+        if let Some(p) = y_pred
+            && p.len() != n
+        {
+            return invalid(format!(
+                "y_true and y_pred must contain the same number of observations. Received {n} and {}.",
+                p.len()
+            ));
         }
         // One hashed pass assigns first-seen ids; only the distinct labels are sorted afterwards.
         let mut ids: HashMap<&L, usize, crate::util::FastHash> = HashMap::default();
@@ -185,10 +185,10 @@ impl<L: Label> Ctx<L> {
             let mut last: Option<(&L, usize)> = None;
             v.iter()
                 .map(|x| {
-                    if let Some((l, i)) = last {
-                        if l == x {
-                            return i;
-                        }
+                    if let Some((l, i)) = last
+                        && l == x
+                    {
+                        return i;
                     }
                     let n = distinct.len();
                     let i = *ids.entry(x).or_insert_with(|| {
@@ -305,7 +305,7 @@ impl<L: Label> Ctx<L> {
                     return invalid(format!(
                         "Labels are {:?}; specify which one is positive with pos_label.",
                         self.labels
-                    ))
+                    ));
                 }
             },
         };
@@ -328,23 +328,29 @@ impl<L: Label> Ctx<L> {
 
 pub(crate) fn resolve_average(kind: Kind, a: Average, n_labels: usize) -> Result<Average> {
     match a {
-        Average::Auto => Ok(if kind == Kind::Binary { Average::Binary } else { Average::Macro }),
+        Average::Auto => Ok(if kind == Kind::Binary {
+            Average::Binary
+        } else {
+            Average::Macro
+        }),
         Average::Binary if kind != Kind::Binary => unsupported(format!(
             "average=Binary needs a binary target, but this target is {} ({n_labels} labels). Choose Macro, Micro or \
              Weighted, or None for per-class values.",
-            if kind == Kind::Multilabel { "multilabel" } else { "multiclass" }
+            if kind == Kind::Multilabel {
+                "multilabel"
+            } else {
+                "multiclass"
+            }
         )),
-        Average::Samples if kind != Kind::Multilabel => unsupported("average=Samples is only defined for multilabel targets."),
+        Average::Samples if kind != Kind::Multilabel => {
+            unsupported("average=Samples is only defined for multilabel targets.")
+        }
         other => Ok(other),
     }
 }
 
 fn div(num: f64, den: f64, zd: ZeroDivision) -> f64 {
-    if den == 0.0 {
-        zd.value()
-    } else {
-        num / den
-    }
+    if den == 0.0 { zd.value() } else { num / den }
 }
 
 /// A per-class count formula f(tp, fp, fn, tn).

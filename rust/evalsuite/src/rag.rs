@@ -9,9 +9,9 @@
 //! assert!((s.mean - 5.0 / 6.0).abs() < 1e-12);
 //! ```
 
-use crate::error::{invalid, Result};
+use crate::error::{Result, invalid};
 pub use crate::retrieval::QueryScores;
-use crate::summary::{rate, Rate, Summary};
+use crate::summary::{Rate, Summary, rate};
 use crate::util::np_sum;
 
 fn finish(per: Vec<f64>, name: &str) -> Result<QueryScores> {

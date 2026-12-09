@@ -8,8 +8,8 @@
 //! assert_eq!(s.mean, 0.5);
 //! ```
 
-use crate::error::{invalid, Result};
-use crate::summary::{floats, rate, same, Rate, Summary};
+use crate::error::{Result, invalid};
+use crate::summary::{Rate, Summary, floats, rate, same};
 use crate::util::{mean, np_sum, percentile, sorted};
 
 fn durations(start: &[f64], end: &[f64], a: &str, b: &str) -> Result<Vec<f64>> {
@@ -51,7 +51,7 @@ pub fn time_per_output_token(
     let per: Vec<f64> = d
         .iter()
         .zip(output_tokens)
-        .filter(|(_, &n)| n > 1.0)
+        .filter(|&(_, &n)| n > 1.0)
         .map(|(d, n)| d / (n - 1.0))
         .collect();
     if per.is_empty() {
@@ -97,7 +97,7 @@ pub fn throughput(
     let per: Vec<f64> = output_tokens
         .iter()
         .zip(&d)
-        .filter(|(_, &d)| d > 0.0)
+        .filter(|&(_, &d)| d > 0.0)
         .map(|(n, d)| n / d)
         .collect();
     Ok(Throughput {

@@ -1,6 +1,6 @@
 //! Small numeric helpers shared by the metric modules.
 
-use crate::error::{invalid, Result};
+use crate::error::{Result, invalid};
 
 /// NumPy's `np.sum` / `add.reduce` over a 1-D float64 array (pairwise summation).
 pub fn np_sum(a: &[f64]) -> f64 {

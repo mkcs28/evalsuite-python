@@ -2,7 +2,7 @@
 //! per question, whether the answer was correct and the model's confidence in it.
 
 use crate::calibration::array_split;
-use crate::error::{invalid, Result};
+use crate::error::{Result, invalid};
 use crate::util::{np_sum, same_len};
 
 fn inputs(correct: &[bool], confidence: &[f64]) -> Result<()> {

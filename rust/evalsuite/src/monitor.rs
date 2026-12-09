@@ -11,7 +11,7 @@
 use std::collections::VecDeque;
 
 use crate::classification::{self as cls, Average, Opts};
-use crate::error::{invalid, Result};
+use crate::error::{Result, invalid};
 use crate::util::{quantile, sorted};
 
 /// Population stability index of `current` against `reference`, with bins at the reference's quantiles

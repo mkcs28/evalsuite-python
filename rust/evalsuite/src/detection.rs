@@ -2,7 +2,7 @@
 //! matching, crowd regions, area ranges, detection limits, 101-point interpolation), plus VOC-style AP. As
 //! EvalSuite's Python `evalsuite.vision.detection`.
 
-use crate::error::{invalid, Result};
+use crate::error::{Result, invalid};
 
 /// Box coordinate convention.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
@@ -68,11 +68,7 @@ pub fn box_iou(a: &[[f64; 4]], b: &[[f64; 4]], format: BoxFormat) -> Result<Vec<
                     let h = (d[3].min(g[3]) - d[1].max(g[1])).max(0.0);
                     let inter = w * h;
                     let union = area(d) + area(g) - inter;
-                    if union > 0.0 {
-                        inter / union
-                    } else {
-                        0.0
-                    }
+                    if union > 0.0 { inter / union } else { 0.0 }
                 })
                 .collect()
         })

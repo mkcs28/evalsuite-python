@@ -15,7 +15,7 @@ from ..core.options import as_float, as_int
 from ..core.registry import metric
 from ..core.result import MetricResult
 from ..core.validation import numeric
-from ._common import bools, floats, group_agreement, lists_of, ragged_numbers, rate, same_length, seq
+from ._common import agreement_rates, bools, floats, lists_of, ragged_numbers, rate, same_length, seq
 
 __all__ = [
     "citation_coverage",
@@ -234,7 +234,6 @@ def citation_coverage(citations_per_statement: Any) -> MetricResult:
 
 @metric("long_context")
 def cross_document_consistency(answers: Any, *, normalize: Optional[Callable[[Any], Any]] = None) -> MetricResult:
-    from itertools import combinations
 
     rows = seq(answers, "answers")
     normed = []
@@ -248,15 +247,7 @@ def cross_document_consistency(answers: Any, *, normalize: Optional[Callable[[An
                 for a in vals
             ]
         )
-    native = group_agreement(normed)
-    if native is not None:
-        full = [st[0] for st in native[0]]
-        pair = [st[1] / st[2] for st in native[0]]
-    else:
-        full, pair = [], []
-        for v in normed:
-            full.append(all(x == v[0] for x in v))
-            pair.append(np.mean([x == y for x, y in combinations(v, 2)]))
+    full, pair = agreement_rates(normed)
     return MetricResult(
         "cross_document_consistency",
         "Cross-document consistency",

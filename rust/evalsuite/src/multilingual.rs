@@ -8,9 +8,9 @@
 //! assert!((p.value - 0.75).abs() < 1e-12);
 //! ```
 
-use crate::error::{invalid, Result};
+use crate::error::{Result, invalid};
 use crate::generation::py_split;
-use crate::summary::{by_group, floats, nonempty, rate, same, Rate};
+use crate::summary::{Rate, by_group, floats, nonempty, rate, same};
 use crate::util::{mean, var};
 
 /// Language-ID accuracy with macro F1 and per-language recall.
@@ -135,7 +135,9 @@ pub fn bitext_mining_accuracy(
     let s = unit_rows(source, "source_embeddings")?;
     let t = unit_rows(target, "target_embeddings")?;
     if s.len() != t.len() || s[0].len() != t[0].len() {
-        return invalid("source_embeddings and target_embeddings must have the same shape (row i of each is a translation pair).");
+        return invalid(
+            "source_embeddings and target_embeddings must have the same shape (row i of each is a translation pair).",
+        );
     }
     let n = s.len();
     let dot = |a: &[f64], b: &[f64]| a.iter().zip(b).map(|(x, y)| x * y).sum::<f64>();

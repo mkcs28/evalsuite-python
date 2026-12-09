@@ -6,7 +6,7 @@
 //! class absent from both truth and prediction has an undefined (NaN) score and is left out of the macro
 //! average unless `empty` gives it a value.
 
-use crate::error::{invalid, Result};
+use crate::error::{Result, invalid};
 use crate::util::np_sum;
 
 /// One label mask: `shape` (2 or more axes) and its labels in row-major order.
@@ -163,10 +163,10 @@ fn classes(
         if lo < 0 {
             return invalid("Masks contain negative labels; use ignore_index for void pixels.");
         }
-        if let (Some(k), None) = (num_classes, labels) {
-            if hi >= k as i64 {
-                return invalid(format!("Masks contain a label >= num_classes={k}."));
-            }
+        if let (Some(k), None) = (num_classes, labels)
+            && hi >= k as i64
+        {
+            return invalid(format!("Masks contain a label >= num_classes={k}."));
         }
     }
     Ok(cls)
@@ -204,11 +204,7 @@ fn score(tp: f64, fp: f64, fn_: f64, dice: bool) -> f64 {
     } else {
         (tp, tp + fp + fn_)
     };
-    if den > 0.0 {
-        num / den
-    } else {
-        f64::NAN
-    }
+    if den > 0.0 { num / den } else { f64::NAN }
 }
 
 fn nanmean(v: &[f64]) -> f64 {

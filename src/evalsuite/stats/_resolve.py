@@ -554,6 +554,18 @@ def _batch_regression(call: MetricCall, indices: NDArray[np.int64]) -> Optional[
     if not (np.all(np.isfinite(yt)) and np.all(np.isfinite(yp))):
         return None
     err = yp - yt
+    c = core
+    if c is not None:
+        # One resample per task on every core; NumPy's pairwise sums, so the values are identical.
+        idx_arr, idx_view = array_view(indices, np.int64)
+        err_arr, err_view = array_view(err, np.float64)
+        yt_arr, yt_view = array_view(yt, np.float64)
+        kind = ("mae", "mean_bias_error", "max_error", "mse", "rmse", "r2").index(name)
+        vals = np.asarray(c.bootstrap_regression(err_view, yt_view, idx_view, indices.shape[0], kind))
+        del idx_arr, err_arr, yt_arr
+        if name == "rmse" and not np.all(np.isfinite(vals)):
+            return None  # the rescaled path of rmse() handles overflow
+        return _checked(call, indices, vals)
     out = np.empty(indices.shape[0])
     step = max(1, _BATCH_ELEMENTS // indices.shape[1])
     with np.errstate(over="ignore", invalid="ignore", divide="ignore"):

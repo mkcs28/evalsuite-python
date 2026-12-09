@@ -8,7 +8,7 @@ use std::process::ExitCode;
 
 use clap::{Parser, Subcommand, ValueEnum};
 use evalsuite::classification::{self as cls, Average, MultiClass, Opts, ZeroDivision};
-use evalsuite::{calibration, clinical, generation, qa, regression, stats, Label};
+use evalsuite::{Label, calibration, clinical, generation, qa, regression, stats};
 
 #[derive(Parser)]
 #[command(
@@ -298,11 +298,7 @@ fn render(
         if v.is_nan() {
             "nan".to_owned()
         } else if v.is_infinite() {
-            if v > 0.0 {
-                "inf".into()
-            } else {
-                "-inf".into()
-            }
+            if v > 0.0 { "inf".into() } else { "-inf".into() }
         } else {
             format!("{v:.d$}")
         }
@@ -620,8 +616,12 @@ fn run(cli: Cli) -> Result<(), String> {
                     .collect::<Vec<_>>()
                     .join(", ")
             );
-            println!("diagnostic:  sensitivity, specificity, ppv, npv, lr_positive, lr_negative, diagnostic_odds_ratio, youden_j, accuracy, prevalence");
-            println!("calibration: brier_score, ece, mce, calibration_intercept, calibration_slope, hosmer_lemeshow");
+            println!(
+                "diagnostic:  sensitivity, specificity, ppv, npv, lr_positive, lr_negative, diagnostic_odds_ratio, youden_j, accuracy, prevalence"
+            );
+            println!(
+                "calibration: brier_score, ece, mce, calibration_intercept, calibration_slope, hosmer_lemeshow"
+            );
             println!(
                 "text:        {}",
                 TEXT.iter().map(|x| x.0).collect::<Vec<_>>().join(", ")
@@ -796,9 +796,18 @@ fn run(cli: Cli) -> Result<(), String> {
             let (a, b, c, d) = r.table;
             let pct = (level * 100.0).round();
             render(
-                &format!("EvalSuite diagnostic accuracy (n={}, {pct}% CIs)\n  2×2 table: TP={a}  FP={b}  FN={c}  TN={d}", t.n),
+                &format!(
+                    "EvalSuite diagnostic accuracy (n={}, {pct}% CIs)\n  2×2 table: TP={a}  FP={b}  FN={c}  TN={d}",
+                    t.n
+                ),
                 &rows,
-                &[("n_samples", t.n.into()), ("table", serde_json::json!({"tp": a, "fp": b, "fn": c, "tn": d}))],
+                &[
+                    ("n_samples", t.n.into()),
+                    (
+                        "table",
+                        serde_json::json!({"tp": a, "fp": b, "fn": c, "tn": d}),
+                    ),
+                ],
                 &out,
             )
         }
