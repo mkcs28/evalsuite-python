@@ -15,8 +15,10 @@ A plain `pip install` never picks a pre-release, so production installs only get
 To try the next version early, use `pip install --pre evalsuite-python`, or pin one:
 `pip install "evalsuite-python==3.2.0rc1"`.
 
-**Stability.** Within the 3.x line, public functions and their arguments are not removed or renamed. When
-something has to go, it first warns (a `FutureWarning` naming the replacement) for at least one final release.
+**Stability.** Within the 3.x line, public functions and their arguments are not removed or renamed: a test
+(`tests/test_api_lock.py`) compares the whole public API with a reviewed snapshot on every change. When something
+has to go, it first warns (`EvalSuiteDeprecationWarning`, naming the replacement) and is removed only in the next
+major version; see the [deprecation policy](deprecation.md).
 Numbers produced by a metric only change to fix a bug, and every such change is listed in the
 [changelog](https://github.com/mkcs28/evalsuite-python/blob/main/CHANGELOG.md).
 
