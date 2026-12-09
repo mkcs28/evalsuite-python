@@ -1,7 +1,9 @@
 # Build the sdist, the pure-Python wheel and binary wheels with the compiled core (Linux x86_64/aarch64 glibc and
 # musl, macOS arm64/x86_64, Windows x64/arm64; abi3 for Python >= 3.10), test them, and publish to PyPI when a
-# version tag is pushed (git tag v0.3.1 && git push origin v0.3.1),
+# version tag is pushed (git tag v3.0.0 && git push origin v3.0.0),
 # or when a release is created in the GitHub UI with a new tag (the tag push triggers this workflow).
+# Pre-release tags (v3.1.0a1, v3.1.0b1, v3.1.0rc1) publish as pre-releases: PyPI marks them so, `pip install`
+# skips them unless `--pre` is given, and the GitHub release is marked "Pre-release". See docs/versioning.md.
 # Uses PyPI Trusted Publishing: no API tokens are stored. Configure a publisher on pypi.org for project
 # "evalsuite-python", owner "mkcs28", repository "evalsuite-python", workflow "release.yml", environment "pypi".
 #
@@ -49,8 +51,10 @@ jobs:
             echo "::error::Tag ${GITHUB_REF_NAME} does not match src/evalsuite/version.py ($version). Delete the tag, fix the version and tag again."
             exit 1
           fi
-          if [ "$cargo_version" != "$version" ]; then
-            echo "::error::rust/Cargo.toml ($cargo_version) and src/evalsuite/version.py ($version) differ."
+          # Pre-releases: Python 3.1.0a1 / 3.1.0b1 / 3.1.0rc1 are 3.1.0-alpha.1 / -beta.1 / -rc.1 for Cargo.
+          expected_cargo=$(python -c "import re,sys;v=sys.argv[1];m=re.fullmatch(r'(\d+\.\d+\.\d+)(?:(a|b|rc)(\d+))?',v);print(m.group(1)+('' if not m.group(2) else '-'+{'a':'alpha','b':'beta','rc':'rc'}[m.group(2)]+'.'+m.group(3)))" "$version")
+          if [ "$cargo_version" != "$expected_cargo" ]; then
+            echo "::error::rust/Cargo.toml ($cargo_version) does not match src/evalsuite/version.py ($version; expected $expected_cargo)."
             exit 1
           fi
           echo "version=$version" >> "$GITHUB_OUTPUT"
@@ -179,7 +183,7 @@ jobs:
           TAG: ${{ github.ref_name }}
         run: |
           prerelease=""
-          case "$TAG" in *a*|*b*|*rc*) prerelease="--prerelease";; esac
+          case "$TAG" in *[0-9]a[0-9]*|*[0-9]b[0-9]*|*[0-9]rc[0-9]*) prerelease="--prerelease";; esac
           if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
             # Created in the GitHub UI to make the tag: attach (or replace) the files instead of failing.
             echo "Release $TAG already exists; attaching the built files."
