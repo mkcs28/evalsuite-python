@@ -6,6 +6,10 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [3.0.0] - 2026-12-09
+
+(draft)
+
 ## [2.2.1] - 2026-12-08
 
 Cleanup release. Results are unchanged: the 970 recorded calls of all 340 public functions give identical output,

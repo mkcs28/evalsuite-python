@@ -40,20 +40,13 @@ dependencies = ["numpy>=2.0"]
 [project.optional-dependencies]
 plot = ["matplotlib>=3.8.4"]
 vision = ["pillow>=9"]
-llm = []  # METEOR stemming and SPICE synonyms are built in
 sklearn = ["scikit-learn>=1.4.2"]
 keras = ["keras>=3"]
 lightning = ["lightning>=2"]
 mlflow = ["mlflow>=2"]
 docx = ["python-docx>=1.0"]
-benchmarks = []  # benchmark files are downloaded and read without `datasets`
 wandb = ["wandb>=0.16"]
-# OpenAI, Anthropic and Gemini are called over plain HTTPS: these extras install nothing, kept for old commands
-openai = []
-gemini = []
-anthropic = []
 pandas = ["pandas>=2.2.2"]
-stats = []  # kept for old install commands: clustered_comparison no longer needs statsmodels
 all = ["matplotlib>=3.8.4", "pillow>=9", "nltk>=3.8", "pandas>=2.2.2"]
 dev = [
   "pytest>=7",

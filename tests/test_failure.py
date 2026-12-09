@@ -123,3 +123,10 @@ def test_failure_table_basics():
 def test_bad_inputs(call):
     with pytest.raises(es.InputValidationError):
         call()
+
+
+def test_worst_group_checks_lengths():
+    with pytest.raises(es.InputValidationError, match="y_pred"):
+        es.worst_group("accuracy", Y, P[:5], groups=G)
+    with pytest.raises(es.InputValidationError, match="y_prob"):
+        es.worst_group("roc_auc", Y % 2, groups=G, y_prob=np.ones(3))

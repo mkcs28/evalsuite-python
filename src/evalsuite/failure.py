@@ -362,6 +362,9 @@ def worst_group(
     min_size = as_int(min_size, "min_size", minimum=1, maximum=1_000_000_000)
     yp = None if y_pred is None else to_numpy(y_pred, "y_pred")
     pr = None if y_prob is None else to_numpy(y_prob, "y_prob")
+    for arr, what in ((yp, "y_pred"), (pr, "y_prob")):
+        if arr is not None and (arr.ndim == 0 or arr.shape[0] != n):
+            raise InputValidationError(f"{what} must hold one entry per example ({n}).")
     higher = True
     for mid in registry.list_metrics():
         if mid.split(".")[-1] == name:
