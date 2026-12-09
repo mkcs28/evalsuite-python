@@ -1152,6 +1152,18 @@
      "KEYWORD_ONLY",
      "3"
     ]
+   ],
+   "verdict": [
+    [
+     "self",
+     "POSITIONAL_OR_KEYWORD",
+     ""
+    ],
+    [
+     "digits",
+     "KEYWORD_ONLY",
+     "3"
+    ]
    ]
   }
  },

@@ -80,12 +80,57 @@ class ComparisonResult(ReportMixin):
         pick = max if higher else min
         return str(pick(rows, key=lambda r: r["estimate"])["model"])
 
+    def verdict(self, *, digits: int = 3) -> list[str]:
+        """The comparison in plain sentences: for each metric, how the best model compares with each other model
+        (the difference with its confidence interval and adjusted p-value), and an overall line."""
+        level = f"{round(self.settings['level'] * 100, 6):g}%"
+        out: list[str] = []
+        beaten: dict[str, set[str]] = {m: set() for m in self.models}  # model -> models clearly better than it
+        for metric in self.metrics:
+            info = _info(metric)
+            higher = True if info is None or info.higher_is_better is None else info.higher_is_better
+            best = self.best(metric)
+            for t in (t for t in self.tests if t["metric"] == metric):
+                d = t["difference"]  # model_a − model_b
+                if t["significant"] and d != 0:
+                    a_better = (d > 0) == higher
+                    winner, loser = (t["model_a"], t["model_b"]) if a_better else (t["model_b"], t["model_a"])
+                    beaten[loser].add(winner)
+                if best not in (t["model_a"], t["model_b"]):
+                    continue
+                other = t["model_b"] if t["model_a"] == best else t["model_a"]
+                sign = 1.0 if t["model_a"] == best else -1.0  # as best − other
+                lo, hi = sorted((sign * t["ci_low"], sign * t["ci_high"]))
+                ci = (
+                    f"{sign * d:+.{digits}f}, {level} CI {lo:+.{digits}f} to {hi:+.{digits}f}, "
+                    f"adjusted p = {t['p_adjusted']:.3g}"
+                )
+                if t["significant"] and ((sign * d) > 0) == higher:
+                    out.append(f"{best} is better than {other} on {metric} ({ci}).")
+                else:
+                    out.append(f"{best} and {other} do not differ clearly on {metric} ({ci}).")
+        ahead = [m for m in self.models if not beaten[m]]
+        behind = [m for m in self.models if beaten[m]]
+        if not behind:
+            out.append("Overall: no model is clearly better than another on this test set.")
+        elif len(ahead) == 1:
+            out.append(f"Overall: {ahead[0]} is ahead; {', '.join(behind)} clearly behind on at least one metric.")
+        else:
+            out.append(
+                f"Overall: {', '.join(ahead)} are ahead and not clearly different from each other; "
+                f"{', '.join(behind)} clearly behind on at least one metric."
+            )
+        return out
+
     def summary(self, *, digits: int = 3) -> str:
         level = round(self.settings["level"] * 100, 6)
         lines = [
             f"EvalSuite model comparison (n={self.settings['n_samples']}, {level:g}% CIs, "
             f"{self.settings['n_resamples']} paired bootstrap resamples, {self.settings['correction']} correction)"
         ]
+        if len(self.models) > 1 and self.tests:
+            lines.append("\nVerdict")
+            lines += [f"  {v}" for v in self.verdict(digits=digits)]
         width = max(len(m) for m in self.models)
         for metric in self.metrics:
             lines.append(f"\n{metric}  (best: {self.best(metric)})")
@@ -113,6 +158,7 @@ class ComparisonResult(ReportMixin):
                     "estimates": [dict(r) for r in self.estimates],
                     "tests": [dict(r) for r in self.tests],
                     "settings": dict(self.settings),
+                    "verdict": self.verdict() if len(self.models) > 1 and self.tests else [],
                 }
             ),
         )
