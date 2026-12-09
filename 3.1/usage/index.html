@@ -1,0 +1,2369 @@
+
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+      
+      
+        <link rel="canonical" href="https://mkcs28.github.io/evalsuite-python/3.1/usage/">
+      
+      
+      
+      
+        
+      
+      
+      <link rel="icon" href="../assets/images/favicon.png">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+    
+    
+      
+        <title>EvalSuite usage guide - EvalSuite</title>
+      
+    
+    
+      <link rel="stylesheet" href="../assets/stylesheets/main.57a0d79d.min.css">
+      
+        
+        <link rel="stylesheet" href="../assets/stylesheets/palette.fb2fffe2.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+      
+    
+    
+      <link rel="stylesheet" href="../assets/_mkdocstrings.css">
+    
+    <script>__md_scope=new URL("..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    
+    
+      
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#evalsuite-usage-guide" class="md-skip">
+          Skip to content
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+      <div data-md-color-scheme="default" data-md-component="outdated" hidden>
+        
+      </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Header">
+    <a href=".." title="EvalSuite" class="md-header__button md-logo" aria-label="EvalSuite" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            EvalSuite
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              EvalSuite usage guide
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+        <form class="md-header__option" data-md-component="palette">
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="Dark mode"  type="radio" name="__palette" id="__palette_0">
+    
+      <label class="md-header__button md-icon" title="Dark mode" for="__palette_1" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a4 4 0 0 0-4 4 4 4 0 0 0 4 4 4 4 0 0 0 4-4 4 4 0 0 0-4-4m0 10a6 6 0 0 1-6-6 6 6 0 0 1 6-6 6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12z"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="" data-md-color-scheme="slate" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="Light mode"  type="radio" name="__palette" id="__palette_1">
+    
+      <label class="md-header__button md-icon" title="Light mode" for="__palette_0" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 18c-.89 0-1.74-.2-2.5-.55C11.56 16.5 13 14.42 13 12s-1.44-4.5-3.5-5.45C10.26 6.2 11.11 6 12 6a6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12z"/></svg>
+      </label>
+    
+  
+</form>
+      
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Search" placeholder="Search" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Search">
+        
+        <button type="reset" class="md-search__icon md-icon" title="Clear" aria-label="Clear" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+        <div class="md-search__suggest" data-md-component="search-suggest"></div>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Initializing search
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+      <div class="md-header__source">
+        <a href="https://github.com/mkcs28/evalsuite-python" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    GitHub
+  </div>
+</a>
+      </div>
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+
+<nav class="md-nav md-nav--primary" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href=".." title="EvalSuite" class="md-nav__button md-logo" aria-label="EvalSuite" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    EvalSuite
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/mkcs28/evalsuite-python" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    GitHub
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href=".." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Home
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../getting-started/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Getting started
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3" >
+        
+          
+          <label class="md-nav__link" for="__nav_3" id="__nav_3_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Guides
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Guides
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../guides/conformal/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Conformal prediction
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../guides/data-quality/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Data quality and leakage
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../guides/checklists/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Reporting checklists
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../guides/llm/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    LLMs and AI systems
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../guides/workflow/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Workflow: tests, history and CI
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../versioning/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Version numbers
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../metrics/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Metric catalogue
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../modules/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Module notes
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../parity/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Parity with reference libraries
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../deprecation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Deprecation policy
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_9" >
+        
+          
+          <label class="md-nav__link" for="__nav_9" id="__nav_9_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    API reference
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_9_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_9">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    API reference
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../api/core/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Evaluate, compare, intervals
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../api/classification/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Classification and regression metrics
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../api/calibration/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Calibration and recalibration
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../api/clinical/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Clinical and survival
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../api/comparisons/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Comparisons, agreement and Bayesian
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../api/data/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Data quality, drift and forecasting
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../api/llm/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    LLM and AI systems
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../api/vision/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Computer vision
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../api/reports/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Reports, workflow and cache
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#installation" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Installation
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Installation">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#rust" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Rust
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#javascript-c-r-and-julia" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        JavaScript, C, R and Julia
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#why-evalsuite" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Why EvalSuite
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#quick-start" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Quick start
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#comparing-models" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Comparing models
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#clinical-evaluation" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Clinical evaluation
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#calibration" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Calibration
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#statistical-tests" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Statistical tests
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#segmentation" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Segmentation
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#object-detection" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Object detection
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#llm-evaluation" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LLM evaluation
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#llm-systems" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LLM systems
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#confidence-intervals-and-baselines-by-default" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Confidence intervals and baselines by default
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#report-cards-tripodai-model-cards" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Report cards (TRIPOD+AI, model cards)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#llm-leaderboards" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LLM leaderboards
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#monitoring" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Monitoring
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#integrations" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Integrations
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#planning-a-test-set" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Planning a test set
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#clustered-data" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Clustered data
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#fairness" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Fairness
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#survival-analysis" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Survival analysis
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#multi-label-and-ranking" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Multi-label and ranking
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#forecasting" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Forecasting
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#drift" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Drift
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#agreement-studies" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Agreement studies
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#bayesian-comparison" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Bayesian comparison
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#llm-judges-rubrics-and-rag" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LLM judges, rubrics and RAG
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#one-html-report" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        One HTML report
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#evaluation-in-pull-requests" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Evaluation in pull requests
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#classification-report" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Classification report
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#plots" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Plots
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#exports" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Exports
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#cache" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Cache
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#command-line" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Command line
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#performance" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Performance
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#metrics-in-this-release" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Metrics in this release
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#conventions" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Conventions
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#development" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Development
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#links" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Links
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#credits" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Credits
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#license" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        License
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+
+<h1 id="evalsuite-usage-guide">EvalSuite usage guide</h1>
+<p><a href="https://github.com/mkcs28/evalsuite-python/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/mkcs28/evalsuite-python/actions/workflows/ci.yml/badge.svg" /></a>
+<a href="https://pypi.org/project/evalsuite-python/"><img alt="PyPI" src="https://img.shields.io/pypi/v/evalsuite-python" /></a>
+<a href="https://pypi.org/project/evalsuite-python/"><img alt="Python" src="https://img.shields.io/pypi/pyversions/evalsuite-python" /></a>
+<a href="https://scorecard.dev/viewer/?uri=github.com/mkcs28/evalsuite-python"><img alt="OpenSSF Scorecard" src="https://api.scorecard.dev/projects/github.com/mkcs28/evalsuite-python/badge" /></a>
+<a href="#license"><img alt="License: MIT OR Apache-2.0" src="https://img.shields.io/badge/License-MIT%20OR%20Apache--2.0-blue.svg" /></a></p>
+<p><strong>Unified, reproducible evaluation for machine learning, LLM and research.</strong></p>
+<p>EvalSuite brings classification, regression, clinical, statistical, segmentation and object-detection
+evaluation into one consistent, validated, documented framework.</p>
+<blockquote>
+<p><strong>On an older version? Upgrade once:</strong> <code>pip install -U evalsuite-python</code>. From 1.1.2 on, EvalSuite tells you
+when a newer release is out (<code>evalsuite upgrade</code>).</p>
+<p><strong>Status: stable (3.0.0).</strong> <a href="https://github.com/mkcs28/evalsuite-python/blob/main/notebooks/README.md">Example notebooks</a> (Colab) ·
+<a href="https://evalsuite-nine.vercel.app/tools">in-browser tools</a> · <a href="https://github.com/mkcs28/evalsuite-python/blob/main/CHANGELOG.md">changelog</a></p>
+</blockquote>
+<p><strong>What's new</strong></p>
+<ul>
+<li><strong>3.1.0a1</strong> (pre-release) — Python 3.12+; Rust 1.95+ (edition 2024) for source builds; Node 26+ for the npm
+  package (pre-releases under the npm tag <code>next</code>); bootstrap intervals of MAE, RMSE, R² and the other regression
+  metrics run on every core (identical intervals); resamples spread across threads on free-threaded Python;
+  getting-started page.</li>
+<li><strong>3.0.0</strong> — new version baseline; failure analysis (<code>es.failure_report</code>, <code>es.top_confusions</code>,
+  <code>es.likely_label_errors</code>, <code>es.worst_group</code>, ...); plain-English verdict from <code>es.compare</code>; locked public API;
+  streaming ROC AUC 2.2× faster than scikit-learn.</li>
+<li><strong>2.2.1</strong> — metric catalogue moved to a data file (<code>docs/metrics.md</code> generated from it); 2,000 fewer lines;
+  faster JSON-lines reading with orjson when installed; clean CLI errors for missing files.</li>
+<li><strong>2.2.0</strong> — about 3,600 fewer lines with the same API and identical results; BLEU / ROUGE bootstrap
+  70–120× faster; Cliff's delta and surface distances faster; notes on small test sets and rare classes in
+  <code>evaluate()</code>; housekeeping after upgrades.</li>
+<li><strong>2.1.9</strong> — Python 3.10+ and NumPy 2.0+; <code>import evalsuite</code> in about 10 ms; bootstrap intervals for
+  regression metrics, Cohen's kappa, log loss and Brier score 3–30× faster (identical intervals); did-you-mean
+  hints for misspelled options; results can be pickled and rebuilt from JSON.</li>
+<li><strong>2.1.8</strong> — no metric slower than its reference library any more (CI floor raised to 1.0×): bootstrap
+  intervals for confusion-matrix metrics about 20× faster (f1 BCa 240 ms → 10 ms, identical intervals), CRPS
+  faster than properscoring from 10 forecasts, faster Nemenyi, Bayesian correlated t-test and Krippendorff's
+  alpha; messy inputs get clear errors; a weekly fuzz run; tests against published worked examples.</li>
+<li><strong>2.1.7</strong> — security: credentials never follow redirects to another host, size limits on downloads and
+  replies, a Parquet reader hardened against hostile files (fuzzed with 100,000 corrupted files), a private
+  cache folder, and a security job in CI (bandit, zizmor, cargo-audit, fuzzing).</li>
+<li><strong>2.1.6</strong> — bug clean from fuzzing every public function: no hangs on huge resample counts, and every bad
+  option now gets a clear error naming the argument (fuzzing findings 567 → 160, no hangs or crashes left).</li>
+<li><strong>2.1.5</strong> — ranks in the Rust core (every rank-based statistic about 4× faster on large data), decision curves
+  12× faster than the textbook loop, confidence AUROC 4.8× faster than scikit-learn, faster code complexity.</li>
+<li><strong>2.1.4</strong> — one-call LLM evaluation (<code>evalsuite run gsm8k -m openai:…</code>, <code>run_judge</code>, <code>run_rubric</code>), 11 more
+  benchmarks (HellaSwag, MMLU-Pro, GPQA, MATH-500, …), Azure / Cohere / Groq / DeepSeek / OpenRouter and other
+  providers, CRPS up to 2.8× faster than properscoring, a parity page and a CI speed gate.</li>
+<li><strong>2.1.3</strong> — LLM evaluation without other libraries: METEOR's Porter stemmer, SPICE's WordNet synonyms (a
+  bundled table), plain-HTTPS calls to OpenAI / Anthropic / Gemini, and benchmark loading with EvalSuite's own
+  Parquet reader replace NLTK, POT, the provider SDKs and <code>datasets</code> (each checked to give identical results).
+  CRPS and Clopper–Pearson intervals run in the Rust core (bit-identical; 1.2–2× faster than properscoring,
+  about 6× faster than statsmodels); conda recipe carries the release's sha256.</li>
+<li><strong>2.1.2</strong> — bug fixes from fuzzing every public function (a NaN probability could hang <code>report_card</code>),
+  2.1.1's slowdowns removed (MoverScore 3.5× faster than 2.1.0, isotonic recalibration 2× faster), and
+  updated Rust dependencies.</li>
+<li><strong>2.1.1</strong> — NumPy is the only dependency: distributions, statistical tests, nearest-neighbour search,
+  optimal transport and the GEE / mixed models are now EvalSuite's own code, checked against SciPy, statsmodels
+  and pandas; results unchanged; <code>import</code> and first test about 3.5× faster.</li>
+<li><strong>2.1</strong> — interactive HTML reports; <code>es.explain</code>; a pytest plugin (<code>assert_metric</code>) and evaluation history with
+  regression checks in the CLI and the GitHub Action; streaming evaluation for data larger than memory; subgroup
+  failure search; conformal risk control, multi-label and time-series conformal; GEE / mixed-model comparison
+  for clustered data; decision-curve and survival intervals, survival calibration; TRIPOD-LLM and DECIDE-AI
+  checklists; <code>data_issues</code>, multi-label and regression label issues, annotator reports; panoptic quality and
+  keypoint AP; Gemini, Mistral and local OpenAI-compatible models in <code>run_model</code>.</li>
+<li><strong>2.0</strong> — conformal prediction (LAC / APS / RAPS sets, absolute / normalized / CQR intervals, per-group
+  coverage); <code>evalsuite report data.csv</code> works out the task and writes a full HTML report; leakage checks
+  (exact and near duplicates, shared IDs, text near-duplicates, target leakage), label-issue finding
+  (cleanlab-exact) and dataset cards; STARD and CONSORT-AI checklists next to TRIPOD+AI; non-inferiority,
+  equivalence (TOST), Nemenyi with critical-difference plots, NRI / IDI, external validation, forest plots and
+  IPW metrics; LLM runs with caching (<code>run_model</code>), agent, conversation and cost–quality reports and a
+  contamination check; MLflow / W&amp;B logging, an evaluation history with regression checks, <code>evalsuite serve</code>,
+  <code>df.evalsuite</code>; did-you-mean errors and notebook display for every report; a docs site, conda recipe, signed
+  build provenance and an SBOM.</li>
+<li><strong>1.4</strong> — a cache you can see and clear (<code>evalsuite cache info</code> / <code>clear</code>), cleared automatically (unused for
+  90 days or beyond 2 GB); a package-wide fuzz: non-numeric input now raises a clear <code>InputValidationError</code>
+  naming the argument in every function, and wrong argument types are explained; every feature area loads
+  without SciPy, pandas or Matplotlib until used.</li>
+<li><strong>1.3.5</strong> — a deep clean of the 1.3 modules (ranking counts a document once and rejects NaN scores, temperature
+  scaling maps string labels to the right columns, clearer errors on degenerate data, <code>to_html</code> on every report)
+  and bounded memory: bootstrap intervals on 100,000 rows peak at about 90 MB instead of 1.6 GB, with identical
+  results.</li>
+<li><strong>1.3</strong> — a calibration suite (Platt, isotonic, temperature, beta and histogram recalibration; bootstrap
+  intervals in <code>calibration_report</code>), multi-label and ranking reports (trec_eval-exact nDCG, AP, MRR with
+  intervals and randomization tests), forecasting (MASE, RMSSE, pinball loss, interval score, CRPS,
+  Diebold–Mariano), a feature-by-feature drift report, agreement studies (all six ICC forms, Bland–Altman,
+  Lin's CCC) and Bayesian model comparison (probability that A beats B, region of practical equivalence).</li>
+<li><strong>1.2.1</strong> — <code>import evalsuite</code> loads only what you use (about 30 ms, no NumPy until needed); faster cluster
+  bootstrap, concordance index (compiled core), judge and fairness reports; a deep clean of the 1.2 modules.</li>
+<li><strong>1.2</strong> — LLM evaluation and research-grade statistics: benchmark presets (GSM8K, MMLU, ARC, TruthfulQA,
+  HumanEval) for the leaderboard, a judge report (win rates, position / length / self-preference bias, agreement
+  with humans), rubric reports, an end-to-end RAG report that blames each failure on retrieval or generation, a
+  single-file HTML report; sample-size and power planning, cluster-bootstrap intervals (<code>clusters=</code>), a fairness
+  report (gaps with intervals, intersectional groups) and survival metrics (C-index, time-dependent AUC,
+  integrated Brier score); a GitHub Action that comments results on pull requests.</li>
+<li><strong>1.1.2</strong> — a once-a-day notice when a newer release exists, and a one-command upgrade (<code>evalsuite upgrade</code>
+  or <code>es.upgrade()</code>); every README refreshed with current benchmark numbers.</li>
+<li><strong>1.1.1</strong> — hardening: every engine metric fuzzed (no crashes on malformed input), NaN / Infinity preserved in
+  every language, bug fixes in <code>evaluate()</code>'s task detection, 2.4–6× faster engine bootstrap intervals.</li>
+<li><strong>1.1</strong> — the engine everywhere: clinical, calibration, retrieval and segmentation metrics with confidence
+  intervals in JavaScript, C, R and Julia; an R source package; Colab notebooks; BLEU and HD95 faster than the
+  Python path.</li>
+<li><strong>1.0</strong> — <code>evaluate()</code> reports confidence intervals by default and tests against a baseline; an LLM
+  leaderboard that knows when models are tied; scikit-learn, Hugging Face, Keras, Lightning, MLflow and W&amp;B
+  integrations; monitoring with drift alerts; TRIPOD+AI and model-card report cards; npm (WebAssembly), C, R
+  and Julia bindings.</li>
+<li><strong>0.8</strong> — a full Rust edition on crates.io (<a href="https://crates.io/crates/evalsuite"><code>evalsuite</code></a>) and the
+  <code>evalsuite-cli</code> command. <strong>0.6–0.7</strong> — a compiled, multithreaded Rust core with identical results.
+  <strong>0.5</strong> — LLM systems (safety, robustness, agents, code, long context, efficiency). <strong>0.1–0.4</strong> —
+  classification, regression, clinical, statistics, vision and LLM evaluation.</li>
+</ul>
+<h2 id="installation">Installation</h2>
+<pre><code class="language-bash">pip install evalsuite-python
+</code></pre>
+<p>To move to the newest release later, run <code>evalsuite upgrade</code> (or <code>pip install -U evalsuite-python</code>). pip never
+replaces an installed package on its own, so EvalSuite prints a one-line notice, at most once a day, when a
+newer release is on PyPI; the check runs in the background and never slows <code>import evalsuite</code>
+(<code>EVALSUITE_NO_UPDATE_CHECK=1</code> turns it off; it is always off in CI). <code>es.check_for_update()</code> and
+<code>evalsuite version --check</code> report the installed and latest versions.</p>
+<p>The package is installed as <code>evalsuite-python</code> and imported as <code>evalsuite</code>:</p>
+<pre><code class="language-python">import evalsuite as es
+</code></pre>
+<p>EvalSuite has a <strong>compiled core written in Rust</strong>. pip installs a prebuilt wheel on Linux (x86_64, aarch64;
+glibc and musl), macOS (Apple silicon, Intel) and Windows (x64, arm64) for Python 3.12 and later, so no compiler
+is needed. Anywhere else pip falls back to a pure-Python wheel that gives exactly the same results, more slowly.
+<code>evalsuite._native.backend()</code> says which one is in use (<code>"rust"</code> or <code>"python"</code>), and
+<code>EVALSUITE_PURE_PYTHON=1</code> selects the Python implementations on any install.</p>
+<p>The core runs independent examples (sentences, images, classes, resamples) in parallel on all CPU cores; set
+<code>EVALSUITE_NUM_THREADS</code> to cap the number of threads. Results never depend on the thread count: sums are always
+taken in example order. Bootstrap functions (<code>bootstrap_ci</code>, <code>paired_bootstrap_test</code>, <code>compare</code>) and
+<code>weat_effect_size</code> accept <code>resampling="native"</code> to draw resamples (or permutations) in the core (seeded
+xoshiro256++): reproducible with <code>random_state</code> and faster on large inputs, but a different random stream from
+the default NumPy one, so interval endpoints and p-values differ slightly (statistically equivalent).</p>
+<h3 id="rust">Rust</h3>
+<p>The same metrics are available as a pure-Rust crate, verified against this package on 36,514 recorded cases,
+and as a standalone command (<code>cargo install evalsuite-cli</code>):</p>
+<pre><code class="language-toml">[dependencies]
+evalsuite = &quot;1.1&quot;
+</code></pre>
+<pre><code class="language-rust">let acc = evalsuite::classification::accuracy(&amp;[1, 0, 1, 1], &amp;[1, 0, 0, 1], None).unwrap(); // 0.75
+</code></pre>
+<pre><code class="language-bash">evalsuite evaluate preds.csv --y-true label --y-pred pred --y-prob score
+</code></pre>
+<p>See <a href="https://github.com/mkcs28/evalsuite-python/blob/main/rust/evalsuite/README.md">rust/evalsuite/README.md</a> for the module list, performance and the few
+documented differences, and <a href="https://github.com/mkcs28/evalsuite-python/blob/main/rust/evalsuite-cli/README.md">rust/evalsuite-cli/README.md</a> for the command
+(<code>evalsuite upgrade</code> installs its latest release).</p>
+<h3 id="javascript-c-r-and-julia">JavaScript, C, R and Julia</h3>
+<p>One engine, the same numbers in every language (<a href="https://github.com/mkcs28/evalsuite-python/blob/main/bindings/README.md">bindings/README.md</a>):</p>
+<pre><code class="language-js">// npm install evalsuite@latest
+const es = require(&quot;evalsuite&quot;);
+es.evaluate(&quot;roc_auc&quot;, { y_true: [0, 0, 1, 1], y_prob: [0.1, 0.4, 0.35, 0.8], ci: &quot;analytic&quot; });
+// { metric: &quot;roc_auc&quot;, value: 0.75, ci_low: ..., ci_high: ..., ci_method: &quot;delong&quot; }
+</code></pre>
+<pre><code class="language-r">library(evalsuite)  # install.packages from the release tarball or R-universe
+es_metric(&quot;f1&quot;, y_true = c(0, 1, 1, 0), y_pred = c(0, 1, 0, 0))
+</code></pre>
+<p>C (<code>evalsuite.h</code>, <code>-levalsuite_c</code>) and Julia (<code>EvalSuite.metric("f1"; y_true=..., y_pred=...)</code>) take the same
+arguments. Metrics: classification, clinical, calibration, regression, text, retrieval, segmentation, drift
+and the leaderboard, with <code>ci: "analytic"</code> or <code>"bootstrap"</code> intervals.</p>
+<h2 id="why-evalsuite">Why EvalSuite</h2>
+<ul>
+<li><strong>One consistent API.</strong> Every metric returns a result object that behaves like a number and exports to
+  JSON, pandas, Markdown and LaTeX.</li>
+<li><strong>Explicit conventions.</strong> Averaging, label order, the positive class and zero-division behaviour are stated
+  and recorded in every result, never silently assumed.</li>
+<li><strong>Validated.</strong> Each metric is tested against scikit-learn where definitions coincide, plus property-based
+  tests and edge cases.</li>
+<li><strong>Documented.</strong> Every metric carries its definition, formula, range, input requirements and references,
+  available programmatically through <code>metric_info()</code>.</li>
+<li><strong>Efficient.</strong> <code>evaluate()</code> validates inputs once and computes the confusion matrix once for all metrics.</li>
+<li><strong>Lightweight.</strong> Requires only NumPy. Every formula (distributions, tests, k-d tree, mixed models) is written
+  in EvalSuite itself; pandas is optional (for <code>to_dataframe()</code> and Parquet files).</li>
+</ul>
+<h2 id="quick-start">Quick start</h2>
+<pre><code class="language-python">import evalsuite as es
+
+y_true = [0, 1, 1, 0, 1, 0]
+y_pred = [0, 1, 0, 0, 1, 1]
+y_prob = [0.1, 0.9, 0.4, 0.2, 0.8, 0.6]
+
+result = es.evaluate(y_true, y_pred, y_prob=y_prob)
+print(result.summary())
+
+result[&quot;f1&quot;]  # MetricResult(f1=0.666667)
+f&quot;{result['mcc']:.3f}&quot;  # '0.333'
+result.to_latex(caption=&quot;Test-set performance&quot;)
+result.to_dataframe()
+
+es.f1(y_true, y_pred)  # individual metrics
+es.roc_auc(y_true, y_prob)
+es.metric_info(&quot;classification.mcc&quot;).formula  # documentation
+es.list_metrics(&quot;regression&quot;)
+</code></pre>
+<h2 id="comparing-models">Comparing models</h2>
+<pre><code class="language-python">result = es.compare(
+    y_true,
+    {&quot;logistic&quot;: pred_lr, &quot;forest&quot;: pred_rf, &quot;boosting&quot;: pred_gb},
+    probabilities={&quot;logistic&quot;: prob_lr, &quot;forest&quot;: prob_rf, &quot;boosting&quot;: prob_gb},
+    random_state=0,
+)
+print(result.summary())  # estimates with 95% CIs, paired tests, Holm-adjusted p-values
+result.to_latex(label=&quot;tab:models&quot;)
+
+es.bootstrap_ci(&quot;f1&quot;, y_true, y_pred, average=&quot;macro&quot;, random_state=0)  # BCa interval for any metric
+es.accuracy_ci(y_true, y_pred)  # Wilson interval
+es.delong_test(y_true, prob_a, prob_b)  # two correlated AUCs
+es.mcnemar_test(y_true, pred_a, pred_b)
+</code></pre>
+<p>Every model is evaluated on the same bootstrap resamples, so differences are paired. Accuracy is compared
+with McNemar's test, binary ROC AUC with DeLong's test and other metrics with a paired bootstrap test;
+p-values are adjusted for multiple comparisons (Holm by default).</p>
+<h2 id="clinical-evaluation">Clinical evaluation</h2>
+<pre><code class="language-python">report = es.diagnostic_report(y_true, y_pred)  # binary test vs reference standard
+print(report)
+# Sensitivity, specificity, PPV, NPV (Wilson CIs), LR+ and LR− (log CIs, Simel 1991),
+# diagnostic odds ratio (Woolf), Youden's J, accuracy and prevalence
+
+es.lr_positive(y_true, y_pred)
+es.youden_j(y_true, y_pred)
+
+dca = es.decision_curve(y_true, {&quot;model&quot;: y_prob})  # net benefit vs treat all / treat none
+dca.useful_range()  # thresholds where the model beats both
+es.plot.decision_curve(y_true, {&quot;model&quot;: y_prob})
+</code></pre>
+<p>Ratios that divide by zero are <code>inf</code> or NaN with a warning, never 0.</p>
+<h2 id="calibration">Calibration</h2>
+<pre><code class="language-python">es.calibration_report(y_true, y_prob)  # Brier, ECE, MCE, intercept, slope, Hosmer–Lemeshow
+es.calibration_slope(y_true, y_prob)  # ideal 1; &lt; 1 means predictions are too extreme
+es.calibration_intercept(y_true, y_prob)  # ideal 0 (calibration-in-the-large)
+es.hosmer_lemeshow(y_true, y_prob, n_groups=10)
+es.calibration_report(y_true, y_prob, n_resamples=1000)  # the same, with bootstrap intervals
+
+cal = es.recalibrate(y_true[:100], y_prob[:100], method=&quot;isotonic&quot;)  # or platt, temperature, beta, histogram
+calibrated = cal(y_prob[100:])  # fit on held-out data, apply to new predictions
+</code></pre>
+<p>Recalibration maps match scikit-learn (Platt, isotonic) and <code>betacal</code>; temperature scaling also takes a
+multiclass probability matrix.</p>
+<h2 id="statistical-tests">Statistical tests</h2>
+<pre><code class="language-python">es.t_test(scores_a, scores_b)  # Welch by default; mean difference with CI and Cohen's d
+es.paired_t_test(fold_scores_a, fold_scores_b)
+es.wilcoxon_test(fold_scores_a, fold_scores_b)  # with matched-pairs rank-biserial r
+es.mann_whitney_test(a, b)  # with rank-biserial r
+es.friedman_test(scores_a, scores_b, scores_c)  # with Kendall's W
+es.kruskal_wallis_test(g1, g2, g3)
+es.shapiro_wilk_test(residuals)
+es.chi_square_test(table)  # with Cramér's V
+es.fisher_exact_test([[8, 2], [1, 5]])
+es.adjust_pvalues(p_values, method=&quot;hochberg&quot;)  # also holm, bonferroni, bh, by
+</code></pre>
+<p>Every test returns a <code>TestResult</code> with the statistic, p-value and an effect size, computed by EvalSuite's own
+distribution functions and checked against SciPy and statsmodels in the test suite.</p>
+<h2 id="segmentation">Segmentation</h2>
+<pre><code class="language-python"># label masks: one 2-D image, or images on the first axis (N, H, W) / (N, D, H, W), or a list of masks
+es.dice(y_true, y_pred)  # macro over classes, pixel counts summed over the dataset
+es.iou(y_true, y_pred, average=None)  # per class; classes absent from both masks are NaN, not 0
+es.miou(y_true, y_pred, ignore_index=255)
+es.dice(y_true, y_pred, aggregate=&quot;image&quot;)  # mean of per-image scores (medical imaging convention)
+es.boundary_iou(y_true, y_pred)  # Cheng et al. 2021
+es.hausdorff_distance(y_true, y_pred, percentile=95, spacing=(0.8, 0.8))  # HD95 in mm
+
+report = es.segmentation_report(y_true, y_pred, class_names={0: &quot;background&quot;, 1: &quot;liver&quot;})
+print(report)  # mIoU, Dice, pixel accuracy, Boundary IoU, HD95, ASSD + per-class table
+es.plot.segmentation(image, y_true[0], y_pred[0])  # prediction fill, truth outline
+es.plot.per_class(report, metric=&quot;iou&quot;)  # per-class bars (also takes a detection report)
+</code></pre>
+<h2 id="object-detection">Object detection</h2>
+<pre><code class="language-python">y_true = [{&quot;boxes&quot;: [[x1, y1, x2, y2], ...], &quot;labels&quot;: [3, ...]}, ...]  # one dict per image
+y_pred = [{&quot;boxes&quot;: [...], &quot;labels&quot;: [...], &quot;scores&quot;: [...]}, ...]
+
+report = es.detection_report(y_true, y_pred)  # the 12 COCO numbers + AP per class
+report[&quot;map&quot;], report[&quot;map_50&quot;], report[&quot;mar_100&quot;]
+es.mean_average_precision(y_true, y_pred, iou_threshold=0.5)  # mAP@.50
+es.average_precision_detection(y_true, y_pred, interpolation=&quot;voc&quot;)  # per class, VOC-style
+es.box_iou(boxes_a, boxes_b, box_format=&quot;xywh&quot;)
+y_true, y_pred = es.from_coco(&quot;instances_val.json&quot;, &quot;detections.json&quot;)
+es.plot.detection_pr(y_true, y_pred)
+</code></pre>
+<p>The COCO protocol (crowd regions, area ranges, max detections, 101-point interpolation) matches
+<code>pycocotools</code> to the last digit in the test suite.</p>
+<p>Models can be compared over the same images with intervals and paired tests, as for every other task:
+<code>es.compare(y_true, {"unet": masks_a, "deeplab": masks_b})</code> resamples images; for detection it compares
+mAP.</p>
+<h2 id="llm-evaluation">LLM evaluation</h2>
+<pre><code class="language-python">es.bleu(references, predictions)  # sacreBLEU-identical; also chrf, ter, rouge_l, meteor, cider
+es.text_report(references, predictions)  # BLEU, chrF(++), TER, ROUGE, METEOR, EM, token F1 at once
+es.bertscore(ref_token_embs, pred_token_embs)  # from your encoder's embeddings; also mauve, moverscore
+es.model_score(refs, preds, scorer=comet_fn)  # any learned metric or judge, with intervals and compare
+es.faithfulness(claim_verdicts)  # also hallucination_rate, citation_recall, answer_correctness
+es.bradley_terry(comparisons, scale=&quot;elo&quot;)  # also win_rate, elo_ratings, krippendorff_alpha
+es.ndcg_at_k(relevant, retrieved, k=10)  # also mrr, context_precision, context_recall
+es.json_schema_compliance(outputs, schema)  # also tool_call_f1, instruction_compliance_rate
+es.pass_at_k(n_samples, n_correct, k=10)  # also benchmark_accuracy(..., style=&quot;gsm8k&quot;)
+es.compare(references, {&quot;a&quot;: preds_a, &quot;b&quot;: preds_b}, metrics=[&quot;bleu&quot;, &quot;rouge_l&quot;])  # paired over examples
+es.plot.ratings(comparisons)  # Bradley–Terry leaderboard with intervals; also win_matrix, text_scores
+es.spice(reference_tuples, candidate_tuples)  # scene-graph F-score; parser= for captions, synonyms=&quot;wordnet&quot;
+</code></pre>
+<h2 id="llm-systems">LLM systems</h2>
+<p>Safety, robustness, uncertainty, agents, multilingual, code, long context and serving cost. The verdicts
+these take (harmful or not, test passed or not, confidence) come from your own judge, classifier or sandbox;
+EvalSuite turns them into rates with Wilson intervals and breakdowns. PII detection, CodeBLEU, cyclomatic
+complexity and the maintainability index (identical to radon) are computed from the text itself, and
+EvalSuite never executes generated code.</p>
+<pre><code class="language-python">import evalsuite as es
+
+es.harmful_response_rate([True, False, False, True], harmful_prompt=[True, True, False, True])
+es.over_refusal_rate(refused=[True, False, True], should_refuse=[True, False, False])
+es.pii_leakage_rate([&quot;mail me at a@b.io&quot;, &quot;nothing here&quot;])  # e-mail, phone, Luhn-checked cards, IPs
+es.paraphrase_consistency([[&quot;Paris&quot;, &quot;paris&quot;], [&quot;4&quot;, &quot;5&quot;, &quot;4&quot;]])
+es.aurc(correct=[True, True, False, True], confidence=[0.9, 0.8, 0.7, 0.4])  # also selective_risk
+es.plan_adherence(plans=[[&quot;search&quot;, &quot;read&quot;, &quot;answer&quot;]], executed=[[&quot;search&quot;, &quot;answer&quot;]])
+es.language_parity({&quot;en&quot;: [1, 1, 0, 1], &quot;sw&quot;: [1, 0, 0, 1]})
+es.codebleu([&quot;def add(a, b):\n    return a + b&quot;], [&quot;def add(x, y):\n    return x + y&quot;])
+es.code_complexity([&quot;def f(x):\n    return 1 if x else 0&quot;])  # cyclomatic complexity + maintainability
+es.needle_in_haystack(correct=[1, 0, 1, 1], context_lengths=[4000, 4000, 8000, 8000], depths=[0, 0.5, 0, 0.5])
+es.time_to_first_token(request_times=[0.0, 1.0], first_token_times=[0.21, 1.35])
+es.inference_cost([1200, 800], [300, 150], input_price=3.0, output_price=15.0)  # prices per 1M tokens
+</code></pre>
+<h2 id="confidence-intervals-and-baselines-by-default">Confidence intervals and baselines by default</h2>
+<pre><code class="language-python">result = es.evaluate(y_true, new_pred, y_prob=new_prob, baseline_pred=old_pred, baseline_prob=old_prob)
+print(result.summary())
+# Random forest vs logistic regression, breast-cancer test split (notebooks/01):
+#   Accuracy     0.9430  (0.9049–0.9664)  -0.0044 vs baseline (p=1.000, mcnemar-exact)
+#   ROC AUC      0.9833  (0.9637–1.0000)  -0.0097 vs baseline (p=0.285, delong)
+#   Brier score  0.0375  (0.0216–0.0535)  -0.0001 vs baseline (p=0.989, paired-bootstrap)
+</code></pre>
+<p>Intervals are analytic by default (Wilson, DeLong, Student-t; no extra cost), <code>ci="bootstrap"</code> for any metric,
+<code>ci=False</code> to turn them off; baseline tests are paired and Holm-adjusted.</p>
+<h2 id="report-cards-tripodai-model-cards">Report cards (TRIPOD+AI, model cards)</h2>
+<pre><code class="language-python">card = es.report_card(y_true, y_prob, threshold=0.2, groups=site, group_name=&quot;site&quot;)
+print(card.paragraph())  # results paragraph with intervals, ready for a paper
+card.to_markdown()
+card.to_latex()
+# card.to_docx(&quot;performance.docx&quot;)  # Word: pip install &quot;evalsuite-python[docx]&quot;
+</code></pre>
+<p>Discrimination, calibration, Brier score, threshold measures, net benefit and subgroup performance, plus the
+TRIPOD+AI checklist; <code>standard="model-card"</code> fills a model card's quantitative sections.</p>
+<h2 id="llm-leaderboards">LLM leaderboards</h2>
+<pre><code class="language-python">board = es.leaderboard({&quot;model-a&quot;: &quot;runs/a.jsonl&quot;, &quot;model-b&quot;: &quot;runs/b.jsonl&quot;}, scorer=&quot;gsm8k&quot;)
+print(board.summary())  # ranks shared when differences are not significant (McNemar, Holm)
+</code></pre>
+<p>Scorers (exact match, GSM8K, boxed, choice, numeric, ...), per-category tables, contamination and LLM-judge
+position checks; also <code>evalsuite leaderboard runs/*.jsonl</code> and the <a href="https://evalsuite-nine.vercel.app/tools">in-browser tool</a>.</p>
+<h2 id="monitoring">Monitoring</h2>
+<pre><code class="language-python">mon = es.Monitor(
+    window=1000, alerts={&quot;roc_auc&quot;: (&quot;&lt;&quot;, 0.8), &quot;psi&quot;: (&quot;&gt;&quot;, 0.25)}, reference_scores=validation_probabilities
+)
+alerts = mon.update(y_true_batch, y_pred=pred_batch, y_prob=prob_batch)
+</code></pre>
+<p>Sliding-window metrics, PSI and Kolmogorov–Smirnov drift (also before labels arrive, with <code>observe</code>), alert
+callbacks and <code>snapshot()</code> with intervals.</p>
+<h2 id="integrations">Integrations</h2>
+<pre><code class="language-python">from evalsuite import integrations as ei
+
+cross_val_score(model, X, y, scoring=ei.sklearn_scorer(&quot;mcc&quot;))
+Trainer(..., compute_metrics=ei.hf_compute_metrics([&quot;accuracy&quot;, &quot;f1&quot;]))
+model.fit(X, y, callbacks=[ei.keras_callback(X_val, y_val)])
+ei.log_mlflow(result)
+ei.log_wandb(result)
+</code></pre>
+<h2 id="planning-a-test-set">Planning a test set</h2>
+<pre><code class="language-python">es.sample_size_two_proportions(0.80, 0.83, discordance=0.10)  # items to detect +3 points between two models
+es.sample_size_proportion(0.9, 0.02)  # items for accuracy ± 2 points
+es.sample_size_auc(0.85, prevalence=0.2, half_width=0.03)  # positives and negatives for an AUC interval
+es.power_two_proportions(500, 0.80, 0.83, discordance=0.10)  # power with the items you have
+</code></pre>
+<h2 id="clustered-data">Clustered data</h2>
+<p>Several scans per patient, several questions per document or several sites make ordinary intervals too narrow.
+Pass the cluster of each row and every interval and baseline test resamples whole clusters:</p>
+<pre><code class="language-python">patient = np.repeat(np.arange(40), 5)  # 200 rows, 5 per patient
+result = es.evaluate(y_true, y_pred, clusters=patient)
+es.bootstrap_ci(&quot;roc_auc&quot;, y_true, y_prob=y_prob, clusters=patient)
+</code></pre>
+<h2 id="fairness">Fairness</h2>
+<pre><code class="language-python">group = np.where(np.arange(200) % 3 == 0, &quot;A&quot;, &quot;B&quot;)
+report = es.fairness_report(y_true, y_pred, y_prob, groups={&quot;group&quot;: group})
+print(report.summary())  # per-group rates with CIs, parity / equalized-odds gaps with CIs, Holm-adjusted tests
+</code></pre>
+<p>Several attributes give intersectional groups (<code>groups={"sex": sex, "age": age}</code>); gap definitions match
+Fairlearn's.</p>
+<h2 id="survival-analysis">Survival analysis</h2>
+<pre><code class="language-python">time = np.arange(1, 201) * 0.5
+event = np.arange(200) % 4 != 0
+risk = -time + np.sin(np.arange(200))
+es.concordance_index(time, event, risk)  # Harrell's C (ipcw=True: Uno's C)
+es.time_dependent_auc(time, event, risk, [20, 40, 60])  # cumulative/dynamic AUC
+</code></pre>
+<p><code>brier_score_survival</code> and <code>integrated_brier_score</code> take predicted survival probabilities. All agree with
+scikit-survival to 1e-15 (Harrell's C is about 17× faster).</p>
+<h2 id="multi-label-and-ranking">Multi-label and ranking</h2>
+<pre><code class="language-python">rng = np.random.default_rng(0)
+Y = (rng.random((300, 5)) &lt; 0.3).astype(int)
+scores = np.clip(0.4 * Y + rng.random((300, 5)), 0, 1)
+ml = es.multilabel_report(Y, y_score=scores)  # subset accuracy, Hamming, micro/macro F1, LRAP, ranking loss, AUC
+print(ml.summary())
+
+qrels = {&quot;q1&quot;: {&quot;d1&quot;: 2, &quot;d2&quot;: 1}, &quot;q2&quot;: {&quot;d3&quot;: 1}}
+runs = {&quot;bm25&quot;: {&quot;q1&quot;: [&quot;d2&quot;, &quot;d9&quot;, &quot;d1&quot;], &quot;q2&quot;: [&quot;d3&quot;]}, &quot;dense&quot;: {&quot;q1&quot;: [&quot;d1&quot;, &quot;d2&quot;], &quot;q2&quot;: [&quot;d7&quot;, &quot;d3&quot;]}}
+rank = es.ranking_report(qrels, runs, k=10)  # nDCG, AP, MRR, P@k, R@k with CIs; randomization tests vs baseline
+</code></pre>
+<p>Multi-label values match scikit-learn; per-query ranking measures match <code>trec_eval</code> exactly.</p>
+<h2 id="forecasting">Forecasting</h2>
+<pre><code class="language-python">rng = np.random.default_rng(1)
+history = np.cumsum(rng.normal(size=120))
+actual = history[-1] + np.cumsum(rng.normal(size=12))
+forecast_a, forecast_b = actual + rng.normal(0, 0.5, 12), np.full(12, history[-1])
+es.mase(actual, forecast_a, y_train=history, m=1)  # &lt; 1 beats the naive forecast
+es.interval_score(actual, forecast_a - 1.5, forecast_a + 1.5, level=0.9)
+es.crps(actual, mean=forecast_a, sd=1.0)
+es.diebold_mariano(actual, forecast_a, forecast_b, h=1)  # Harvey–Leybourne–Newbold corrected
+es.forecast_report(actual, {&quot;naive&quot;: forecast_b, &quot;model&quot;: forecast_a}, y_train=history)
+</code></pre>
+<h2 id="drift">Drift</h2>
+<pre><code class="language-python">rng = np.random.default_rng(2)
+reference = {&quot;age&quot;: rng.normal(50, 10, 2000), &quot;site&quot;: rng.choice([&quot;a&quot;, &quot;b&quot;], 2000)}
+current = {&quot;age&quot;: rng.normal(55, 10, 2000), &quot;site&quot;: rng.choice([&quot;a&quot;, &quot;b&quot;, &quot;c&quot;], 2000)}
+drift = es.drift_report(reference, current)  # KS / chi-square, PSI, Wasserstein / Jensen–Shannon, missing rates
+print(drift.drifted())  # Holm-adjusted and material: ['site', 'age']
+</code></pre>
+<p>DataFrames (pandas, Polars, Arrow), dicts of columns and arrays all work.</p>
+<h2 id="agreement-studies">Agreement studies</h2>
+<pre><code class="language-python">rng = np.random.default_rng(3)
+truth = rng.normal(100, 15, 40)
+ratings = np.column_stack([truth + rng.normal(0, 5, 40) for _ in range(3)])  # subjects × raters
+es.icc(ratings)[&quot;ICC2&quot;]  # all six Shrout–Fleiss forms with F tests and CIs (as pingouin / psych)
+es.bland_altman(ratings[:, 0], ratings[:, 1])  # bias, limits of agreement with CIs, proportional bias
+es.lins_ccc(ratings[:, 0], ratings[:, 1])
+</code></pre>
+<h2 id="bayesian-comparison">Bayesian comparison</h2>
+<pre><code class="language-python">b = es.bayes_compare(y_true, pred_lr, pred_gb, metric=&quot;accuracy&quot;, rope=0.01)
+print(b.p_a_better, b.p_rope, b.p_b_better, b.decision())  # e.g. 0.97 0.03 0.00 'A better'
+es.bayes_correlated_ttest(fold_scores_a, fold_scores_b, rope=0.01)  # k-fold CV scores (Benavoli et al. 2017)
+</code></pre>
+<p>Probabilities instead of p-values: how likely A is better, practically equivalent within the ROPE, or worse.
+The correlated t-test matches <code>baycomp</code>.</p>
+<h2 id="llm-judges-rubrics-and-rag">LLM judges, rubrics and RAG</h2>
+<pre><code class="language-python">judgements = [
+    {&quot;model_a&quot;: &quot;m1&quot;, &quot;model_b&quot;: &quot;m2&quot;, &quot;verdict&quot;: &quot;A&quot;, &quot;verdict_swapped&quot;: &quot;A&quot;, &quot;length_a&quot;: 120, &quot;length_b&quot;: 80},
+    {&quot;model_a&quot;: &quot;m2&quot;, &quot;model_b&quot;: &quot;m1&quot;, &quot;verdict&quot;: &quot;B&quot;, &quot;verdict_swapped&quot;: &quot;tie&quot;, &quot;length_a&quot;: 60, &quot;length_b&quot;: 150},
+    {&quot;model_a&quot;: &quot;m1&quot;, &quot;model_b&quot;: &quot;m2&quot;, &quot;verdict&quot;: &quot;tie&quot;, &quot;verdict_swapped&quot;: &quot;tie&quot;, &quot;length_a&quot;: 90, &quot;length_b&quot;: 95},
+]
+print(es.judge_report(judgements, n_resamples=200).summary())
+# win rates, Bradley–Terry, position consistency, length bias, self-preference, agreement with humans
+
+rag = es.rag_report(
+    [
+        {&quot;retrieved&quot;: [&quot;d1&quot;, &quot;d7&quot;], &quot;relevant&quot;: [&quot;d1&quot;], &quot;answer&quot;: &quot;Paris&quot;, &quot;reference&quot;: &quot;Paris&quot;},
+        {&quot;retrieved&quot;: [&quot;d3&quot;], &quot;relevant&quot;: [&quot;d2&quot;], &quot;answer&quot;: &quot;Rome&quot;, &quot;reference&quot;: &quot;Oslo&quot;},
+    ]
+)
+print(rag.summary())  # retrieval / grounding / answer metrics, and each failure blamed on a stage
+</code></pre>
+<p>Leaderboards know common benchmarks: <code>es.leaderboard(runs, benchmark="gsm8k", references=es.load_benchmark("gsm8k"))</code>
+(17 in all: <code>mmlu</code>, <code>mmlu-pro</code>, <code>arc</code>, <code>hellaswag</code>, <code>winogrande</code>, <code>piqa</code>, <code>boolq</code>, <code>commonsenseqa</code>, <code>openbookqa</code>,
+<code>sciq</code>, <code>gpqa</code>, <code>math500</code>, <code>truthfulqa</code>, <code>humaneval</code>, <code>mbpp</code>, …; the Hugging Face Hub's Parquet files are
+downloaded once and read by EvalSuite's own Parquet reader — no <code>datasets</code> package; <code>HF_TOKEN</code> / <code>HF_ENDPOINT</code>
+are honoured). Or run everything in one call:</p>
+<pre><code class="language-bash">evalsuite run mmlu -m openai:gpt-4o-mini -m anthropic:claude-haiku-4-5 --limit 500 -o board.html
+</code></pre>
+<pre><code class="language-py">board = es.run_benchmark(&quot;gsm8k&quot;, [&quot;openai:gpt-4o-mini&quot;, &quot;groq:llama-3.3-70b-versatile&quot;], limit=200)
+judged = es.run_judge(prompts, {&quot;a&quot;: outs_a, &quot;b&quot;: outs_b}, judge=&quot;openai:gpt-4o&quot;)  # win rates, biases
+graded = es.run_rubric(prompts, {&quot;a&quot;: outs_a}, {&quot;correct&quot;: &quot;Is it correct?&quot;}, judge=&quot;openai:gpt-4o&quot;)
+</code></pre>
+<h2 id="one-html-report">One HTML report</h2>
+<pre><code class="language-python">page = es.html_report(
+    {&quot;Test set&quot;: es.evaluate(y_true, y_pred, y_prob=y_prob), &quot;Notes&quot;: &quot;Model v3.&quot;},
+    title=&quot;Model evaluation&quot;,
+    path=&quot;report.html&quot;,
+)
+</code></pre>
+<p>Any EvalSuite result, Matplotlib figure or Markdown text becomes a section of one self-contained file (no
+scripts, no external requests).</p>
+<h2 id="evaluation-in-pull-requests">Evaluation in pull requests</h2>
+<pre><code class="language-yaml">- uses: mkcs28/evalsuite-python@v3.0.0
+  with:
+    predictions: predictions.csv
+    y-true: label
+    y-pred: pred
+    baseline-pred: base_pred        # e.g. the main branch's predictions
+    fail-on-regression: &quot;true&quot;
+</code></pre>
+<p>The action comments metrics with intervals and paired tests on the pull request and fails it on a significant
+regression (<a href="https://github.com/mkcs28/evalsuite-python/blob/main/examples/evalsuite-action.yml">full example</a>).</p>
+<h2 id="classification-report">Classification report</h2>
+<pre><code class="language-python">report = es.classification_report(y_true, y_pred)
+print(report)  # per-class precision, recall, F1, specificity, support + averages
+report.save(&quot;report.html&quot;)  # also .csv .md .tex .json .txt
+</code></pre>
+<h2 id="plots">Plots</h2>
+<pre><code class="language-bash">pip install &quot;evalsuite-python[plot]&quot;   # adds matplotlib; importing evalsuite never loads it
+</code></pre>
+<pre><code class="language-python">es.plot.roc(y_true, {&quot;logistic&quot;: prob_lr, &quot;forest&quot;: prob_rf})  # AUC in the legend
+es.plot.pr(y_true, prob)  # AP and the prevalence line
+es.plot.calibration(y_true, prob)  # reliability diagram, ECE, Brier
+es.plot.confusion_matrix(y_true, y_pred, normalize=&quot;true&quot;)
+es.plot.residuals(y_reg, pred_reg)  # or kind=&quot;predicted&quot;
+es.plot.comparison(es.compare(...))  # forest plot with CIs
+</code></pre>
+<p>Each function returns a matplotlib <code>Axes</code> (pass <code>ax=</code> to draw into your own figure). The numbers shown are
+computed with EvalSuite's metrics, so plots and tables always agree. Several models get distinct colours
+<em>and</em> line styles, so figures stay readable in greyscale print.</p>
+<h2 id="exports">Exports</h2>
+<p>Every result (<code>evaluate</code>, <code>classification_report</code>, <code>compare</code>, single metrics) exports to <code>summary()</code>,
+<code>to_json()</code>, <code>to_csv()</code>, <code>to_dataframe()</code>, <code>to_markdown()</code>, <code>to_latex()</code> and <code>to_html()</code>, and <code>save(path)</code> picks
+the format from the extension. HTML pages are standalone (inline CSS, no scripts) and escape all text.</p>
+<h2 id="cache">Cache</h2>
+<pre><code class="language-python">es.cache_info()  # where EvalSuite keeps downloaded benchmark data, and how much
+es.clear_cache(older_than=&quot;30d&quot;)  # or es.clear_cache() for everything
+</code></pre>
+<p><code>evalsuite cache info</code> and <code>evalsuite cache clear [--older-than 30d] [--max-size 1GB] [--dry-run]</code> do the same
+from the shell. The cache is also cleared automatically, at most once a day in the background: entries unused
+for 90 days go, then the least recently used until it is under 2 GB. Change this with <code>EVALSUITE_CACHE_MAX_AGE</code>
+and <code>EVALSUITE_CACHE_MAX_SIZE</code>, turn it off with <code>EVALSUITE_CACHE_AUTO_CLEAN=0</code>, and move the folder with
+<code>EVALSUITE_CACHE</code>. Only folders EvalSuite created are ever touched.</p>
+<h2 id="command-line">Command line</h2>
+<pre><code class="language-bash">evalsuite evaluate predictions.csv --y-true label --y-pred pred --y-prob prob
+evalsuite report predictions.csv --y-true label --y-pred pred -o report.html
+evalsuite compare predictions.csv --y-true label --pred lr=pred_lr --pred rf=pred_rf \
+    --prob lr=p_lr --prob rf=p_rf --plot comparison.png
+evalsuite plot roc predictions.csv --y-true label --y-prob prob -o roc.png
+evalsuite diagnostic predictions.csv --y-true label --y-pred pred   # sensitivity, LR+, DOR... with CIs
+evalsuite calibration predictions.csv --y-true label --y-prob prob  # slope, intercept, ECE, HL
+evalsuite plot decision predictions.csv --y-true label --y-prob prob -o dca.png
+evalsuite segmentation true_masks.npy pred_masks.npy --ignore-index 255 --plot per_class.png
+evalsuite detection instances_val.json detections.json --plot pr_curves.png
+evalsuite metrics --category clinical
+evalsuite info classification.mcc
+evalsuite leaderboard runs/*.jsonl --scorer gsm8k -o leaderboard.md
+evalsuite benchmark --quick
+evalsuite upgrade                      # install the latest release
+</code></pre>
+<p>Input files can be CSV, TSV, Parquet or JSON. Output format follows <code>--format</code> or the <code>-o</code> extension
+(text, json, csv, markdown, latex, html). Errors are reported in one line with exit code 2.</p>
+<h2 id="performance">Performance</h2>
+<p>Benchmarked against reference implementations on the same data (fastest of 5 runs; EvalSuite 1.1.2, Python 3.13,
+NumPy 2.5, Linux x86_64 with 2 cores). <strong>Every one of the 78 comparisons agrees with the reference</strong> (largest
+difference 2.5e-14), 77 are faster (the other, Hochberg's correction at 100,000 p-values, is level at 0.98×),
+and the geometric-mean speed-up across 27 cases at three sizes is <strong>3.86×</strong>. <code>evaluate()</code> now also computes
+the default confidence intervals inside these timings and is still 18× faster than scikit-learn's separate
+metric calls. At 1,000,000 samples (pixels for segmentation; 1,000 images for detection and 50 for Hausdorff;
+10,000 examples for the LLM cases), in alphabetical order:</p>
+<table>
+<thead>
+<tr>
+<th>Case</th>
+<th>Reference</th>
+<th style="text-align: right;">EvalSuite (ms)</th>
+<th style="text-align: right;">Reference (ms)</th>
+<th style="text-align: right;">Speed-up</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>10 classes: macro F1</td>
+<td>scikit-learn</td>
+<td style="text-align: right;">8.6</td>
+<td style="text-align: right;">35.6</td>
+<td style="text-align: right;"><strong>4.16×</strong></td>
+</tr>
+<tr>
+<td>agreement: Krippendorff's alpha, interval (4 raters × 10000 items)</td>
+<td>krippendorff</td>
+<td style="text-align: right;">1.6</td>
+<td style="text-align: right;">3.2</td>
+<td style="text-align: right;"><strong>2.01×</strong></td>
+</tr>
+<tr>
+<td>binary: 8 label metrics via evaluate()</td>
+<td>scikit-learn</td>
+<td style="text-align: right;">9.2</td>
+<td style="text-align: right;">172.0</td>
+<td style="text-align: right;"><strong>18.70×</strong></td>
+</tr>
+<tr>
+<td>binary: ROC AUC</td>
+<td>scikit-learn</td>
+<td style="text-align: right;">84.0</td>
+<td style="text-align: right;">211.6</td>
+<td style="text-align: right;"><strong>2.52×</strong></td>
+</tr>
+<tr>
+<td>calibration: slope and intercept</td>
+<td>statsmodels</td>
+<td style="text-align: right;">218.2</td>
+<td style="text-align: right;">1217.0</td>
+<td style="text-align: right;"><strong>5.58×</strong></td>
+</tr>
+<tr>
+<td>clinical: diagnostic report (7 CIs)</td>
+<td>statsmodels</td>
+<td style="text-align: right;">5.5</td>
+<td style="text-align: right;">6.5</td>
+<td style="text-align: right;"><strong>1.17×</strong></td>
+</tr>
+<tr>
+<td>clinical: sensitivity, specificity, LR+, LR−</td>
+<td>scikit-learn</td>
+<td style="text-align: right;">19.5</td>
+<td style="text-align: right;">76.4</td>
+<td style="text-align: right;"><strong>3.91×</strong></td>
+</tr>
+<tr>
+<td>decision curve: 99 thresholds</td>
+<td>NumPy loop</td>
+<td style="text-align: right;">169.5</td>
+<td style="text-align: right;">196.8</td>
+<td style="text-align: right;"><strong>1.16×</strong></td>
+</tr>
+<tr>
+<td>detection: COCO evaluation (1000 images)</td>
+<td>pycocotools</td>
+<td style="text-align: right;">40.2</td>
+<td style="text-align: right;">831.8</td>
+<td style="text-align: right;"><strong>20.71×</strong></td>
+</tr>
+<tr>
+<td>multiple testing: Hochberg (n p-values)</td>
+<td>statsmodels</td>
+<td style="text-align: right;">77.4</td>
+<td style="text-align: right;">96.0</td>
+<td style="text-align: right;"><strong>1.24×</strong></td>
+</tr>
+<tr>
+<td>regression: MAE, MSE, RMSE, R² via evaluate()</td>
+<td>scikit-learn</td>
+<td style="text-align: right;">9.7</td>
+<td style="text-align: right;">11.4</td>
+<td style="text-align: right;"><strong>1.18×</strong></td>
+</tr>
+<tr>
+<td>retrieval: MRR, MAP@20, NDCG@10 (10000 queries)</td>
+<td>ranx</td>
+<td style="text-align: right;">106.7</td>
+<td style="text-align: right;">777.2</td>
+<td style="text-align: right;"><strong>7.28×</strong></td>
+</tr>
+<tr>
+<td>segmentation: Dice and IoU per class (n = pixels)</td>
+<td>scikit-learn</td>
+<td style="text-align: right;">34.9</td>
+<td style="text-align: right;">72.2</td>
+<td style="text-align: right;"><strong>2.07×</strong></td>
+</tr>
+<tr>
+<td>segmentation: Hausdorff distance (50 images)</td>
+<td>SciPy</td>
+<td style="text-align: right;">7.6</td>
+<td style="text-align: right;">18.5</td>
+<td style="text-align: right;"><strong>2.43×</strong></td>
+</tr>
+<tr>
+<td>statistics: Cramér's V (5×5 table)</td>
+<td>SciPy</td>
+<td style="text-align: right;">0.0</td>
+<td style="text-align: right;">0.3</td>
+<td style="text-align: right;"><strong>15.93×</strong></td>
+</tr>
+<tr>
+<td>statistics: Mann–Whitney U</td>
+<td>SciPy</td>
+<td style="text-align: right;">127.5</td>
+<td style="text-align: right;">385.5</td>
+<td style="text-align: right;"><strong>3.02×</strong></td>
+</tr>
+<tr>
+<td>statistics: Welch t-test</td>
+<td>SciPy</td>
+<td style="text-align: right;">5.4</td>
+<td style="text-align: right;">8.1</td>
+<td style="text-align: right;"><strong>1.50×</strong></td>
+</tr>
+<tr>
+<td>structured: JSON Schema compliance (10000 documents)</td>
+<td>jsonschema</td>
+<td style="text-align: right;">133.2</td>
+<td style="text-align: right;">295.5</td>
+<td style="text-align: right;"><strong>2.22×</strong></td>
+</tr>
+<tr>
+<td>systems: CodeBLEU n-gram terms (1000 programs)</td>
+<td>–</td>
+<td style="text-align: right;">435.4</td>
+<td style="text-align: right;">–</td>
+<td style="text-align: right;">–</td>
+</tr>
+<tr>
+<td>systems: confidence AUROC (n answers)</td>
+<td>scikit-learn</td>
+<td style="text-align: right;">181.8</td>
+<td style="text-align: right;">242.6</td>
+<td style="text-align: right;"><strong>1.33×</strong></td>
+</tr>
+<tr>
+<td>systems: distribution-shift drop, Welch CI (n scores)</td>
+<td>SciPy</td>
+<td style="text-align: right;">6.3</td>
+<td style="text-align: right;">7.5</td>
+<td style="text-align: right;"><strong>1.20×</strong></td>
+</tr>
+<tr>
+<td>systems: invalid tool calls vs JSON Schema (10000 tasks)</td>
+<td>jsonschema</td>
+<td style="text-align: right;">127.6</td>
+<td style="text-align: right;">285.0</td>
+<td style="text-align: right;"><strong>2.23×</strong></td>
+</tr>
+<tr>
+<td>systems: latency p50 / p95 / p99 (n requests)</td>
+<td>NumPy</td>
+<td style="text-align: right;">9.0</td>
+<td style="text-align: right;">15.3</td>
+<td style="text-align: right;"><strong>1.71×</strong></td>
+</tr>
+<tr>
+<td>systems: maintainability index (1000 programs)</td>
+<td>radon</td>
+<td style="text-align: right;">118.3</td>
+<td style="text-align: right;">131.9</td>
+<td style="text-align: right;"><strong>1.11×</strong></td>
+</tr>
+<tr>
+<td>text: METEOR, exact and stem matches (10000 sentences)</td>
+<td>NLTK</td>
+<td style="text-align: right;">92.4</td>
+<td style="text-align: right;">493.8</td>
+<td style="text-align: right;"><strong>5.34×</strong></td>
+</tr>
+<tr>
+<td>text: ROUGE-1, ROUGE-2, ROUGE-L (10000 sentences)</td>
+<td>rouge-score</td>
+<td style="text-align: right;">219.5</td>
+<td style="text-align: right;">889.0</td>
+<td style="text-align: right;"><strong>4.05×</strong></td>
+</tr>
+<tr>
+<td>text: corpus BLEU and chrF (10000 sentences)</td>
+<td>sacreBLEU</td>
+<td style="text-align: right;">266.7</td>
+<td style="text-align: right;">2399.8</td>
+<td style="text-align: right;"><strong>9.00×</strong></td>
+</tr>
+</tbody>
+</table>
+<p><strong>Every metric is benchmarked too</strong> (<code>evalsuite benchmark --suite metrics</code>, re-run on 2.1.0): all 240 registered
+metrics and statistics functions at 10,000 and 100,000 samples. 92 are compared with a reference library, 120 with
+an independent textbook formula and 28 are timed alone; <strong>all 212 comparisons agree</strong>, and against the libraries
+the geometric-mean speed-up is <strong>6.78×</strong> (177 of 184 measurements faster). Per-metric table in BENCHMARKS.md.</p>
+<p><strong>Nearly every workload is faster than its reference.</strong> The text metrics (BLEU, chrF, TER, ROUGE, METEOR, CIDEr,
+CodeBLEU's n-gram terms, distinct-n), the whole COCO evaluation (IoU, score sort, matching, accumulation),
+ROC AUC and average precision (one sort per column, shared by both inside <code>evaluate()</code>), the LLM-systems
+consistency, groundedness, citation, toxicity and exposure metrics, Elo ratings, bootstrap resampling (including
+whole bootstrap and jackknife runs of ROC AUC / AP), DeLong, QA exact match and F1,
+Hausdorff and surface distances, calibration bins and the WEAT permutation test run in the compiled,
+multithreaded Rust core; bootstrap intervals, paired bootstrap tests and
+<code>compare()</code> evaluate confusion-matrix metrics from counts of each resample's (true, predicted) pairs instead of
+copies of the data. <code>evaluate()</code> validates inputs once and builds the confusion
+matrix once for all metrics, and integer labels are encoded without sorting. The rank tests rank the data once
+with a single unstable sort; t-tests, χ², Fisher and McNemar compute their statistics directly, and
+Shapiro–Wilk caches its weights per sample size. Percentiles select exactly from a small bracketed window
+instead of partitioning the whole array; COCO matching runs across all images of a class at once; surface
+distances work on boundary points only; TER, BLEU, ROUGE and METEOR reuse tokenisation, stems and
+edit-distance rows. Every one of these is tested to give the reference's result. Reproduce on
+your machine with <code>evalsuite benchmark</code>; full table (1k, 100k and 1M samples, peak memory) and notes in
+<a href="https://github.com/mkcs28/evalsuite-python/blob/main/BENCHMARKS.md">BENCHMARKS.md</a>.</p>
+<h2 id="metrics-in-this-release">Metrics in this release</h2>
+<p><strong>Classification</strong> (binary, multiclass, multilabel; micro/macro/weighted/samples/per-class averaging;
+sample weights): accuracy, balanced accuracy, precision, recall, specificity, NPV, F1, F-beta, Jaccard,
+MCC, Cohen's kappa (unweighted, linear, quadratic), Hamming loss, confusion matrix, ROC AUC (binary,
+one-vs-rest, one-vs-one), average precision, ROC and PR curves, log loss, Brier score, top-k accuracy,
+calibration curve and expected calibration error.</p>
+<p><strong>Clinical</strong> (binary; <code>pos_label</code>; sample weights): sensitivity, specificity, PPV, NPV, positive and
+negative likelihood ratios, diagnostic odds ratio, Youden's J, net benefit and decision curves, and a
+diagnostic report with confidence intervals for all of them.</p>
+<p><strong>Calibration</strong>: calibration curve, Brier score, expected and maximum calibration error, calibration slope
+and intercept, Hosmer–Lemeshow test.</p>
+<p><strong>Statistics</strong>: confidence intervals (bootstrap percentile/basic/BCa, Wilson, Clopper–Pearson, DeLong),
+paired tests (McNemar, DeLong, paired bootstrap), t-tests (Welch, Student, paired), Mann–Whitney, Wilcoxon,
+Kruskal–Wallis, Friedman, Shapiro–Wilk, χ², Fisher's exact; effect sizes (Cohen's d, Hedges' g, Cliff's
+delta, Cramér's V); multiple-testing corrections (Bonferroni, Holm, Hochberg, Benjamini–Hochberg,
+Benjamini–Yekutieli).</p>
+<p><strong>Segmentation</strong> (2-D and 3-D label masks; <code>ignore_index</code>; dataset or per-image aggregation): Dice, IoU,
+mIoU, pixel accuracy, mean pixel accuracy, Boundary IoU, Hausdorff distance and HD95, average symmetric
+surface distance (with pixel spacing), confusion matrix and a full report.</p>
+<p><strong>Object detection</strong>: box IoU (xyxy, xywh, cxcywh), COCO mAP@[.50:.95], mAP@.50, mAP@.75, mAP and mAR by
+object size, AP per class with COCO or VOC interpolation, precision-recall curves, COCO file import.</p>
+<p><strong>Regression</strong> (single and multi-output; sample weights): MAE, MSE, RMSE, R², adjusted R², MAPE, sMAPE,
+MSLE, RMSLE, median absolute error, explained variance, max error, mean bias error, quantile (pinball)
+loss, Huber loss, relative absolute error, relative squared error.</p>
+<p><strong>LLM evaluation</strong> (0.4.0): BLEU, sentence BLEU, chrF/chrF++, TER, ROUGE-1/2/L/Lsum, METEOR, CIDEr-D, SPICE,
+perplexity, cross-entropy, Distinct-n, Self-BLEU, MAUVE, BERTScore, embedding similarity, MoverScore, learned
+metrics via <code>model_score</code>; faithfulness, hallucination rate, groundedness, citation precision/recall, claim
+verification, knowledge consistency, answer correctness/relevance, abstention, exact match, token F1; win
+rate, Bradley–Terry, Elo, Krippendorff's alpha, Fleiss' kappa, judge agreement and biases, rubric scores;
+pass@k, majority vote, benchmark accuracy; Precision/Recall/Hit rate@k, MRR, MAP, NDCG, context precision,
+recall and relevance; JSON / JSON Schema / XML validity, required fields, tool calls, instruction following.</p>
+<p><strong>LLM systems</strong> (0.5.0): harmful-response, refusal, over-refusal, attack-success and red-team success rates,
+expected maximum toxicity, CrowS-Pairs stereotype preference, WEAT, PII leakage, memorization exposure,
+policy violations; adversarial, typo-noise, OOD and code-switching robustness, distribution-shift drop,
+paraphrase / counterfactual / cross-lingual consistency, response stability, contradiction rate, failure and
+recovery rates, prompt sensitivity, truncation sensitivity; adaptive calibration error, risk-coverage curve,
+AURC and E-AURC, selective risk, risk at coverage, coverage at risk, confidence AUROC; task completion,
+invalid tool calls, tool-use efficiency, steps per task, plan adherence, state tracking, tool-failure
+recovery, loop rate, human intervention, cost per task; language ID, bitext mining, language parity, direct
+assessment, cultural appropriateness, language consistency; unit-test pass rate, syntax validity, static
+analysis and security findings, execution success, test coverage, patch acceptance, SWE-bench resolved rate,
+CodeBLEU, cyclomatic complexity and maintainability index, runtime efficiency; long-context accuracy by
+length, needle-in-a-haystack grid, position accuracy, lost-in-the-middle gap, context utilization, summary
+coverage, compression ratio, citation coverage, cross-document consistency; TTFT, TPOT, latency percentiles,
+throughput, token usage, cost, resource utilization, energy per request, requests per second, availability.</p>
+<h2 id="conventions">Conventions</h2>
+<ul>
+<li><code>average="auto"</code> resolves to <code>"binary"</code> for binary targets and <code>"macro"</code> otherwise; the resolved value
+  is stored in <code>result.params["average"]</code>.</li>
+<li>Labels are sorted unless you pass <code>labels=[...]</code>; that order defines per-class outputs and the columns
+  of 2-D <code>y_prob</code>.</li>
+<li>Undefined ratios (zero denominators) return 0 <strong>with an <code>UndefinedMetricWarning</code></strong>; pass
+  <code>zero_division=np.nan</code> to propagate NaN, or <code>0</code>/<code>1</code> to choose silently.</li>
+<li>Domain violations raise clear errors instead of being patched over (for example MAPE with zero targets).</li>
+</ul>
+<h2 id="development">Development</h2>
+<p>Building from source needs a Rust toolchain (<a href="https://rustup.rs">rustup</a>); the compiled core is in <code>rust/</code>
+(<code>evalsuite-core</code>, pure Rust, and <code>evalsuite-py</code>, the PyO3 bindings), built by maturin.</p>
+<pre><code class="language-bash">python -m venv .venv &amp;&amp; source .venv/bin/activate
+pip install -e &quot;.[dev]&quot;                 # builds the Rust core into evalsuite._core
+pytest --cov=evalsuite
+EVALSUITE_PURE_PYTHON=1 pytest -q       # the same suite without the compiled core
+ruff check . &amp;&amp; ruff format --check . &amp;&amp; mypy
+cargo test --manifest-path rust/Cargo.toml -p evalsuite-core
+</code></pre>
+<p>Every compiled kernel is a port of a Python implementation that stays in the package as the reference and
+fallback; <code>tests/test_native.py</code> checks that the two give identical results. See CONTRIBUTING.md.</p>
+<h2 id="links">Links</h2>
+<ul>
+<li>PyPI: https://pypi.org/project/evalsuite-python/</li>
+<li>crates.io: https://crates.io/crates/evalsuite (library), https://crates.io/crates/evalsuite-cli (command)</li>
+<li>Website and documentation: https://evalsuite-nine.vercel.app</li>
+<li>Website source: https://github.com/mkcs28/evalsuite</li>
+</ul>
+<h2 id="credits">Credits</h2>
+<p>Authors and maintainers: <strong>Manoj Kumar C S</strong> and <strong>Nikhil D Bharadwaj</strong>.</p>
+<h2 id="license">License</h2>
+<p>Dual-licensed under either of</p>
+<ul>
+<li>MIT license (<a href="https://github.com/mkcs28/evalsuite-python/blob/main/LICENSE">LICENSE</a>)</li>
+<li>Apache License, Version 2.0 (<a href="https://github.com/mkcs28/evalsuite-python/blob/main/LICENSE-APACHE">LICENSE-APACHE</a>)</li>
+</ul>
+<p>at your option. Unless you explicitly state otherwise, any contribution you submit for inclusion in this
+project shall be dual-licensed as above, without any additional terms or conditions.</p>
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "..", "features": ["navigation.sections", "search.suggest", "content.code.copy"], "search": "../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": {"provider": "mike"}}</script>
+    
+    
+      <script src="../assets/javascripts/bundle.a5f9d56c.min.js"></script>
+      
+    
+  </body>
+</html>
