@@ -22,3 +22,4 @@ htmlcov/
 rust/target/
 src/evalsuite/_core*.so
 src/evalsuite/_core*.pyd
+report.html

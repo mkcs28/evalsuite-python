@@ -19,6 +19,13 @@ evaluation into one consistent, validated, documented framework.
 
 **What's new**
 
+- **3.1.0a1** (pre-release) — Python 3.12+; Rust 1.95+ (edition 2024) for source builds; Node 26+ for the npm
+  package (pre-releases under the npm tag `next`); bootstrap intervals of MAE, RMSE, R² and the other regression
+  metrics run on every core (identical intervals); resamples spread across threads on free-threaded Python;
+  getting-started page.
+- **3.0.0** — new version baseline; failure analysis (`es.failure_report`, `es.top_confusions`,
+  `es.likely_label_errors`, `es.worst_group`, ...); plain-English verdict from `es.compare`; locked public API;
+  streaming ROC AUC 2.2× faster than scikit-learn.
 - **2.2.1** — metric catalogue moved to a data file (`docs/metrics.md` generated from it); 2,000 fewer lines;
   faster JSON-lines reading with orjson when installed; clean CLI errors for missing files.
 - **2.2.0** — about 3,600 fewer lines with the same API and identical results; BLEU / ROUGE bootstrap

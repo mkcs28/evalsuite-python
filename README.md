@@ -56,6 +56,7 @@ Per-metric results: [parity table](https://github.com/mkcs28/evalsuite-python/bl
 
 ## Learn more
 
+- [Getting started](https://github.com/mkcs28/evalsuite-python/blob/main/docs/getting-started.md)
 - [Usage guide](https://github.com/mkcs28/evalsuite-python/blob/main/docs/usage.md) and [module notes](https://github.com/mkcs28/evalsuite-python/blob/main/docs/modules.md)
 - [Metric catalogue](https://github.com/mkcs28/evalsuite-python/blob/main/docs/metrics.md)
 - [Version numbers](https://github.com/mkcs28/evalsuite-python/blob/main/docs/versioning.md) and [changelog](https://github.com/mkcs28/evalsuite-python/blob/main/CHANGELOG.md)
