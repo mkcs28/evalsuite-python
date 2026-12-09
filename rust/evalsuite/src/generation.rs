@@ -994,7 +994,7 @@ pub fn cider<R: AsRef<str>, P: AsRef<str>>(
         .map(|x| x.iter().map(Vec::as_slice).collect())
         .collect();
     // Compensated summation, as Python's built-in sum() on 3.12+ (and more accurate).
-    let totals = evalsuite_core::text::cider_totals(&hs, &rs, max_order, sigma, true);
+    let totals = evalsuite_core::text::cider_totals(&hs, &rs, max_order, sigma);
     Ok(totals
         .iter()
         .zip(references)

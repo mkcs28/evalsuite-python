@@ -26,7 +26,7 @@ library, and a compiled Rust core makes it faster than those libraries while giv
 ## Installation
 
 Install with `pip install evalsuite-python` and import it as `evalsuite`. Prebuilt wheels with the Rust core cover
-Linux, macOS and Windows on Python 3.10 to 3.14; anywhere else, the pure-Python version installs and gives the same
+Linux, macOS and Windows on Python 3.12 and later; anywhere else, the pure-Python version installs and gives the same
 results.
 
 ## Benchmarks

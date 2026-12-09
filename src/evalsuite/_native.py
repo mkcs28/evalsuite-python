@@ -6,7 +6,6 @@ Module notes and examples: docs/modules.md#evalsuite_native.
 from __future__ import annotations
 
 import os
-import sys
 from typing import Any, Optional
 
 core: Optional[Any]
@@ -20,9 +19,21 @@ else:
 
 HAVE_NATIVE = core is not None
 
-# Python >= 3.12 sums floats with compensated (Neumaier) summation in the built-in sum(); kernels that port code
-# using sum() over floats take this flag so their results match the running interpreter bit for bit.
-PY_SUM_COMPENSATED = sys.version_info >= (3, 12)
+
+def python_threads() -> int:
+    """Threads for pure-Python loops: more than one only on a free-threaded Python (no GIL), where threads run
+    in parallel; ``EVALSUITE_NUM_THREADS`` caps it, as it caps the compiled core."""
+    import os
+    import sys
+
+    gil = getattr(sys, "_is_gil_enabled", None)
+    if gil is None or gil():
+        return 1
+    n = os.cpu_count() or 1
+    cap = os.environ.get("EVALSUITE_NUM_THREADS", "").strip()
+    if cap.isdigit() and int(cap) > 0:
+        n = min(n, int(cap))
+    return max(1, n)
 
 
 def backend() -> str:

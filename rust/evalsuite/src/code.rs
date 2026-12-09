@@ -296,12 +296,11 @@ fn corpus_bleu(refs: &[Vec<Vec<&str>>], hyps: &[Vec<&str>], keywords: Option<&[&
         }
         flags
     });
-    // Python 3.12+ `sum()` is compensated; the fixtures and the Python package on current versions use it.
     let (mut num, mut den) = ([0.0f64; 4], [0.0f64; 4]);
     let (mut hl, mut rl) = (0i64, 0i64);
     for (h, rs) in h_ids.iter().zip(&r_ids) {
         let rr: Vec<&[u32]> = rs.iter().map(Vec::as_slice).collect();
-        let (terms, a, b) = evalsuite_core::text::codebleu_example(h, &rr, kw.as_deref(), true);
+        let (terms, a, b) = evalsuite_core::text::codebleu_example(h, &rr, kw.as_deref());
         for (n, ts) in terms.iter().enumerate() {
             for &(x, y) in ts {
                 num[n] += x;

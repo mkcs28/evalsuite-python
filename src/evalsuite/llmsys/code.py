@@ -17,7 +17,7 @@ from typing import Any, Optional
 
 import numpy as np
 
-from .._native import PY_SUM_COMPENSATED, Vocab, core
+from .._native import Vocab, core
 from ..core.exceptions import InputValidationError
 from ..core.registry import metric
 from ..core.result import MetricResult
@@ -309,10 +309,8 @@ _COMPLEXITY_STEP: dict[type, Callable[[Any], int]] = {
     ast.AsyncFor: lambda n: bool(n.orelse) + 1,
     ast.comprehension: lambda n: len(n.ifs) + 1,
 }
-if hasattr(ast, "TryStar"):  # Python 3.11+
-    _COMPLEXITY_STEP[ast.TryStar] = _COMPLEXITY_STEP[ast.Try]
-if hasattr(ast, "Match"):  # Python 3.10+
-    _COMPLEXITY_STEP[ast.Match] = _match_cases
+_COMPLEXITY_STEP[ast.TryStar] = _COMPLEXITY_STEP[ast.Try]
+_COMPLEXITY_STEP[ast.Match] = _match_cases
 
 _COMPLEXITY_VISIT: dict[type, Callable[[Any, Any], None]] = {
     ast.Assert: _Complexity.visit_Assert,
@@ -583,7 +581,7 @@ def _corpus_bleu(refs: list[list[list[str]]], hyps: list[list[str]], weighted: O
         h_ids = [v.encode(h) for h in hyps]
         r_ids = [[v.encode(r) for r in rs] for rs in refs]
         kw = None if weighted is None else [t in weighted for t in v.ids]
-        nums, dens, hyp_len, ref_len = core.codebleu_stats(h_ids, r_ids, kw, PY_SUM_COMPENSATED)
+        nums, dens, hyp_len, ref_len = core.codebleu_stats(h_ids, r_ids, kw)
         num = {n: nums[n - 1] for n in range(1, 5)}
         den = {n: dens[n - 1] for n in range(1, 5)}
         refs, hyps = [], []  # already counted

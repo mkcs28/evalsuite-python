@@ -11,7 +11,7 @@ from numpy.typing import NDArray
 
 from .. import _special as special
 from .. import _stats as stats
-from .._native import array_view, core
+from .._native import array_view, core, python_threads
 from ..core.exceptions import EvalSuiteError, InputValidationError, StatisticalTestError
 from ..core.options import MAX_DRAWS, as_float, as_int, make_rng
 from ..core.types import ArrayLike
@@ -151,6 +151,29 @@ def bootstrap_distribution(call: MetricCall, indices: NDArray[np.int64]) -> tupl
                     batch[b] = np.nan
                     failed += 1
             return batch, failed
+        threads = min(python_threads(), indices.shape[0] // 50)
+        if threads > 1:
+            # Free-threaded Python: resamples split across threads, each written to its own slot (same values).
+            from concurrent.futures import ThreadPoolExecutor
+
+            def part(rows: range) -> int:
+                bad = 0
+                with warnings.catch_warnings():
+                    warnings.simplefilter("ignore")
+                    for b in rows:
+                        idx = indices[b]
+                        try:
+                            values[b] = call(idx) if counts is None else call.from_counts(counts[b], idx)
+                        except EvalSuiteError:
+                            values[b] = np.nan
+                            bad += 1
+                return bad
+
+            n = indices.shape[0]
+            bounds = [n * k // threads for k in range(threads + 1)]
+            with ThreadPoolExecutor(threads) as pool:
+                failed = sum(pool.map(part, [range(bounds[k], bounds[k + 1]) for k in range(threads)]))
+            return values, failed
         for b, idx in enumerate(indices):
             try:
                 values[b] = call(idx) if counts is None else call.from_counts(counts[b], idx)
