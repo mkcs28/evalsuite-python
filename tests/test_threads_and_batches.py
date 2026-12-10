@@ -7,8 +7,8 @@ import numpy as np
 import pytest
 
 import evalsuite as es
-from evalsuite.core.exceptions import InputValidationError
 from evalsuite import _native
+from evalsuite.core.exceptions import InputValidationError
 from evalsuite.stats import _resolve, intervals
 
 
