@@ -6,7 +6,35 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
-## [3.1.0a1] - Unreleased
+## [3.1.0a2] - 2026-12-10
+
+Second pre-release of 3.1. Results are unchanged: every value is identical to 3.1.0a1, whatever the number of
+threads.
+
+### Added
+- **CPU-aware threads.** `es.cpu_info()` shows the CPU configuration EvalSuite detected (logical CPUs, CPUs this
+  process may use, container quota, physical cores, free-threaded Python, threads in use);
+  `es.set_num_threads(n)` / `es.get_num_threads()` set and read the number of worker threads for both the
+  compiled core and Python. By default it is one per usable CPU, respecting CPU affinity and container quotas.
+  `EVALSUITE_NUM_THREADS` still works.
+- **Differential fuzzer** (`scripts/diff_fuzz.py`, run in the fuzz workflow): the compiled core and the
+  pure-Python code must agree on awkward inputs (signed zeros, ties, constant values, tiny and huge scales,
+  integer and list input, reversed and doubled data).
+- Property tests for failure analysis, streaming accumulators, p-value adjustment and the comparison verdict.
+
+### Performance
+- `compare()`, `evaluate(ci="bootstrap")` and reports run the metrics of each batch of resamples side by side on
+  worker threads, and draw the next batch while the current one is evaluated (about 1.5× faster on two cores,
+  more with more cores). The draws stay in the same order, so the results are identical.
+- The compiled core's thread pool can be resized at any time (it was fixed at import).
+
+### Fixed
+- `gammaln`'s shared table of log-factorials could be replaced by a shorter one while another thread was
+  reading it (possible only with threads; a real risk on free-threaded Python).
+- `scripts/fuzz_api.py` recorded nothing when started outside the repository folder, and then reported
+  "0 findings" for an empty run; it now records from any folder and stops if nothing was recorded.
+
+## [3.1.0a1] - 2026-12-09
 
 First pre-release of 3.1. Results are unchanged, apart from the signed-zero fix below.
 

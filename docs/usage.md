@@ -19,6 +19,9 @@ evaluation into one consistent, validated, documented framework.
 
 **What's new**
 
+- **3.1.0a2** (pre-release) — CPU-aware threads (`es.cpu_info()`, `es.set_num_threads()`); comparisons and
+  bootstrap evaluations run their metrics side by side (identical results); thread-safety fix; differential
+  fuzzer.
 - **3.1.0a1** (pre-release) — Python 3.12+; Rust 1.95+ (edition 2024) for source builds; Node 26+ for the npm
   package (pre-releases under the npm tag `next`); bootstrap intervals of MAE, RMSE, R² and the other regression
   metrics run on every core (identical intervals); resamples spread across threads on free-threaded Python;
