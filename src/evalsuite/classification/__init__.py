@@ -1,5 +1,13 @@
 """Classification metrics."""
 
+from .group_fairness import (
+    demographic_parity_difference,
+    demographic_parity_ratio,
+    equal_opportunity_difference,
+    equal_opportunity_ratio,
+    equalized_odds_difference,
+    equalized_odds_ratio,
+)
 from .metrics import (
     accuracy,
     average_precision,
@@ -24,8 +32,30 @@ from .metrics import (
     specificity,
     top_k_accuracy,
 )
+from .scoring import fpr_at_tpr, gini, ks_statistic, lift_at_k, precision_at_recall, recall_at_precision
+from .threshold import ThresholdResult, tune_threshold
+from .uplift import qini_auc, qini_curve, uplift_at_k, uplift_auc, uplift_curve
 
 __all__ = [
+    "ThresholdResult",
+    "tune_threshold",
+    "fpr_at_tpr",
+    "precision_at_recall",
+    "recall_at_precision",
+    "ks_statistic",
+    "gini",
+    "lift_at_k",
+    "qini_auc",
+    "uplift_auc",
+    "uplift_at_k",
+    "demographic_parity_difference",
+    "demographic_parity_ratio",
+    "equalized_odds_difference",
+    "equalized_odds_ratio",
+    "equal_opportunity_difference",
+    "equal_opportunity_ratio",
+    "qini_curve",
+    "uplift_curve",
     "accuracy",
     "average_precision",
     "balanced_accuracy",

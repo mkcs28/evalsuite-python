@@ -261,6 +261,108 @@
    "Cohen J. Weighted kappa. Psychol Bull. 1968;70(4):213-220."
   ]
  },
+ "classification.demographic_parity_difference": {
+  "name": "Demographic parity difference",
+  "task": "fairness",
+  "definition": "Largest difference in selection rate (share predicted positive) between groups of a sensitive feature, or from the overall rate (as fairlearn). 0 means parity.",
+  "formula": "max_g P(ŷ=1 | g) − min_g P(ŷ=1 | g)",
+  "range": "[0, 1]",
+  "input_requirements": [
+   "y_true",
+   "y_pred",
+   "sensitive_features"
+  ],
+  "references": [
+   "Hardt M, Price E, Srebro N. Equality of opportunity in supervised learning. NeurIPS. 2016:3315-3323.",
+   "Bird S, Dudík M, Edgar R, et al. Fairlearn: a toolkit for assessing and improving fairness in AI. Microsoft Tech Report MSR-TR-2020-32. 2020."
+  ],
+  "higher_is_better": false
+ },
+ "classification.demographic_parity_ratio": {
+  "name": "Demographic parity ratio",
+  "task": "fairness",
+  "definition": "Smallest ratio of selection rates between groups, or to the overall rate (as fairlearn). 1 means parity; below 0.8 fails the four-fifths rule.",
+  "formula": "min_g P(ŷ=1 | g) / max_g P(ŷ=1 | g)",
+  "range": "[0, 1]",
+  "input_requirements": [
+   "y_true",
+   "y_pred",
+   "sensitive_features"
+  ],
+  "references": [
+   "Hardt M, Price E, Srebro N. Equality of opportunity in supervised learning. NeurIPS. 2016:3315-3323.",
+   "Bird S, Dudík M, Edgar R, et al. Fairlearn: a toolkit for assessing and improving fairness in AI. Microsoft Tech Report MSR-TR-2020-32. 2020."
+  ],
+  "higher_is_better": true
+ },
+ "classification.equal_opportunity_difference": {
+  "name": "Equal opportunity difference",
+  "task": "fairness",
+  "definition": "Largest between-group difference in true positive rate (as fairlearn). 0 means equal opportunity.",
+  "formula": "max_g TPR_g − min_g TPR_g",
+  "range": "[0, 1]",
+  "input_requirements": [
+   "y_true",
+   "y_pred",
+   "sensitive_features"
+  ],
+  "references": [
+   "Hardt M, Price E, Srebro N. Equality of opportunity in supervised learning. NeurIPS. 2016:3315-3323.",
+   "Bird S, Dudík M, Edgar R, et al. Fairlearn: a toolkit for assessing and improving fairness in AI. Microsoft Tech Report MSR-TR-2020-32. 2020."
+  ],
+  "higher_is_better": false
+ },
+ "classification.equal_opportunity_ratio": {
+  "name": "Equal opportunity ratio",
+  "task": "fairness",
+  "definition": "Smallest between-group ratio of true positive rates (as fairlearn). 1 means equal opportunity.",
+  "formula": "min_g TPR_g / max_g TPR_g",
+  "range": "[0, 1]",
+  "input_requirements": [
+   "y_true",
+   "y_pred",
+   "sensitive_features"
+  ],
+  "references": [
+   "Hardt M, Price E, Srebro N. Equality of opportunity in supervised learning. NeurIPS. 2016:3315-3323.",
+   "Bird S, Dudík M, Edgar R, et al. Fairlearn: a toolkit for assessing and improving fairness in AI. Microsoft Tech Report MSR-TR-2020-32. 2020."
+  ],
+  "higher_is_better": true
+ },
+ "classification.equalized_odds_difference": {
+  "name": "Equalized odds difference",
+  "task": "fairness",
+  "definition": "Larger (or mean) of the between-group differences in true positive rate and false positive rate (as fairlearn). 0 means equalized odds.",
+  "formula": "max(ΔTPR, ΔFPR)",
+  "range": "[0, 1]",
+  "input_requirements": [
+   "y_true",
+   "y_pred",
+   "sensitive_features"
+  ],
+  "references": [
+   "Hardt M, Price E, Srebro N. Equality of opportunity in supervised learning. NeurIPS. 2016:3315-3323.",
+   "Bird S, Dudík M, Edgar R, et al. Fairlearn: a toolkit for assessing and improving fairness in AI. Microsoft Tech Report MSR-TR-2020-32. 2020."
+  ],
+  "higher_is_better": false
+ },
+ "classification.equalized_odds_ratio": {
+  "name": "Equalized odds ratio",
+  "task": "fairness",
+  "definition": "Smaller (or mean) of the between-group ratios of true positive rate and of false positive rate (as fairlearn). 1 means equalized odds.",
+  "formula": "min(TPR ratio, FPR ratio)",
+  "range": "[0, 1]",
+  "input_requirements": [
+   "y_true",
+   "y_pred",
+   "sensitive_features"
+  ],
+  "references": [
+   "Hardt M, Price E, Srebro N. Equality of opportunity in supervised learning. NeurIPS. 2016:3315-3323.",
+   "Bird S, Dudík M, Edgar R, et al. Fairlearn: a toolkit for assessing and improving fairness in AI. Microsoft Tech Report MSR-TR-2020-32. 2020."
+  ],
+  "higher_is_better": true
+ },
  "classification.expected_calibration_error": {
   "name": "Expected calibration error",
   "task": "binary",
@@ -306,6 +408,36 @@
    "van Rijsbergen CJ. Information Retrieval. 2nd ed. Butterworths; 1979."
   ]
  },
+ "classification.fpr_at_tpr": {
+  "name": "FPR at TPR",
+  "task": "binary",
+  "definition": "False positive rate at the first threshold where the true positive rate reaches a target (default 0.95), the standard out-of-distribution detection figure (FPR@95TPR) with in-distribution data as the positive class.",
+  "formula": "FPR(t*), t* = first threshold with TPR ≥ target",
+  "range": "[0, 1]",
+  "input_requirements": [
+   "y_true",
+   "y_score"
+  ],
+  "references": [
+   "Hendrycks D, Gimpel K. A baseline for detecting misclassified and out-of-distribution examples in neural networks. ICLR. 2017."
+  ],
+  "higher_is_better": false
+ },
+ "classification.gini": {
+  "name": "Gini coefficient",
+  "task": "binary",
+  "definition": "Gini coefficient (accuracy ratio) of a scorecard: twice the ROC AUC minus one; 0 is random ranking, 1 perfect.",
+  "formula": "Gini = 2·AUC − 1",
+  "range": "[-1, 1]",
+  "input_requirements": [
+   "y_true",
+   "y_score"
+  ],
+  "references": [
+   "Siddiqi N. Credit risk scorecards: developing and implementing intelligent credit scoring. Wiley. 2006."
+  ],
+  "higher_is_better": true
+ },
  "classification.hamming_loss": {
   "name": "Hamming loss",
   "task": "binary, multiclass, multilabel",
@@ -334,6 +466,36 @@
   "references": [
    "Jaccard P. The distribution of the flora in the alpine zone. New Phytologist. 1912;11(2):37-50."
   ]
+ },
+ "classification.ks_statistic": {
+  "name": "KS statistic",
+  "task": "binary",
+  "definition": "Kolmogorov–Smirnov statistic of a scorecard: the largest distance between the cumulative score distributions of positives and negatives (max |TPR − FPR|).",
+  "formula": "KS = max_t |TPR(t) − FPR(t)|",
+  "range": "[0, 1]",
+  "input_requirements": [
+   "y_true",
+   "y_score"
+  ],
+  "references": [
+   "Siddiqi N. Credit risk scorecards: developing and implementing intelligent credit scoring. Wiley. 2006."
+  ],
+  "higher_is_better": true
+ },
+ "classification.lift_at_k": {
+  "name": "Lift at k",
+  "task": "binary",
+  "definition": "Positive rate among the top k of the population ranked by score, divided by the overall positive rate (cumulative lift).",
+  "formula": "lift = P(y=1 | top k) / P(y=1)",
+  "range": "[0, ∞)",
+  "input_requirements": [
+   "y_true",
+   "y_score"
+  ],
+  "references": [
+   "Ling CX, Li C. Data mining for direct marketing: problems and solutions. KDD. 1998:73-79."
+  ],
+  "higher_is_better": true
  },
  "classification.log_loss": {
   "name": "Log loss (cross-entropy)",
@@ -394,6 +556,38 @@
    "Sokolova M, Lapalme G. A systematic analysis of performance measures for classification tasks. Information Processing & Management. 2009;45(4):427-437."
   ]
  },
+ "classification.precision_at_recall": {
+  "name": "Precision at recall",
+  "task": "binary",
+  "definition": "Highest precision over the decision thresholds whose recall is at least the target.",
+  "formula": "max { precision(t) : recall(t) ≥ r }",
+  "range": "[0, 1]",
+  "input_requirements": [
+   "y_true",
+   "y_score"
+  ],
+  "references": [
+   "Davis J, Goadrich M. The relationship between precision-recall and ROC curves. ICML. 2006:233-240."
+  ],
+  "higher_is_better": true
+ },
+ "classification.qini_auc": {
+  "name": "Qini coefficient",
+  "task": "uplift",
+  "definition": "Area between the Qini curve (incremental responders as more people are targeted by predicted uplift) and the random line, divided by that of the perfect model (as scikit-uplift).",
+  "formula": "Q = (A_model − A_random) / (A_perfect − A_random)",
+  "range": "(-∞, 1]",
+  "input_requirements": [
+   "y_true",
+   "uplift",
+   "treatment"
+  ],
+  "references": [
+   "Radcliffe NJ. Using control groups to target on predicted lift: building and assessing uplift models. Direct Marketing Analytics Journal. 2007;1:14-21.",
+   "Devriendt F, Guns T, Verbeke W. Learning to rank for uplift modeling. arXiv:2002.05897. 2020."
+  ],
+  "higher_is_better": true
+ },
  "classification.recall": {
   "name": "Recall (sensitivity)",
   "task": "binary, multiclass, multilabel",
@@ -407,6 +601,21 @@
   "references": [
    "Sokolova M, Lapalme G. A systematic analysis of performance measures for classification tasks. Information Processing & Management. 2009;45(4):427-437."
   ]
+ },
+ "classification.recall_at_precision": {
+  "name": "Recall at precision",
+  "task": "binary",
+  "definition": "Highest recall over the decision thresholds whose precision is at least the target; 0 when no threshold reaches it.",
+  "formula": "max { recall(t) : precision(t) ≥ p }",
+  "range": "[0, 1]",
+  "input_requirements": [
+   "y_true",
+   "y_score"
+  ],
+  "references": [
+   "Davis J, Goadrich M. The relationship between precision-recall and ROC curves. ICML. 2006:233-240."
+  ],
+  "higher_is_better": true
  },
  "classification.roc_auc": {
   "name": "ROC AUC",
@@ -451,6 +660,40 @@
   "references": [
    "Russakovsky O, et al. ImageNet Large Scale Visual Recognition Challenge. IJCV. 2015;115:211-252."
   ]
+ },
+ "classification.uplift_at_k": {
+  "name": "Uplift at k",
+  "task": "uplift",
+  "definition": "Response rate of treated minus control among the top k by predicted uplift, overall or within each group (as scikit-uplift).",
+  "formula": "P(y=1 | treated, top k) − P(y=1 | control, top k)",
+  "range": "[-1, 1]",
+  "input_requirements": [
+   "y_true",
+   "uplift",
+   "treatment"
+  ],
+  "references": [
+   "Radcliffe NJ. Using control groups to target on predicted lift: building and assessing uplift models. Direct Marketing Analytics Journal. 2007;1:14-21.",
+   "Devriendt F, Guns T, Verbeke W. Learning to rank for uplift modeling. arXiv:2002.05897. 2020."
+  ],
+  "higher_is_better": true
+ },
+ "classification.uplift_auc": {
+  "name": "Uplift AUC",
+  "task": "uplift",
+  "definition": "Area between the uplift curve and the random line, divided by that of the perfect model (as scikit-uplift).",
+  "formula": "(A_model − A_random) / (A_perfect − A_random)",
+  "range": "(-∞, 1]",
+  "input_requirements": [
+   "y_true",
+   "uplift",
+   "treatment"
+  ],
+  "references": [
+   "Radcliffe NJ. Using control groups to target on predicted lift: building and assessing uplift models. Direct Marketing Analytics Journal. 2007;1:14-21.",
+   "Devriendt F, Guns T, Verbeke W. Learning to rank for uplift modeling. arXiv:2002.05897. 2020."
+  ],
+  "higher_is_better": true
  },
  "clinical.diagnostic_odds_ratio": {
   "name": "Diagnostic odds ratio",

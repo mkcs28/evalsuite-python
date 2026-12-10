@@ -5053,6 +5053,95 @@
    ]
   }
  },
+ "ThresholdResult": {
+  "fields": [
+   "high",
+   "low",
+   "objective",
+   "params",
+   "precision",
+   "recall",
+   "specificity",
+   "threshold",
+   "value"
+  ],
+  "init": [
+   [
+    "threshold",
+    "POSITIONAL_OR_KEYWORD",
+    ""
+   ],
+   [
+    "objective",
+    "POSITIONAL_OR_KEYWORD",
+    ""
+   ],
+   [
+    "value",
+    "POSITIONAL_OR_KEYWORD",
+    ""
+   ],
+   [
+    "precision",
+    "POSITIONAL_OR_KEYWORD",
+    ""
+   ],
+   [
+    "recall",
+    "POSITIONAL_OR_KEYWORD",
+    ""
+   ],
+   [
+    "specificity",
+    "POSITIONAL_OR_KEYWORD",
+    ""
+   ],
+   [
+    "low",
+    "POSITIONAL_OR_KEYWORD",
+    "None"
+   ],
+   [
+    "high",
+    "POSITIONAL_OR_KEYWORD",
+    "None"
+   ],
+   [
+    "params",
+    "POSITIONAL_OR_KEYWORD",
+    "<factory>"
+   ]
+  ],
+  "kind": "class",
+  "methods": {
+   "summary": [
+    [
+     "self",
+     "POSITIONAL_OR_KEYWORD",
+     ""
+    ],
+    [
+     "digits",
+     "KEYWORD_ONLY",
+     "3"
+    ]
+   ],
+   "to_dict": [
+    [
+     "self",
+     "POSITIONAL_OR_KEYWORD",
+     ""
+    ]
+   ],
+   "to_html": [
+    [
+     "self",
+     "POSITIONAL_OR_KEYWORD",
+     ""
+    ]
+   ]
+  }
+ },
  "UndefinedMetricWarning": {
   "fields": [],
   "init": null,
@@ -6423,6 +6512,21 @@
    ]
   ]
  },
+ "cer": {
+  "kind": "function",
+  "params": [
+   [
+    "references",
+    "POSITIONAL_OR_KEYWORD",
+    ""
+   ],
+   [
+    "predictions",
+    "POSITIONAL_OR_KEYWORD",
+    ""
+   ]
+  ]
+ },
  "check_for_update": {
   "kind": "function",
   "params": [
@@ -7773,6 +7877,76 @@
    ]
   ]
  },
+ "demographic_parity_difference": {
+  "kind": "function",
+  "params": [
+   [
+    "y_true",
+    "POSITIONAL_OR_KEYWORD",
+    ""
+   ],
+   [
+    "y_pred",
+    "POSITIONAL_OR_KEYWORD",
+    ""
+   ],
+   [
+    "sensitive_features",
+    "KEYWORD_ONLY",
+    ""
+   ],
+   [
+    "method",
+    "KEYWORD_ONLY",
+    "'between_groups'"
+   ],
+   [
+    "pos_label",
+    "KEYWORD_ONLY",
+    "1"
+   ],
+   [
+    "sample_weight",
+    "KEYWORD_ONLY",
+    "None"
+   ]
+  ]
+ },
+ "demographic_parity_ratio": {
+  "kind": "function",
+  "params": [
+   [
+    "y_true",
+    "POSITIONAL_OR_KEYWORD",
+    ""
+   ],
+   [
+    "y_pred",
+    "POSITIONAL_OR_KEYWORD",
+    ""
+   ],
+   [
+    "sensitive_features",
+    "KEYWORD_ONLY",
+    ""
+   ],
+   [
+    "method",
+    "KEYWORD_ONLY",
+    "'between_groups'"
+   ],
+   [
+    "pos_label",
+    "KEYWORD_ONLY",
+    "1"
+   ],
+   [
+    "sample_weight",
+    "KEYWORD_ONLY",
+    "None"
+   ]
+  ]
+ },
  "detect_columns": {
   "kind": "function",
   "params": [
@@ -8198,6 +8372,156 @@
    ],
    [
     "total_joules",
+    "KEYWORD_ONLY",
+    "None"
+   ]
+  ]
+ },
+ "equal_opportunity_difference": {
+  "kind": "function",
+  "params": [
+   [
+    "y_true",
+    "POSITIONAL_OR_KEYWORD",
+    ""
+   ],
+   [
+    "y_pred",
+    "POSITIONAL_OR_KEYWORD",
+    ""
+   ],
+   [
+    "sensitive_features",
+    "KEYWORD_ONLY",
+    ""
+   ],
+   [
+    "method",
+    "KEYWORD_ONLY",
+    "'between_groups'"
+   ],
+   [
+    "pos_label",
+    "KEYWORD_ONLY",
+    "1"
+   ],
+   [
+    "sample_weight",
+    "KEYWORD_ONLY",
+    "None"
+   ]
+  ]
+ },
+ "equal_opportunity_ratio": {
+  "kind": "function",
+  "params": [
+   [
+    "y_true",
+    "POSITIONAL_OR_KEYWORD",
+    ""
+   ],
+   [
+    "y_pred",
+    "POSITIONAL_OR_KEYWORD",
+    ""
+   ],
+   [
+    "sensitive_features",
+    "KEYWORD_ONLY",
+    ""
+   ],
+   [
+    "method",
+    "KEYWORD_ONLY",
+    "'between_groups'"
+   ],
+   [
+    "pos_label",
+    "KEYWORD_ONLY",
+    "1"
+   ],
+   [
+    "sample_weight",
+    "KEYWORD_ONLY",
+    "None"
+   ]
+  ]
+ },
+ "equalized_odds_difference": {
+  "kind": "function",
+  "params": [
+   [
+    "y_true",
+    "POSITIONAL_OR_KEYWORD",
+    ""
+   ],
+   [
+    "y_pred",
+    "POSITIONAL_OR_KEYWORD",
+    ""
+   ],
+   [
+    "sensitive_features",
+    "KEYWORD_ONLY",
+    ""
+   ],
+   [
+    "method",
+    "KEYWORD_ONLY",
+    "'between_groups'"
+   ],
+   [
+    "agg",
+    "KEYWORD_ONLY",
+    "'worst_case'"
+   ],
+   [
+    "pos_label",
+    "KEYWORD_ONLY",
+    "1"
+   ],
+   [
+    "sample_weight",
+    "KEYWORD_ONLY",
+    "None"
+   ]
+  ]
+ },
+ "equalized_odds_ratio": {
+  "kind": "function",
+  "params": [
+   [
+    "y_true",
+    "POSITIONAL_OR_KEYWORD",
+    ""
+   ],
+   [
+    "y_pred",
+    "POSITIONAL_OR_KEYWORD",
+    ""
+   ],
+   [
+    "sensitive_features",
+    "KEYWORD_ONLY",
+    ""
+   ],
+   [
+    "method",
+    "KEYWORD_ONLY",
+    "'between_groups'"
+   ],
+   [
+    "agg",
+    "KEYWORD_ONLY",
+    "'worst_case'"
+   ],
+   [
+    "pos_label",
+    "KEYWORD_ONLY",
+    "1"
+   ],
+   [
+    "sample_weight",
     "KEYWORD_ONLY",
     "None"
    ]
@@ -9028,6 +9352,36 @@
    ]
   ]
  },
+ "fpr_at_tpr": {
+  "kind": "function",
+  "params": [
+   [
+    "y_true",
+    "POSITIONAL_OR_KEYWORD",
+    ""
+   ],
+   [
+    "y_score",
+    "POSITIONAL_OR_KEYWORD",
+    ""
+   ],
+   [
+    "tpr",
+    "KEYWORD_ONLY",
+    "0.95"
+   ],
+   [
+    "pos_label",
+    "KEYWORD_ONLY",
+    "None"
+   ],
+   [
+    "sample_weight",
+    "KEYWORD_ONLY",
+    "None"
+   ]
+  ]
+ },
  "friedman_test": {
   "kind": "function",
   "params": [
@@ -9056,6 +9410,31 @@
  "get_num_threads": {
   "kind": "function",
   "params": []
+ },
+ "gini": {
+  "kind": "function",
+  "params": [
+   [
+    "y_true",
+    "POSITIONAL_OR_KEYWORD",
+    ""
+   ],
+   [
+    "y_score",
+    "POSITIONAL_OR_KEYWORD",
+    ""
+   ],
+   [
+    "pos_label",
+    "KEYWORD_ONLY",
+    "None"
+   ],
+   [
+    "sample_weight",
+    "KEYWORD_ONLY",
+    "None"
+   ]
+  ]
  },
  "groundedness": {
   "kind": "function",
@@ -9942,6 +10321,31 @@
    ]
   ]
  },
+ "ks_statistic": {
+  "kind": "function",
+  "params": [
+   [
+    "y_true",
+    "POSITIONAL_OR_KEYWORD",
+    ""
+   ],
+   [
+    "y_score",
+    "POSITIONAL_OR_KEYWORD",
+    ""
+   ],
+   [
+    "pos_label",
+    "KEYWORD_ONLY",
+    "None"
+   ],
+   [
+    "sample_weight",
+    "KEYWORD_ONLY",
+    "None"
+   ]
+  ]
+ },
  "label_issues": {
   "kind": "function",
   "params": [
@@ -10214,6 +10618,31 @@
     "target_auc",
     "KEYWORD_ONLY",
     "0.99"
+   ]
+  ]
+ },
+ "lift_at_k": {
+  "kind": "function",
+  "params": [
+   [
+    "y_true",
+    "POSITIONAL_OR_KEYWORD",
+    ""
+   ],
+   [
+    "y_score",
+    "POSITIONAL_OR_KEYWORD",
+    ""
+   ],
+   [
+    "k",
+    "KEYWORD_ONLY",
+    "0.1"
+   ],
+   [
+    "pos_label",
+    "KEYWORD_ONLY",
+    "None"
    ]
   ]
  },
@@ -12128,6 +12557,36 @@
    ]
   ]
  },
+ "precision_at_recall": {
+  "kind": "function",
+  "params": [
+   [
+    "y_true",
+    "POSITIONAL_OR_KEYWORD",
+    ""
+   ],
+   [
+    "y_score",
+    "POSITIONAL_OR_KEYWORD",
+    ""
+   ],
+   [
+    "recall",
+    "KEYWORD_ONLY",
+    "0.9"
+   ],
+   [
+    "pos_label",
+    "KEYWORD_ONLY",
+    "None"
+   ],
+   [
+    "sample_weight",
+    "KEYWORD_ONLY",
+    "None"
+   ]
+  ]
+ },
  "prompt_sensitivity": {
   "kind": "function",
   "params": [
@@ -12160,6 +12619,51 @@
     "method",
     "KEYWORD_ONLY",
     "'wilson'"
+   ]
+  ]
+ },
+ "qini_auc": {
+  "kind": "function",
+  "params": [
+   [
+    "y_true",
+    "POSITIONAL_OR_KEYWORD",
+    ""
+   ],
+   [
+    "uplift",
+    "POSITIONAL_OR_KEYWORD",
+    ""
+   ],
+   [
+    "treatment",
+    "POSITIONAL_OR_KEYWORD",
+    ""
+   ],
+   [
+    "negative_effect",
+    "KEYWORD_ONLY",
+    "True"
+   ]
+  ]
+ },
+ "qini_curve": {
+  "kind": "function",
+  "params": [
+   [
+    "y_true",
+    "POSITIONAL_OR_KEYWORD",
+    ""
+   ],
+   [
+    "uplift",
+    "POSITIONAL_OR_KEYWORD",
+    ""
+   ],
+   [
+    "treatment",
+    "POSITIONAL_OR_KEYWORD",
+    ""
    ]
   ]
  },
@@ -12445,6 +12949,36 @@
     "average",
     "KEYWORD_ONLY",
     "'mean'"
+   ]
+  ]
+ },
+ "recall_at_precision": {
+  "kind": "function",
+  "params": [
+   [
+    "y_true",
+    "POSITIONAL_OR_KEYWORD",
+    ""
+   ],
+   [
+    "y_score",
+    "POSITIONAL_OR_KEYWORD",
+    ""
+   ],
+   [
+    "precision",
+    "KEYWORD_ONLY",
+    "0.9"
+   ],
+   [
+    "pos_label",
+    "KEYWORD_ONLY",
+    "None"
+   ],
+   [
+    "sample_weight",
+    "KEYWORD_ONLY",
+    "None"
    ]
   ]
  },
@@ -14576,6 +15110,71 @@
    ]
   ]
  },
+ "tune_threshold": {
+  "kind": "function",
+  "params": [
+   [
+    "y_true",
+    "POSITIONAL_OR_KEYWORD",
+    ""
+   ],
+   [
+    "y_score",
+    "POSITIONAL_OR_KEYWORD",
+    ""
+   ],
+   [
+    "objective",
+    "KEYWORD_ONLY",
+    "'f1'"
+   ],
+   [
+    "min_recall",
+    "KEYWORD_ONLY",
+    "None"
+   ],
+   [
+    "min_precision",
+    "KEYWORD_ONLY",
+    "None"
+   ],
+   [
+    "cost_fp",
+    "KEYWORD_ONLY",
+    "1.0"
+   ],
+   [
+    "cost_fn",
+    "KEYWORD_ONLY",
+    "1.0"
+   ],
+   [
+    "pos_label",
+    "KEYWORD_ONLY",
+    "None"
+   ],
+   [
+    "sample_weight",
+    "KEYWORD_ONLY",
+    "None"
+   ],
+   [
+    "n_resamples",
+    "KEYWORD_ONLY",
+    "0"
+   ],
+   [
+    "level",
+    "KEYWORD_ONLY",
+    "0.95"
+   ],
+   [
+    "random_state",
+    "KEYWORD_ONLY",
+    "None"
+   ]
+  ]
+ },
  "unit_test_pass_rate": {
   "kind": "function",
   "params": [
@@ -14608,6 +15207,76 @@
     "quiet",
     "KEYWORD_ONLY",
     "False"
+   ]
+  ]
+ },
+ "uplift_at_k": {
+  "kind": "function",
+  "params": [
+   [
+    "y_true",
+    "POSITIONAL_OR_KEYWORD",
+    ""
+   ],
+   [
+    "uplift",
+    "POSITIONAL_OR_KEYWORD",
+    ""
+   ],
+   [
+    "treatment",
+    "POSITIONAL_OR_KEYWORD",
+    ""
+   ],
+   [
+    "k",
+    "KEYWORD_ONLY",
+    "0.3"
+   ],
+   [
+    "strategy",
+    "KEYWORD_ONLY",
+    "'overall'"
+   ]
+  ]
+ },
+ "uplift_auc": {
+  "kind": "function",
+  "params": [
+   [
+    "y_true",
+    "POSITIONAL_OR_KEYWORD",
+    ""
+   ],
+   [
+    "uplift",
+    "POSITIONAL_OR_KEYWORD",
+    ""
+   ],
+   [
+    "treatment",
+    "POSITIONAL_OR_KEYWORD",
+    ""
+   ]
+  ]
+ },
+ "uplift_curve": {
+  "kind": "function",
+  "params": [
+   [
+    "y_true",
+    "POSITIONAL_OR_KEYWORD",
+    ""
+   ],
+   [
+    "uplift",
+    "POSITIONAL_OR_KEYWORD",
+    ""
+   ],
+   [
+    "treatment",
+    "POSITIONAL_OR_KEYWORD",
+    ""
    ]
   ]
  },
@@ -14686,6 +15355,21 @@
     "resampling",
     "KEYWORD_ONLY",
     "'numpy'"
+   ]
+  ]
+ },
+ "wer": {
+  "kind": "function",
+  "params": [
+   [
+    "references",
+    "POSITIONAL_OR_KEYWORD",
+    ""
+   ],
+   [
+    "predictions",
+    "POSITIONAL_OR_KEYWORD",
+    ""
    ]
   ]
  },

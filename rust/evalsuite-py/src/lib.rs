@@ -153,21 +153,95 @@ fn levenshtein_corpus(
 }
 
 fn levenshtein(a: &[u32], b: &[u32]) -> usize {
-    if a.is_empty() {
+    // Bit-parallel (Myers 1999 / Hyyrö 2003, blocks of 64 rows): the shorter sequence is the pattern.
+    let (a, b) = if a.len() <= b.len() { (a, b) } else { (b, a) };
+    let m = a.len();
+    if m == 0 {
         return b.len();
     }
-    let mut row: Vec<usize> = (0..=b.len()).collect();
-    for (i, &x) in a.iter().enumerate() {
-        let mut diag = row[0];
-        row[0] = i + 1;
-        for (j, &y) in b.iter().enumerate() {
-            let up = row[j + 1];
-            let cost = if x == y { diag } else { diag + 1 };
-            row[j + 1] = cost.min(up + 1).min(row[j] + 1);
-            diag = up;
+    let words = m.div_ceil(64);
+    let mut symbols: std::collections::HashMap<u32, usize> = std::collections::HashMap::new();
+    let mut peq: Vec<u64> = Vec::new();
+    for (i, &c) in a.iter().enumerate() {
+        let k = *symbols.entry(c).or_insert_with(|| {
+            peq.extend(std::iter::repeat_n(0u64, words));
+            peq.len() / words - 1
+        });
+        peq[k * words + i / 64] |= 1u64 << (i % 64);
+    }
+    let zeros = vec![0u64; words];
+    let mut vp = vec![!0u64; words];
+    let mut vn = vec![0u64; words];
+    let last = 1u64 << ((m - 1) % 64);
+    let mut score = m;
+    for &c in b {
+        let eq: &[u64] = match symbols.get(&c) {
+            Some(&k) => &peq[k * words..(k + 1) * words],
+            None => &zeros,
+        };
+        let (mut hp_carry, mut hn_carry) = (1u64, 0u64);
+        for w in 0..words {
+            let (pv, mv) = (vp[w], vn[w]);
+            let x = eq[w] | hn_carry;
+            let d0 = (((x & pv).wrapping_add(pv)) ^ pv) | x | mv;
+            let mut hp = mv | !(d0 | pv);
+            let mut hn = d0 & pv;
+            if w == words - 1 {
+                if hp & last != 0 {
+                    score += 1;
+                } else if hn & last != 0 {
+                    score -= 1;
+                }
+            }
+            let hpc = hp >> 63;
+            hp = (hp << 1) | hp_carry;
+            hp_carry = hpc;
+            let hnc = hn >> 63;
+            hn = (hn << 1) | hn_carry;
+            hn_carry = hnc;
+            vp[w] = hn | !(d0 | hp);
+            vn[w] = hp & d0;
         }
     }
-    row[b.len()]
+    score
+}
+
+#[cfg(test)]
+mod levenshtein_tests {
+    fn dp(a: &[u32], b: &[u32]) -> usize {
+        let mut row: Vec<usize> = (0..=b.len()).collect();
+        for (i, &x) in a.iter().enumerate() {
+            let mut diag = row[0];
+            row[0] = i + 1;
+            for (j, &y) in b.iter().enumerate() {
+                let up = row[j + 1];
+                row[j + 1] = (if x == y { diag } else { diag + 1 })
+                    .min(up + 1)
+                    .min(row[j] + 1);
+                diag = up;
+            }
+        }
+        row[b.len()]
+    }
+
+    #[test]
+    fn bit_parallel_matches_dp() {
+        let mut state = 12345u64;
+        let mut next = |k: u64| {
+            state = state
+                .wrapping_mul(6364136223846793005)
+                .wrapping_add(1442695040888963407);
+            (state >> 33) % k
+        };
+        for _ in 0..3000 {
+            let alpha = 1 + next(6);
+            let la = next(200) as usize;
+            let lb = next(200) as usize;
+            let a: Vec<u32> = (0..la).map(|_| next(alpha) as u32).collect();
+            let b: Vec<u32> = (0..lb).map(|_| next(alpha) as u32).collect();
+            assert_eq!(super::levenshtein(&a, &b), dp(&a, &b), "{a:?} {b:?}");
+        }
+    }
 }
 
 /// Corpus TER totals `(edits, average reference length)`, summed in example order.

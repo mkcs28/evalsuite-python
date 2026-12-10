@@ -1,6 +1,6 @@
 # Metric catalogue
 
-All 203 built-in metrics, generated from `evalsuite/data/metrics.json` (the data behind `evalsuite.explain()` and `evalsuite.metric_info()`).
+All 220 built-in metrics, generated from `evalsuite/data/metrics.json` (the data behind `evalsuite.explain()` and `evalsuite.metric_info()`).
 
 ## agents
 
@@ -195,6 +195,72 @@ Agreement between true and predicted labels corrected for agreement expected by 
 - Reference: Cohen J. A coefficient of agreement for nominal scales. Educ Psychol Meas. 1960;20(1):37-46.
 - Reference: Cohen J. Weighted kappa. Psychol Bull. 1968;70(4):213-220.
 
+### Demographic parity difference (`classification.demographic_parity_difference`)
+
+Largest difference in selection rate (share predicted positive) between groups of a sensitive feature, or from the overall rate (as fairlearn). 0 means parity.
+
+- Formula: `max_g P(ŷ=1 | g) − min_g P(ŷ=1 | g)`
+- Range: [0, 1]; lower is better
+- Task: fairness
+- Needs: `y_true`, `y_pred`, `sensitive_features`
+- Reference: Hardt M, Price E, Srebro N. Equality of opportunity in supervised learning. NeurIPS. 2016:3315-3323.
+- Reference: Bird S, Dudík M, Edgar R, et al. Fairlearn: a toolkit for assessing and improving fairness in AI. Microsoft Tech Report MSR-TR-2020-32. 2020.
+
+### Demographic parity ratio (`classification.demographic_parity_ratio`)
+
+Smallest ratio of selection rates between groups, or to the overall rate (as fairlearn). 1 means parity; below 0.8 fails the four-fifths rule.
+
+- Formula: `min_g P(ŷ=1 | g) / max_g P(ŷ=1 | g)`
+- Range: [0, 1]; higher is better
+- Task: fairness
+- Needs: `y_true`, `y_pred`, `sensitive_features`
+- Reference: Hardt M, Price E, Srebro N. Equality of opportunity in supervised learning. NeurIPS. 2016:3315-3323.
+- Reference: Bird S, Dudík M, Edgar R, et al. Fairlearn: a toolkit for assessing and improving fairness in AI. Microsoft Tech Report MSR-TR-2020-32. 2020.
+
+### Equal opportunity difference (`classification.equal_opportunity_difference`)
+
+Largest between-group difference in true positive rate (as fairlearn). 0 means equal opportunity.
+
+- Formula: `max_g TPR_g − min_g TPR_g`
+- Range: [0, 1]; lower is better
+- Task: fairness
+- Needs: `y_true`, `y_pred`, `sensitive_features`
+- Reference: Hardt M, Price E, Srebro N. Equality of opportunity in supervised learning. NeurIPS. 2016:3315-3323.
+- Reference: Bird S, Dudík M, Edgar R, et al. Fairlearn: a toolkit for assessing and improving fairness in AI. Microsoft Tech Report MSR-TR-2020-32. 2020.
+
+### Equal opportunity ratio (`classification.equal_opportunity_ratio`)
+
+Smallest between-group ratio of true positive rates (as fairlearn). 1 means equal opportunity.
+
+- Formula: `min_g TPR_g / max_g TPR_g`
+- Range: [0, 1]; higher is better
+- Task: fairness
+- Needs: `y_true`, `y_pred`, `sensitive_features`
+- Reference: Hardt M, Price E, Srebro N. Equality of opportunity in supervised learning. NeurIPS. 2016:3315-3323.
+- Reference: Bird S, Dudík M, Edgar R, et al. Fairlearn: a toolkit for assessing and improving fairness in AI. Microsoft Tech Report MSR-TR-2020-32. 2020.
+
+### Equalized odds difference (`classification.equalized_odds_difference`)
+
+Larger (or mean) of the between-group differences in true positive rate and false positive rate (as fairlearn). 0 means equalized odds.
+
+- Formula: `max(ΔTPR, ΔFPR)`
+- Range: [0, 1]; lower is better
+- Task: fairness
+- Needs: `y_true`, `y_pred`, `sensitive_features`
+- Reference: Hardt M, Price E, Srebro N. Equality of opportunity in supervised learning. NeurIPS. 2016:3315-3323.
+- Reference: Bird S, Dudík M, Edgar R, et al. Fairlearn: a toolkit for assessing and improving fairness in AI. Microsoft Tech Report MSR-TR-2020-32. 2020.
+
+### Equalized odds ratio (`classification.equalized_odds_ratio`)
+
+Smaller (or mean) of the between-group ratios of true positive rate and of false positive rate (as fairlearn). 1 means equalized odds.
+
+- Formula: `min(TPR ratio, FPR ratio)`
+- Range: [0, 1]; higher is better
+- Task: fairness
+- Needs: `y_true`, `y_pred`, `sensitive_features`
+- Reference: Hardt M, Price E, Srebro N. Equality of opportunity in supervised learning. NeurIPS. 2016:3315-3323.
+- Reference: Bird S, Dudík M, Edgar R, et al. Fairlearn: a toolkit for assessing and improving fairness in AI. Microsoft Tech Report MSR-TR-2020-32. 2020.
+
 ### Expected calibration error (`classification.expected_calibration_error`)
 
 Weighted average gap between observed frequency and mean predicted probability over probability bins; 0 means perfectly calibrated.
@@ -227,6 +293,26 @@ Weighted harmonic mean of precision and recall; beta > 1 favours recall, beta < 
 - Needs: `y_true`, `y_pred`
 - Reference: van Rijsbergen CJ. Information Retrieval. 2nd ed. Butterworths; 1979.
 
+### FPR at TPR (`classification.fpr_at_tpr`)
+
+False positive rate at the first threshold where the true positive rate reaches a target (default 0.95), the standard out-of-distribution detection figure (FPR@95TPR) with in-distribution data as the positive class.
+
+- Formula: `FPR(t*), t* = first threshold with TPR ≥ target`
+- Range: [0, 1]; lower is better
+- Task: binary
+- Needs: `y_true`, `y_score`
+- Reference: Hendrycks D, Gimpel K. A baseline for detecting misclassified and out-of-distribution examples in neural networks. ICLR. 2017.
+
+### Gini coefficient (`classification.gini`)
+
+Gini coefficient (accuracy ratio) of a scorecard: twice the ROC AUC minus one; 0 is random ranking, 1 perfect.
+
+- Formula: `Gini = 2·AUC − 1`
+- Range: [-1, 1]; higher is better
+- Task: binary
+- Needs: `y_true`, `y_score`
+- Reference: Siddiqi N. Credit risk scorecards: developing and implementing intelligent credit scoring. Wiley. 2006.
+
 ### Hamming loss (`classification.hamming_loss`)
 
 Fraction of labels predicted incorrectly (for single-label targets equal to 1 − accuracy).
@@ -246,6 +332,26 @@ Size of the intersection over the size of the union of predicted and true positi
 - Task: binary, multiclass, multilabel
 - Needs: `y_true`, `y_pred`
 - Reference: Jaccard P. The distribution of the flora in the alpine zone. New Phytologist. 1912;11(2):37-50.
+
+### KS statistic (`classification.ks_statistic`)
+
+Kolmogorov–Smirnov statistic of a scorecard: the largest distance between the cumulative score distributions of positives and negatives (max |TPR − FPR|).
+
+- Formula: `KS = max_t |TPR(t) − FPR(t)|`
+- Range: [0, 1]; higher is better
+- Task: binary
+- Needs: `y_true`, `y_score`
+- Reference: Siddiqi N. Credit risk scorecards: developing and implementing intelligent credit scoring. Wiley. 2006.
+
+### Lift at k (`classification.lift_at_k`)
+
+Positive rate among the top k of the population ranked by score, divided by the overall positive rate (cumulative lift).
+
+- Formula: `lift = P(y=1 | top k) / P(y=1)`
+- Range: [0, ∞); higher is better
+- Task: binary
+- Needs: `y_true`, `y_score`
+- Reference: Ling CX, Li C. Data mining for direct marketing: problems and solutions. KDD. 1998:73-79.
 
 ### Log loss (cross-entropy) (`classification.log_loss`)
 
@@ -289,6 +395,27 @@ Of the observations predicted positive, the proportion that are truly positive.
 - Needs: `y_true`, `y_pred`
 - Reference: Sokolova M, Lapalme G. A systematic analysis of performance measures for classification tasks. Information Processing & Management. 2009;45(4):427-437.
 
+### Precision at recall (`classification.precision_at_recall`)
+
+Highest precision over the decision thresholds whose recall is at least the target.
+
+- Formula: `max { precision(t) : recall(t) ≥ r }`
+- Range: [0, 1]; higher is better
+- Task: binary
+- Needs: `y_true`, `y_score`
+- Reference: Davis J, Goadrich M. The relationship between precision-recall and ROC curves. ICML. 2006:233-240.
+
+### Qini coefficient (`classification.qini_auc`)
+
+Area between the Qini curve (incremental responders as more people are targeted by predicted uplift) and the random line, divided by that of the perfect model (as scikit-uplift).
+
+- Formula: `Q = (A_model − A_random) / (A_perfect − A_random)`
+- Range: (-∞, 1]; higher is better
+- Task: uplift
+- Needs: `y_true`, `uplift`, `treatment`
+- Reference: Radcliffe NJ. Using control groups to target on predicted lift: building and assessing uplift models. Direct Marketing Analytics Journal. 2007;1:14-21.
+- Reference: Devriendt F, Guns T, Verbeke W. Learning to rank for uplift modeling. arXiv:2002.05897. 2020.
+
 ### Recall (sensitivity) (`classification.recall`)
 
 Of the truly positive observations, the proportion predicted positive.
@@ -298,6 +425,16 @@ Of the truly positive observations, the proportion predicted positive.
 - Task: binary, multiclass, multilabel
 - Needs: `y_true`, `y_pred`
 - Reference: Sokolova M, Lapalme G. A systematic analysis of performance measures for classification tasks. Information Processing & Management. 2009;45(4):427-437.
+
+### Recall at precision (`classification.recall_at_precision`)
+
+Highest recall over the decision thresholds whose precision is at least the target; 0 when no threshold reaches it.
+
+- Formula: `max { recall(t) : precision(t) ≥ p }`
+- Range: [0, 1]; higher is better
+- Task: binary
+- Needs: `y_true`, `y_score`
+- Reference: Davis J, Goadrich M. The relationship between precision-recall and ROC curves. ICML. 2006:233-240.
 
 ### ROC AUC (`classification.roc_auc`)
 
@@ -330,6 +467,28 @@ Proportion of observations whose true class is among the k classes with the high
 - Task: multiclass
 - Needs: `y_true`, `y_prob`
 - Reference: Russakovsky O, et al. ImageNet Large Scale Visual Recognition Challenge. IJCV. 2015;115:211-252.
+
+### Uplift at k (`classification.uplift_at_k`)
+
+Response rate of treated minus control among the top k by predicted uplift, overall or within each group (as scikit-uplift).
+
+- Formula: `P(y=1 | treated, top k) − P(y=1 | control, top k)`
+- Range: [-1, 1]; higher is better
+- Task: uplift
+- Needs: `y_true`, `uplift`, `treatment`
+- Reference: Radcliffe NJ. Using control groups to target on predicted lift: building and assessing uplift models. Direct Marketing Analytics Journal. 2007;1:14-21.
+- Reference: Devriendt F, Guns T, Verbeke W. Learning to rank for uplift modeling. arXiv:2002.05897. 2020.
+
+### Uplift AUC (`classification.uplift_auc`)
+
+Area between the uplift curve and the random line, divided by that of the perfect model (as scikit-uplift).
+
+- Formula: `(A_model − A_random) / (A_perfect − A_random)`
+- Range: (-∞, 1]; higher is better
+- Task: uplift
+- Needs: `y_true`, `uplift`, `treatment`
+- Reference: Radcliffe NJ. Using control groups to target on predicted lift: building and assessing uplift models. Direct Marketing Analytics Journal. 2007;1:14-21.
+- Reference: Devriendt F, Guns T, Verbeke W. Learning to rank for uplift modeling. arXiv:2002.05897. 2020.
 
 ## clinical
 
@@ -1602,6 +1761,16 @@ Maximum-likelihood strengths of a Bradley–Terry model fitted to pairwise prefe
 - Reference: Hunter DR. MM algorithms for generalized Bradley-Terry models. Ann Stat. 2004;32(1):384-406.
 - Reference: Chiang WL, Zheng L, Sheng Y, et al. Chatbot Arena: an open platform for evaluating LLMs by human preference. ICML. 2024.
 
+### CER (`text.cer`)
+
+Character error rate: the minimum number of character substitutions, deletions and insertions that turn the prediction into the reference, divided by the number of reference characters (spaces included), summed over the corpus (as jiwer). Lower is better.
+
+- Formula: `CER = (S + D + I) / N characters`
+- Range: [0, ∞); lower is better
+- Task: speech recognition
+- Needs: `references`, `predictions`
+- Reference: Morris AC, Maier V, Green P. From WER and RIL to MER and WIL: improved evaluation measures for connected speech recognition. Interspeech. 2004:2765-2768.
+
 ### chrF / chrF++ (`text.chrf`)
 
 F-beta score (β = 2) over character n-grams (n = 1..6), plus word uni- and bigrams for chrF++ (word_order=2); robust for morphologically rich languages. Computed exactly as sacreBLEU.
@@ -2050,6 +2219,16 @@ Share of decisive judgements (no ties, different lengths) won by the longer resp
 - Task: judge-reliability
 - Needs: `winners`, `length_a`, `length_b`
 - Reference: Zheng L, Chiang WL, Sheng Y, et al. Judging LLM-as-a-judge with MT-Bench and Chatbot Arena. NeurIPS Datasets and Benchmarks. 2023.
+
+### WER (`text.wer`)
+
+Word error rate: the minimum number of word substitutions, deletions and insertions that turn the predicted transcript into the reference, divided by the number of reference words, summed over the corpus (as jiwer). Lower is better; it can exceed 1.
+
+- Formula: `WER = (S + D + I) / N`
+- Range: [0, ∞); lower is better
+- Task: speech recognition
+- Needs: `references`, `predictions`
+- Reference: Morris AC, Maier V, Green P. From WER and RIL to MER and WIL: improved evaluation measures for connected speech recognition. Interspeech. 2004:2765-2768.
 
 ### Pairwise win rate (`text.win_rate`)
 

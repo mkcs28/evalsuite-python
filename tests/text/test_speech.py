@@ -12,8 +12,8 @@ jiwer = pytest.importorskip("jiwer")
 
 
 def _corpus(seed):
-    rng = random.Random(seed)
-    words = "the a cat dog sat on mat big red blue Hello  world\tx".split(" ")
+    rng = random.Random(seed)  # noqa: S311 - test data
+    words = ["the", "a", "cat", "dog", "sat", "on", "mat", "big", "red", "blue", "Hello", "", "world\tx"]
     n = rng.randint(1, 6)
     refs = [" ".join(rng.choice(words) for _ in range(rng.randint(0, 12))) for _ in range(n)]
     hyps = [" ".join(rng.choice(words) for _ in range(rng.randint(0, 12))) for _ in range(n)]
