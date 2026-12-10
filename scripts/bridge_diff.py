@@ -7,6 +7,7 @@ inputs for each bridge metric, computes the same metric in Python, and reports v
 
     python scripts/bridge_diff.py            # 200 random cases per metric
     python scripts/bridge_diff.py --cases 20
+    python scripts/bridge_diff.py --dump cases.tsv   # only write the inputs
 """
 
 # ruff: noqa: S603, S607
@@ -117,6 +118,11 @@ def _close(a: Any, b: Any) -> bool:
 
 def main(argv: list[str]) -> int:
     cases_per = int(argv[argv.index("--cases") + 1]) if "--cases" in argv else 200
+    if "--dump" in argv:  # only write the inputs (for the WebAssembly comparison in the npm workflow)
+        rng = np.random.default_rng(0)
+        cases = [c for _ in range(cases_per) for c in _cases(rng)]
+        Path(argv[argv.index("--dump") + 1]).write_text("".join(f"{m}\t{json.dumps(a)}\n" for m, a, _ in cases))
+        return 0
     subprocess.run(
         ["cargo", "build", "-q", "--release", "-p", "evalsuite", "--example", "bridge_lines"],
         cwd=ROOT / "rust",
