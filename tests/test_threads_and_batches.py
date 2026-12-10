@@ -78,3 +78,23 @@ def test_adjust_pvalues_negative_zero():
     p = np.array([-0.0, 0.01, 0.5, 0.0])
     for method in ("holm", "hochberg", "bh", "by", "bonferroni"):
         assert not np.signbit(es.adjust_pvalues(p, method=method)).any()
+
+
+def test_gammaln_table_grows_safely_across_threads():
+    # Threads growing the shared lgamma table at once must never index a shorter table.
+    from concurrent.futures import ThreadPoolExecutor
+
+    from evalsuite import _special
+
+    _special._LGAMMA_TABLE = _special._LGAMMA_TABLE[:2].copy()
+    tops = [50, 5000, 300, 40000, 1200, 9000] * 20
+
+    def run(top):
+        k = np.arange(1, top + 1, dtype=float)
+        return float(_special.gammaln(k)[-1])
+
+    with ThreadPoolExecutor(8) as pool:
+        got = list(pool.map(run, tops))
+    import math
+
+    assert got == [math.lgamma(t) for t in tops]

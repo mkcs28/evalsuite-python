@@ -35,6 +35,9 @@ jobs:
       - run: pip install -e ".[dev]"
       - run: python -c "import os; from evalsuite import _native; assert _native.backend() == os.environ['BACKEND']"
       - run: python scripts/fuzz_api.py
+      - name: Compiled core and pure Python agree on awkward inputs (signed zeros, ties, scales, dtypes)
+        if: matrix.backend == 'rust'
+        run: python scripts/diff_fuzz.py
 
   rust-and-parquet:
     runs-on: ubuntu-latest

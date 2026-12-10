@@ -91,7 +91,10 @@ def record() -> None:
     import pytest
 
     rec = _Recorder()
-    pytest.main(["-q", "-x", "-p", "no:cacheprovider", "-o", "addopts=", "-W", "ignore", "tests"], plugins=[rec])
+    tests = str(Path(__file__).resolve().parents[1] / "tests")  # from any working folder
+    pytest.main(["-q", "-x", "-p", "no:cacheprovider", "-o", "addopts=", "-W", "ignore", tests], plugins=[rec])
+    if not rec.samples:
+        raise SystemExit("No calls were recorded: the test suite did not run.")
     SAMPLES.write_bytes(pickle.dumps(rec.samples))
 
 
