@@ -216,3 +216,55 @@ def test_data_columns_pandas_polars_and_mapping():
     for data in (df, as_dict, [1, 2]):
         with pytest.raises(InputValidationError, match="no column"):
             es.evaluate("missing", "pred", data=data)
+
+
+def test_progress_bar_does_not_change_results(monkeypatch, capsys):
+    import builtins
+
+    rng = np.random.default_rng(3)
+    y = rng.integers(0, 2, 400)
+    models = {"a": np.where(rng.random(400) < 0.8, y, 1 - y), "b": np.where(rng.random(400) < 0.7, y, 1 - y)}
+    plain = repr(es.compare(y, models, metrics=["accuracy", "f1"], n_resamples=200, random_state=0).to_dict())
+    real_import = builtins.__import__
+
+    def no_tqdm(name, *a, **k):  # the plain stderr line
+        if name.startswith("tqdm"):
+            raise ImportError
+        return real_import(name, *a, **k)
+
+    monkeypatch.setattr(builtins, "__import__", no_tqdm)
+    shown = es.compare(y, models, metrics=["accuracy", "f1"], n_resamples=200, random_state=0, progress=True)
+    assert repr(shown.to_dict()) == plain
+    assert "EvalSuite compare" in capsys.readouterr().err
+    r = es.evaluate(y, models["a"], ci="bootstrap", n_resamples=100, random_state=0, progress=True)
+    assert "ci_low" in r["accuracy"].params and "EvalSuite evaluate" in capsys.readouterr().err
+    monkeypatch.setattr(intervals, "_CHUNK_ELEMENTS", 400 * 50)
+    es.compare(y, models, metrics=["accuracy"], n_resamples=200, random_state=0, stratify=False, progress=True)
+    assert "100.0%" in capsys.readouterr().err
+
+
+def test_progress_bar_with_tqdm():
+    pytest.importorskip("tqdm")
+    from evalsuite.core.progress import Progress, progress_scope
+
+    with progress_scope(True, "x") as bar:
+        assert isinstance(bar, Progress)
+        bar.add_total(2)
+        bar.step()
+        bar.step()
+        with progress_scope(True, "inner") as inner:
+            assert inner is bar  # nested calls share the outer display
+    with progress_scope(False, "off") as none:
+        assert none is None
+
+
+def test_shared_code_counts_per_model_and_batch():
+    # Several confusion-matrix metrics of one model share counts; different models never do.
+    rng = np.random.default_rng(4)
+    y = rng.integers(0, 3, 500)
+    models = {"a": np.where(rng.random(500) < 0.8, y, (y + 1) % 3), "b": np.where(rng.random(500) < 0.6, y, 0)}
+    metrics = ["accuracy", "f1", "mcc", "balanced_accuracy"]
+    together = es.compare(y, models, metrics=metrics, n_resamples=150, random_state=7)
+    for m in metrics:
+        alone = es.compare(y, models, metrics=[m], n_resamples=150, random_state=7)
+        assert repr([e for e in together.estimates if e["metric"] == m]) == repr(list(alone.estimates))

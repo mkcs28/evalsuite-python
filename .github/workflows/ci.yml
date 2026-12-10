@@ -25,8 +25,10 @@ jobs:
       - run: rustup toolchain install stable --profile minimal --component rustfmt,clippy && rustup default stable
       - run: cargo fmt --manifest-path rust/Cargo.toml --all --check
       - run: cargo clippy --manifest-path rust/Cargo.toml --all-targets -- -D warnings
+      - run: cargo clippy --manifest-path rust/Cargo.toml -p evalsuite --all-targets --features python -- -D warnings
       - run: cargo test --manifest-path rust/Cargo.toml -p evalsuite-core
       - run: cargo test --manifest-path rust/Cargo.toml -p evalsuite -p evalsuite-cli --release
+      - run: cargo test --manifest-path rust/Cargo.toml -p evalsuite --features python --release
       # Random and malformed arguments for every metric of the JSON bridge (npm, C, R, Julia): no panics.
       - run: cargo run --manifest-path rust/Cargo.toml -p evalsuite --release --example fuzz_bridge -- 300
 

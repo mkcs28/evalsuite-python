@@ -7037,6 +7037,11 @@
     "None"
    ],
    [
+    "progress",
+    "KEYWORD_ONLY",
+    "False"
+   ],
+   [
     "_allow_single",
     "KEYWORD_ONLY",
     "False"
@@ -8744,6 +8749,11 @@
     "data",
     "KEYWORD_ONLY",
     "None"
+   ],
+   [
+    "progress",
+    "KEYWORD_ONLY",
+    "False"
    ]
   ]
  },

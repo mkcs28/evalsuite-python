@@ -6,6 +6,45 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [3.1.0a4] - 2026-12-10
+
+Fourth pre-release of 3.1: speed for comparisons, tensors and data frames as input, a lazier npm package, and a
+bug sweep that now covers the Rust engine behind the npm, C and Julia packages. Results of the Python package
+are unchanged.
+
+### Added
+- **Tensors as input:** PyTorch, JAX, CuPy and TensorFlow tensors, on the CPU or a GPU, work everywhere a NumPy
+  array does (copied to the host once; recognised without importing those libraries, so NumPy input is as fast
+  as before).
+- **`progress=True`** on `evaluate` and `compare`: a progress bar (tqdm when installed) for long bootstrap runs.
+- **Pages by task** in the docs (classification, regression, text and LLM, vision, comparing models, fairness
+  and uplift); every example on them, and on the getting-started page, is run by the tests.
+- `scripts/bridge_diff.py`: the Rust engine behind the npm, C and Julia packages against the Python package
+  (8,600 random cases, in the fuzz workflow); the npm workflow also compares the WebAssembly build with the
+  native engine and tries Node 27 (informational).
+
+### Performance
+- `compare` and bootstrap `evaluate`: the confusion-matrix metrics of one model (accuracy, F1, precision, recall,
+  MCC, ...) share one count of every resample instead of each counting again: about 1.7× faster with several
+  such metrics, identical results.
+- **npm:** `require("evalsuite")` / `import` no longer loads the WebAssembly engine; it loads on the first call.
+
+### Changed
+- **`evalsuite` crate:** the `python` feature (Python source analysis for the code metrics, via
+  `rustpython-parser`) is opt-in, so the crate and `evalsuite-cli` no longer depend on unmaintained crates. Add
+  `features = ["python"]` if you use `code_complexity` or CodeBLEU from Rust.
+
+### Fixed
+- **npm: the published package could not be loaded.** wasm-pack writes a small JavaScript helper to
+  `snippets/`, and the packaging step copied only the `evalsuite*` files, so `require("evalsuite")` failed with
+  "Cannot find module './snippets/...'" (checked: every version from 1.4.0 to 3.1.0-alpha.3). The CI smoke test
+  ran the unpackaged build, so it did not notice; CI now tests the packaged module too.
+- **npm / C / Julia:** `diagnostic_odds_ratio` applied a 0.5 continuity correction that the Python package does
+  not; it now defaults to none, like Python, and takes `correction` (e.g. 0.5 for Haldane's).
+- **npm / C / Julia:** `calibration_slope` returned a number for perfectly separated data; it now reports that
+  the model cannot be fitted, like Python.
+- `scripts/fuzz_api.py` stops when the test suite fails while recording (the recording would be incomplete).
+
 ## [3.1.0a3] - 2026-12-10
 
 Third pre-release of 3.1: new metric families and easier input. Results of existing functions are unchanged.

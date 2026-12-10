@@ -79,11 +79,33 @@ def _is_number(v: Any) -> bool:
     return True
 
 
+def from_tensor(x: Any, name: str) -> Any:
+    """A deep-learning tensor (PyTorch, JAX, CuPy, TensorFlow), on the CPU or a GPU, as a NumPy array; anything
+    else unchanged. Recognised by its type's module, without importing any of those libraries, so plain NumPy and
+    list input never pays for it. GPU data is copied to the host once; the values are unchanged."""
+    module = type(x).__module__.split(".", 1)[0]
+    try:
+        if module == "torch":
+            t = x.detach()
+            if str(t.dtype) == "torch.bfloat16":
+                t = t.float()  # NumPy has no bfloat16
+            return t.cpu().numpy()
+        if module == "cupy":
+            return x.get()
+        if module in ("jax", "jaxlib", "tensorflow"):
+            return np.asarray(x)
+    except Exception as exc:
+        raise InputValidationError(f"{name}: could not read the {module} tensor ({exc}).") from exc
+    return x
+
+
 def to_numpy(x: ArrayLike, name: str, *, allow_2d: bool = False) -> NDArray[Any]:
     """Convert array-likes (lists, NumPy arrays, pandas objects) to a NumPy array without copying
     when possible. Raises :class:`InputValidationError` for None, scalars, empty input or bad shapes."""
     if x is None:
         raise InputValidationError(f"{name} is required but was None.")
+    if not isinstance(x, np.ndarray):
+        x = from_tensor(x, name)
     values = getattr(x, "to_numpy", None)
     try:
         arr = np.asarray(values() if callable(values) else x)

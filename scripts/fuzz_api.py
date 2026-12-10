@@ -92,9 +92,14 @@ def record() -> None:
 
     rec = _Recorder()
     tests = str(Path(__file__).resolve().parents[1] / "tests")  # from any working folder
-    pytest.main(["-q", "-x", "-p", "no:cacheprovider", "-o", "addopts=", "-W", "ignore", tests], plugins=[rec])
+    code = pytest.main(
+        ["-q", "-x", "-p", "no:cacheprovider", "-o", "addopts=", "-W", "ignore", tests], plugins=[rec]
+    )
     if not rec.samples:
         raise SystemExit("No calls were recorded: the test suite did not run.")
+    if code != 0:
+        # -x stops at the first failing test, so the calls of every later test are missing.
+        raise SystemExit("The test suite failed, so the recording is incomplete; fix the failing test first.")
     SAMPLES.write_bytes(pickle.dumps(rec.samples))
 
 

@@ -28,6 +28,13 @@ extra:
 nav:
   - Home: index.md
   - Getting started: getting-started.md
+  - By task:
+      - Classification: tasks/classification.md
+      - Regression: tasks/regression.md
+      - Text and LLM systems: tasks/text-and-llm.md
+      - Vision: tasks/vision.md
+      - Comparing models: tasks/statistics.md
+      - Fairness and uplift: tasks/fairness-and-uplift.md
   - Guides:
       - Conformal prediction: guides/conformal.md
       - Data quality and leakage: guides/data-quality.md

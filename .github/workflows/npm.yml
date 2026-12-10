@@ -37,9 +37,44 @@ jobs:
       - name: Smoke test under Node
         working-directory: rust/evalsuite-wasm
         run: node test/smoke.cjs
+      - name: WebAssembly gives the native engine's results
+        run: |
+          python3 -m pip install --quiet numpy
+          python3 scripts/bridge_diff.py --dump /tmp/cases.tsv --cases 50
+          cargo build -q --release --manifest-path rust/Cargo.toml -p evalsuite --example bridge_lines
+          rust/target/release/examples/bridge_lines < /tmp/cases.tsv > /tmp/native.txt
+          node rust/evalsuite-wasm/test/wasm_vs_native.cjs /tmp/cases.tsv /tmp/native.txt
       - name: Package metadata
         working-directory: rust/evalsuite-wasm
         run: node scripts/package.cjs
+      - name: The packaged module loads lazily and works
+        working-directory: rust/evalsuite-wasm
+        run: |
+          node -e '
+            const t0 = process.hrtime.bigint();
+            const es = require("./npm");
+            const t1 = process.hrtime.bigint();
+            const r = es.evaluate("f1", { y_true: [0, 1, 1, 0], y_pred: [0, 1, 0, 0] });
+            if (r.value !== 0.6666666666666666) throw new Error("wrong f1 " + r.value);
+            if (!Object.keys(es).includes("evaluate") || !("metrics" in es)) throw new Error("exports");
+            console.log("require", Number(t1 - t0) / 1e6, "ms; version", es.version());
+          '
+          node --input-type=module -e '
+            import { evaluate } from "./npm/evalsuite.js";
+            if (evaluate("accuracy", { y_true: [0, 1], y_pred: [0, 1] }).value !== 1) throw new Error("esm");
+          '
+      # Node 27 is a pre-release until April 2027: tried on every build, never blocking it.
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        continue-on-error: true
+        id: node27
+        with:
+          node-version: 27-nightly
+          package-manager-cache: false
+      - name: Smoke test under Node 27 (pre-release, informational)
+        if: steps.node27.outcome == 'success'
+        continue-on-error: true
+        working-directory: rust/evalsuite-wasm
+        run: node --version && node test/smoke.cjs
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: evalsuite-wasm

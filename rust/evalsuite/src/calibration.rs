@@ -102,6 +102,22 @@ pub fn logistic_fit(y: &[f64], x: &[f64], w: &[f64], offset: bool) -> Result<Vec
             *b += s;
         }
         if step.iter().fold(0.0f64, |m, s| m.max(s.abs())) < 1e-12 {
+            // A "converged" fit whose probabilities reproduce every outcome exactly is perfect separation:
+            // the maximum-likelihood estimate does not exist (the Python package raises here too).
+            let separated = (0..y.len()).all(|i| {
+                let eta = if offset {
+                    beta[0] + x[i]
+                } else {
+                    beta[0] + beta[1] * x[i]
+                };
+                let mu = 1.0 / (1.0 + (-eta.clamp(-700.0, 700.0)).exp());
+                w[i] == 0.0 || (y[i] - mu).abs() < 1e-9
+            });
+            if separated && !offset {
+                return undefined(
+                    "The logistic recalibration model is singular (perfect separation or constant risk).",
+                );
+            }
             return Ok(beta);
         }
     }
