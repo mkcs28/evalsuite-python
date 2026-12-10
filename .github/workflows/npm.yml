@@ -47,6 +47,18 @@ jobs:
       - name: Package metadata
         working-directory: rust/evalsuite-wasm
         run: node scripts/package.cjs
+      # Node 27 is a pre-release until April 2027: tried on every build, never blocking it.
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        continue-on-error: true
+        id: node27
+        with:
+          node-version: 27-nightly
+          package-manager-cache: false
+      - name: Smoke test under Node 27 (pre-release, informational)
+        if: steps.node27.outcome == 'success'
+        continue-on-error: true
+        working-directory: rust/evalsuite-wasm
+        run: node --version && node test/smoke.cjs
       - name: The packaged module loads lazily and works
         working-directory: rust/evalsuite-wasm
         run: |
