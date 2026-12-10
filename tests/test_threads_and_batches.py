@@ -112,8 +112,8 @@ def test_set_num_threads_and_cpu_info():
     finally:
         es.set_num_threads(None)
     assert es.get_num_threads() == (_native._env_threads() or _native._usable_cpus())
-    for bad in (-1, 1.5, True, "2"):
-        with pytest.raises(ValueError):
+    for bad in (-1, 1.5, True, "2", 10**30):
+        with pytest.raises(InputValidationError):
             es.set_num_threads(bad)
 
 

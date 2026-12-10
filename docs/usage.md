@@ -19,6 +19,9 @@ evaluation into one consistent, validated, documented framework.
 
 **What's new**
 
+- **3.1.0a3** (pre-release) — `wer` / `cer`; `fpr_at_tpr`, `precision_at_recall`, `recall_at_precision`,
+  `ks_statistic`, `gini`, `lift_at_k`; uplift (`qini_auc`, `uplift_auc`, `uplift_at_k`); six group-fairness
+  metrics; `tune_threshold`; `data=` with column names in `evaluate`, `compare` and `bootstrap_ci`.
 - **3.1.0a2** (pre-release) — CPU-aware threads (`es.cpu_info()`, `es.set_num_threads()`); comparisons and
   bootstrap evaluations run their metrics side by side (identical results); thread-safety fix; differential
   fuzzer.
