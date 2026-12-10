@@ -7,6 +7,7 @@ import numpy as np
 import pytest
 
 import evalsuite as es
+from evalsuite.core.exceptions import InputValidationError
 from evalsuite import _native
 from evalsuite.stats import _resolve, intervals
 
@@ -176,3 +177,42 @@ def test_parallel_compare_identical(monkeypatch):
         repr(es.compare(y, models, metrics=["accuracy"], n_resamples=200, random_state=2, stratify=True).to_dict())
         == strata
     )
+
+
+def test_data_columns_pandas_polars_and_mapping():
+    pd = pytest.importorskip("pandas")
+    rng = np.random.default_rng(0)
+    y = rng.integers(0, 2, 200)
+    df = pd.DataFrame({"label": y, "pred": np.where(rng.random(200) < 0.8, y, 1 - y), "prob": rng.random(200)})
+    df["w"] = 1.0
+    ref = repr(es.evaluate(df.label.to_numpy(), df.pred.to_numpy(), y_prob=df.prob.to_numpy()).to_dict())
+    assert repr(es.evaluate("label", "pred", y_prob="prob", data=df).to_dict()) == ref
+    as_dict = {k: df[k].to_numpy() for k in df.columns}
+    assert repr(es.evaluate("label", "pred", y_prob="prob", data=as_dict).to_dict()) == ref
+    pl = pytest.importorskip("polars")
+    assert repr(es.evaluate("label", "pred", y_prob="prob", data=pl.from_pandas(df)).to_dict()) == ref
+    c1 = es.compare(
+        "label",
+        {"a": "pred"},
+        probabilities={"a": "prob"},
+        data=df,
+        random_state=0,
+        n_resamples=100,
+        sample_weight="w",
+        _allow_single=True,
+    )
+    c2 = es.compare(
+        df.label.to_numpy(),
+        {"a": df.pred.to_numpy()},
+        probabilities={"a": df.prob.to_numpy()},
+        random_state=0,
+        n_resamples=100,
+        sample_weight=df.w.to_numpy(),
+        _allow_single=True,
+    )
+    assert repr(c1.to_dict()) == repr(c2.to_dict())
+    b1 = es.bootstrap_ci("f1", "label", "pred", data=df, random_state=0, n_resamples=100)
+    assert repr(b1) == repr(es.bootstrap_ci("f1", y, df.pred.to_numpy(), random_state=0, n_resamples=100))
+    for data in (df, as_dict, [1, 2]):
+        with pytest.raises(InputValidationError, match="no column"):
+            es.evaluate("missing", "pred", data=data)

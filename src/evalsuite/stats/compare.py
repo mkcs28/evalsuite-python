@@ -16,6 +16,7 @@ from ..core.options import MAX_DRAWS, as_float, as_int, make_rng
 from ..core.registry import metric_info
 from ..core.result import _json_safe, _latex_escape, _latex_table
 from ..core.types import ArrayLike
+from ..core.validation import from_data
 from ._resolve import MetricCall, as_items, as_observations, is_categorical, resolve_metric
 from .effect import adjust_pvalues
 from .intervals import _check_level, _check_resamples, check_resampling, resampled_distributions
@@ -311,6 +312,7 @@ def compare(
     metric_kwargs: Optional[Mapping[str, Mapping[str, Any]]] = None,
     resampling: str = "numpy",
     correction_scope: str = "metric",
+    data: Any = None,
     _allow_single: bool = False,
 ) -> ComparisonResult:
     """Compare models evaluated on the same test set.
@@ -329,7 +331,18 @@ def compare(
     stricter; use it when any significant difference would be reported). ``metric_kwargs`` passes options per
     metric, e.g. ``{"f1": {"average": "macro"}}``.
     ``resampling="native"`` (opt-in) draws the bootstrap indices in the compiled core; see :func:`bootstrap_ci`.
+
+    With ``data`` (a pandas or Polars DataFrame), ``y_true``, the values of ``predictions`` and
+    ``probabilities``, and ``sample_weight`` may be column names:
+    ``es.compare("label", {"a": "pred_a", "b": "pred_b"}, data=df)``.
     """
+    if data is not None:
+        y_true = from_data(data, y_true, "y_true")
+        sample_weight = from_data(data, sample_weight, "sample_weight")
+        if predictions is not None:
+            predictions = {m: from_data(data, v, f"predictions[{m!r}]") for m, v in predictions.items()}
+        if probabilities is not None:
+            probabilities = {m: from_data(data, v, f"probabilities[{m!r}]") for m, v in probabilities.items()}
     level = as_float(level, "level", finite=False)
     alpha = as_float(alpha, "alpha", finite=False)
     n_resamples = as_int(n_resamples, "n_resamples", minimum=1, maximum=MAX_DRAWS)

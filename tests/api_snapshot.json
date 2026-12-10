@@ -6164,6 +6164,11 @@
     "None"
    ],
    [
+    "data",
+    "KEYWORD_ONLY",
+    "None"
+   ],
+   [
     "metric_kwargs",
     "VAR_KEYWORD",
     ""
@@ -7025,6 +7030,11 @@
     "correction_scope",
     "KEYWORD_ONLY",
     "'metric'"
+   ],
+   [
+    "data",
+    "KEYWORD_ONLY",
+    "None"
    ],
    [
     "_allow_single",
@@ -8727,6 +8737,11 @@
    ],
    [
     "clusters",
+    "KEYWORD_ONLY",
+    "None"
+   ],
+   [
+    "data",
     "KEYWORD_ONLY",
     "None"
    ]

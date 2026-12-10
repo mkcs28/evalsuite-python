@@ -15,7 +15,7 @@ from .._native import array_view, core, get_num_threads, python_threads
 from ..core.exceptions import EvalSuiteError, InputValidationError, StatisticalTestError
 from ..core.options import MAX_DRAWS, as_float, as_int, make_rng
 from ..core.types import ArrayLike
-from ..core.validation import check_finite, numeric, to_numpy
+from ..core.validation import check_finite, from_data, numeric, to_numpy
 from ._resolve import MetricCall, resolve_metric
 from .results import ConfidenceInterval
 
@@ -339,6 +339,7 @@ def bootstrap_ci(
     jackknife_groups: int = 1000,
     resampling: str = "numpy",
     clusters: Optional[ArrayLike] = None,
+    data: Any = None,
     **metric_kwargs: Any,
 ) -> ConfidenceInterval:
     """Bootstrap confidence interval for any metric.
@@ -362,7 +363,21 @@ def bootstrap_ci(
 
         References: Efron B. Better bootstrap confidence intervals. JASA. 1987;82(397):171-185.
         Efron B, Tibshirani RJ. An Introduction to the Bootstrap. Chapman & Hall; 1993.
+
+    With ``data`` (a pandas or Polars DataFrame), ``y_true``, ``y_pred``, ``y_prob``, ``sample_weight`` and
+    ``clusters`` may be column names.
     """
+    if data is not None:
+        y_true, y_pred, y_prob, sample_weight, clusters = (
+            from_data(data, v, k)
+            for v, k in (
+                (y_true, "y_true"),
+                (y_pred, "y_pred"),
+                (y_prob, "y_prob"),
+                (sample_weight, "sample_weight"),
+                (clusters, "clusters"),
+            )
+        )
     level = as_float(level, "level", finite=False)
     n_resamples = as_int(n_resamples, "n_resamples", minimum=1, maximum=MAX_DRAWS)
     jackknife_groups = as_int(jackknife_groups, "jackknife_groups", minimum=1, maximum=MAX_DRAWS)
