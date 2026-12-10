@@ -30,6 +30,11 @@ them). The metric catalogue lists every metric and its name.
 With `data=`, the inputs can be column names of a pandas or Polars DataFrame:
 `es.evaluate("label", "pred", y_prob="prob", data=df)`; `es.compare` and `es.bootstrap_ci` take `data=` too.
 
+## Tensors
+
+PyTorch, JAX, CuPy and TensorFlow tensors work directly, on the CPU or a GPU: they are copied to the host once
+(float values unchanged; bfloat16 becomes float32) and give the same results as NumPy arrays.
+
 ## One metric with its interval
 
 ```python
