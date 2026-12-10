@@ -584,6 +584,7 @@ _EXPORTS: dict[str, tuple[str, ...]] = {
         "record_history",
         "serve",
     ),
+    "._native": ("cpu_info", "get_num_threads", "set_num_threads"),
     ".failure": (
         "FailureReport",
         "FailureTable",
@@ -1118,6 +1119,9 @@ __all__ = [
     "error_breakdown",
     "failure_attribution",
     "failure_report",
+    "cpu_info",
+    "get_num_threads",
+    "set_num_threads",
     "likely_label_errors",
     "top_confusions",
     "worst_group",

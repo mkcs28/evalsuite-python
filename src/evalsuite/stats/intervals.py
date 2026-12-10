@@ -11,7 +11,7 @@ from numpy.typing import NDArray
 
 from .. import _special as special
 from .. import _stats as stats
-from .._native import array_view, core, python_threads
+from .._native import array_view, core, get_num_threads, python_threads
 from ..core.exceptions import EvalSuiteError, InputValidationError, StatisticalTestError
 from ..core.options import MAX_DRAWS, as_float, as_int, make_rng
 from ..core.types import ArrayLike
@@ -97,6 +97,39 @@ def resample_indices(
 _CHUNK_ELEMENTS = 4_000_000  # resample indices held at once (32 MB of int64)
 
 
+_PARALLEL_MIN_ELEMENTS = 2_000_000  # resample indices × metrics below which threads cost more than they save
+
+
+def _compiled_distribution(
+    call: MetricCall, indices: NDArray[np.int64]
+) -> Optional[tuple[NDArray[np.float64], int]]:
+    """The distribution when a compiled batch path computes it (these release the GIL and touch no warning
+    filters, so they are safe to run on worker threads); ``None`` for the other paths."""
+    curves = call.batch_curves(indices)
+    if curves is not None:
+        return curves, int(np.isnan(curves).sum())
+    batch = call.batch_values(indices)
+    if batch is not None:
+        return batch, int(np.isnan(batch).sum())
+    return None
+
+
+def _distributions(
+    calls: list[MetricCall], indices: NDArray[np.int64], pool: Any
+) -> list[tuple[NDArray[np.float64], int]]:
+    """:func:`bootstrap_distribution` of every call on the same resamples; with a pool, the compiled paths run
+    side by side on worker threads while this thread computes the rest. Each result comes from the same function
+    on the same indices, so the values do not depend on the threads."""
+    if pool is None:
+        return [bootstrap_distribution(c, indices) for c in calls]
+    futures = [pool.submit(_compiled_distribution, c, indices) for c in calls]
+    out = []
+    for c, f in zip(calls, futures):
+        got = f.result()
+        out.append(got if got is not None else bootstrap_distribution(c, indices))
+    return out
+
+
 def resampled_distributions(
     calls: list[MetricCall],
     n: int,
@@ -107,22 +140,50 @@ def resampled_distributions(
 ) -> list[tuple[NDArray[np.float64], int]]:
     """:func:`bootstrap_distribution` of every call over the same :func:`resample_indices` (paired resamples).
     Plain NumPy resamples are drawn in chunks so memory stays bounded; the draws, and so every result, are
-    identical to drawing them all at once."""
+    identical to drawing them all at once. With several worker threads (:func:`evalsuite.set_num_threads`) and
+    enough work, the metrics of a chunk run side by side and the next chunk is drawn while the current one is
+    evaluated; the draws stay in the same order, so the results are identical."""
+    threads = min(get_num_threads(), max(len(calls), 2))
+    parallel = threads > 1 and n * n_resamples * len(calls) >= _PARALLEL_MIN_ELEMENTS
+    if not parallel:
+        return _resampled(calls, n, n_resamples, rng, strata, resampling, None)
+    from concurrent.futures import ThreadPoolExecutor
+
+    with ThreadPoolExecutor(threads, thread_name_prefix="evalsuite") as pool:
+        return _resampled(calls, n, n_resamples, rng, strata, resampling, pool)
+
+
+def _resampled(
+    calls: list[MetricCall],
+    n: int,
+    n_resamples: int,
+    rng: np.random.Generator,
+    strata: Optional[NDArray[Any]],
+    resampling: str,
+    pool: Any,
+) -> list[tuple[NDArray[np.float64], int]]:
     if strata is not None or resampling != "numpy":
         idx = resample_indices(n, n_resamples, rng, strata, resampling)
-        return [bootstrap_distribution(c, idx) for c in calls]
+        return _distributions(calls, idx, pool)
     step = max(1, min(n_resamples, _CHUNK_ELEMENTS // max(1, n)))
+    sizes = [min(step, n_resamples - done) for done in range(0, n_resamples, step)]
     parts: list[list[NDArray[np.float64]]] = [[] for _ in calls]
     failed = [0] * len(calls)
-    done = 0
-    while done < n_resamples:
-        rows = min(step, n_resamples - done)
-        idx = rng.integers(0, n, size=(rows, n))
-        for k, c in enumerate(calls):
-            vals, bad = bootstrap_distribution(c, idx)
+
+    def draw(rows: int) -> NDArray[np.int64]:  # one generator, always used in order
+        return rng.integers(0, n, size=(rows, n))
+
+    nxt: Any = pool.submit(draw, sizes[0]) if pool is not None else None
+    for i, rows in enumerate(sizes):
+        if pool is not None:
+            idx = nxt.result()
+            # Draw the next chunk while this one is evaluated (NumPy releases the GIL while drawing).
+            nxt = pool.submit(draw, sizes[i + 1]) if i + 1 < len(sizes) else None
+        else:
+            idx = draw(rows)
+        for k, (vals, bad) in enumerate(_distributions(calls, idx, pool)):
             parts[k].append(vals)
             failed[k] += bad
-        done += rows
     return [(np.concatenate(p), f) for p, f in zip(parts, failed)]
 
 

@@ -213,11 +213,14 @@ def gammaln(x: Any) -> Any:
     if a.size and np.all((a >= 1) & (a <= 1_000_000) & (a == np.floor(a))):
         global _LGAMMA_TABLE
         top = int(a.max())
-        have = _LGAMMA_TABLE.size
+        table = _LGAMMA_TABLE  # one read: another thread may grow the shared table meanwhile
+        have = table.size
         if top >= have:
             more = [math.lgamma(k) for k in range(have, max(top + 1, 2 * have))]
-            _LGAMMA_TABLE = np.concatenate([_LGAMMA_TABLE, np.asarray(more, dtype=np.float64)])
-        return _LGAMMA_TABLE[a.astype(np.int64)]
+            table = np.concatenate([table, np.asarray(more, dtype=np.float64)])
+            if table.size > _LGAMMA_TABLE.size:
+                _LGAMMA_TABLE = table
+        return table[a.astype(np.int64)]
     return _gammaln_vec(a)
 
 
