@@ -88,4 +88,28 @@
          <loc>https://mkcs28.github.io/evalsuite-python/3.1/guides/workflow/</loc>
          <lastmod>2026-12-10</lastmod>
     </url>
+    <url>
+         <loc>https://mkcs28.github.io/evalsuite-python/3.1/tasks/classification/</loc>
+         <lastmod>2026-12-10</lastmod>
+    </url>
+    <url>
+         <loc>https://mkcs28.github.io/evalsuite-python/3.1/tasks/fairness-and-uplift/</loc>
+         <lastmod>2026-12-10</lastmod>
+    </url>
+    <url>
+         <loc>https://mkcs28.github.io/evalsuite-python/3.1/tasks/regression/</loc>
+         <lastmod>2026-12-10</lastmod>
+    </url>
+    <url>
+         <loc>https://mkcs28.github.io/evalsuite-python/3.1/tasks/statistics/</loc>
+         <lastmod>2026-12-10</lastmod>
+    </url>
+    <url>
+         <loc>https://mkcs28.github.io/evalsuite-python/3.1/tasks/text-and-llm/</loc>
+         <lastmod>2026-12-10</lastmod>
+    </url>
+    <url>
+         <loc>https://mkcs28.github.io/evalsuite-python/3.1/tasks/vision/</loc>
+         <lastmod>2026-12-10</lastmod>
+    </url>
 </urlset>
