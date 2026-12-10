@@ -13,7 +13,7 @@ models = {
 }
 result = es.compare(y, models, metrics=["accuracy", "f1"], random_state=0)
 print("\n".join(result.verdict()))  # plain-English verdict per metric and overall
-print(result.summary())             # intervals, paired differences, adjusted p-values
+print(result.summary())  # intervals, paired differences, adjusted p-values
 ```
 
 All models are resampled on the same bootstrap indices (paired), differences get intervals and p-values are
