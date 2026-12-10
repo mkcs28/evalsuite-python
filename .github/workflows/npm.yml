@@ -47,6 +47,22 @@ jobs:
       - name: Package metadata
         working-directory: rust/evalsuite-wasm
         run: node scripts/package.cjs
+      - name: The packaged module loads lazily and works
+        working-directory: rust/evalsuite-wasm
+        run: |
+          node -e '
+            const t0 = process.hrtime.bigint();
+            const es = require("./npm");
+            const t1 = process.hrtime.bigint();
+            const r = es.evaluate("f1", { y_true: [0, 1, 1, 0], y_pred: [0, 1, 0, 0] });
+            if (r.value !== 0.6666666666666666) throw new Error("wrong f1 " + r.value);
+            if (!Object.keys(es).includes("evaluate") || !("metrics" in es)) throw new Error("exports");
+            console.log("require", Number(t1 - t0) / 1e6, "ms; version", es.version());
+          '
+          node --input-type=module -e '
+            import { evaluate } from "./npm/evalsuite.js";
+            if (evaluate("accuracy", { y_true: [0, 1], y_pred: [0, 1] }).value !== 1) throw new Error("esm");
+          '
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: evalsuite-wasm
