@@ -813,6 +813,7 @@ _EXPORTS: dict[str, tuple[str, ...]] = {
         "bertscore",
         "bleu",
         "bradley_terry",
+        "cer",
         "chrf",
         "cider",
         "citation_precision",
@@ -878,6 +879,7 @@ _EXPORTS: dict[str, tuple[str, ...]] = {
         "tool_selection_accuracy",
         "validate_json_schema",
         "verbosity_bias",
+        "wer",
         "win_rate",
         "xml_validity",
     ),
@@ -1359,6 +1361,8 @@ __all__ = [
     "win_rate",
     "xml_validity",
     "youden_j",
+    "wer",
+    "cer",
 ]
 
 

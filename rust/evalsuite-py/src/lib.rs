@@ -135,6 +135,41 @@ fn self_bleu_stats(py: Python<'_>, toks: Vec<Vec<u32>>, order: usize) -> Vec<Vec
     })
 }
 
+/// Total Levenshtein distance (unit costs) and total reference length over example pairs: word or character
+/// error rate numerators and denominators. Integer counts, so the result is exact whatever the thread order.
+#[pyfunction]
+fn levenshtein_corpus(
+    py: Python<'_>,
+    refs: Vec<Vec<u32>>,
+    hyps: Vec<Vec<u32>>,
+) -> PyResult<(u64, u64)> {
+    same_len(hyps.len(), refs.len(), "references and predictions")?;
+    Ok(detach_par(py, || {
+        refs.par_iter()
+            .zip(hyps.par_iter())
+            .map(|(r, h)| (levenshtein(r, h) as u64, r.len() as u64))
+            .reduce(|| (0, 0), |a, b| (a.0 + b.0, a.1 + b.1))
+    }))
+}
+
+fn levenshtein(a: &[u32], b: &[u32]) -> usize {
+    if a.is_empty() {
+        return b.len();
+    }
+    let mut row: Vec<usize> = (0..=b.len()).collect();
+    for (i, &x) in a.iter().enumerate() {
+        let mut diag = row[0];
+        row[0] = i + 1;
+        for (j, &y) in b.iter().enumerate() {
+            let up = row[j + 1];
+            let cost = if x == y { diag } else { diag + 1 };
+            row[j + 1] = cost.min(up + 1).min(row[j] + 1);
+            diag = up;
+        }
+    }
+    row[b.len()]
+}
+
 /// Corpus TER totals `(edits, average reference length)`, summed in example order.
 #[pyfunction]
 fn ter_corpus(
@@ -1577,6 +1612,7 @@ fn _core(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_function(wrap_pyfunction!(bleu_stats, m)?)?;
     m.add_function(wrap_pyfunction!(self_bleu_stats, m)?)?;
     m.add_function(wrap_pyfunction!(ter_corpus, m)?)?;
+    m.add_function(wrap_pyfunction!(levenshtein_corpus, m)?)?;
     m.add_function(wrap_pyfunction!(ngram_overlaps, m)?)?;
     m.add_function(wrap_pyfunction!(lcs_lengths, m)?)?;
     m.add_function(wrap_pyfunction!(rouge_lsum_hits, m)?)?;

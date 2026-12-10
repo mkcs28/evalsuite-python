@@ -2197,6 +2197,21 @@
    "Chiang WL, Zheng L, Sheng Y, et al. Chatbot Arena: an open platform for evaluating LLMs by human preference. ICML. 2024."
   ]
  },
+ "text.cer": {
+  "name": "CER",
+  "task": "speech recognition",
+  "definition": "Character error rate: the minimum number of character substitutions, deletions and insertions that turn the prediction into the reference, divided by the number of reference characters (spaces included), summed over the corpus (as jiwer). Lower is better.",
+  "formula": "CER = (S + D + I) / N characters",
+  "range": "[0, ∞)",
+  "input_requirements": [
+   "references",
+   "predictions"
+  ],
+  "references": [
+   "Morris AC, Maier V, Green P. From WER and RIL to MER and WIL: improved evaluation measures for connected speech recognition. Interspeech. 2004:2765-2768."
+  ],
+  "higher_is_better": false
+ },
  "text.chrf": {
   "name": "chrF / chrF++",
   "task": "generation",
@@ -2812,6 +2827,21 @@
   "references": [
    "Zheng L, Chiang WL, Sheng Y, et al. Judging LLM-as-a-judge with MT-Bench and Chatbot Arena. NeurIPS Datasets and Benchmarks. 2023."
   ]
+ },
+ "text.wer": {
+  "name": "WER",
+  "task": "speech recognition",
+  "definition": "Word error rate: the minimum number of word substitutions, deletions and insertions that turn the predicted transcript into the reference, divided by the number of reference words, summed over the corpus (as jiwer). Lower is better; it can exceed 1.",
+  "formula": "WER = (S + D + I) / N",
+  "range": "[0, ∞)",
+  "input_requirements": [
+   "references",
+   "predictions"
+  ],
+  "references": [
+   "Morris AC, Maier V, Green P. From WER and RIL to MER and WIL: improved evaluation measures for connected speech recognition. Interspeech. 2004:2765-2768."
+  ],
+  "higher_is_better": false
  },
  "text.win_rate": {
   "name": "Pairwise win rate",

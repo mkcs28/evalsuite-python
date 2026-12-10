@@ -965,6 +965,13 @@ Ranked-retrieval metrics: Precision@k, Recall@k, Hit rate@k, MRR, MAP and NDCG@k
 id -> grade, grade 0 meaning not relevant). ``retrieved`` holds, per query, the ranked list of returned ids,
 best first. Scores are averaged over queries, as in trec_eval and ranx.
 
+## evalsuite.text.speech
+
+Speech recognition: word error rate (``wer``) and character error rate (``cer``), corpus-level and identical to
+jiwer with its default text handling: whitespace runs collapsed and the ends stripped; case and punctuation
+kept (normalise them yourself first if your benchmark does). With empty references the rate is the number of
+inserted words or characters, as in jiwer. The edit distances run in the compiled core on all CPU cores.
+
 ## evalsuite.text.semantic
 
 Embedding-based text metrics: BERTScore, embedding similarity and distance, MoverScore, MAUVE, and an
