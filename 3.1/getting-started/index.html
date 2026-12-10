@@ -364,6 +364,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#columns-of-a-dataframe" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Columns of a DataFrame
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#one-metric-with-its-interval" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1109,6 +1120,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#columns-of-a-dataframe" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Columns of a DataFrame
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#one-metric-with-its-interval" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1200,6 +1222,9 @@ print(result.summary())
 </code></pre>
 <p>Choose the metrics with <code>metrics=["f1", "roc_auc"]</code>, and the intervals with <code>ci="bootstrap"</code> (or <code>ci=None</code> to skip
 them). The metric catalogue lists every metric and its name.</p>
+<h2 id="columns-of-a-dataframe">Columns of a DataFrame</h2>
+<p>With <code>data=</code>, the inputs can be column names of a pandas or Polars DataFrame:
+<code>es.evaluate("label", "pred", y_prob="prob", data=df)</code>; <code>es.compare</code> and <code>es.bootstrap_ci</code> take <code>data=</code> too.</p>
 <h2 id="one-metric-with-its-interval">One metric with its interval</h2>
 <pre><code class="language-python">ci = es.bootstrap_ci(&quot;f1&quot;, y_true, y_pred, n_resamples=2000, random_state=0)
 print(ci)  # f1 0.7458 [95% CI 0.7057, 0.7816] (bootstrap-bca)

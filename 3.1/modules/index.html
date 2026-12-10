@@ -853,6 +853,50 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#evalsuiteclassificationscoring" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        evalsuite.classification.scoring
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#evalsuiteclassificationuplift" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        evalsuite.classification.uplift
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#evalsuiteclassificationgroup_fairness" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        evalsuite.classification.group_fairness
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#evalsuiteclassificationthreshold" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        evalsuite.classification.threshold
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#evalsuiteclinicalmetrics" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1308,6 +1352,17 @@
     <span class="md-ellipsis">
       
         evalsuite.text.retrieval
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#evalsuitetextspeech" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        evalsuite.text.speech
       
     </span>
   </a>
@@ -2033,6 +2088,50 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#evalsuiteclassificationscoring" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        evalsuite.classification.scoring
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#evalsuiteclassificationuplift" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        evalsuite.classification.uplift
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#evalsuiteclassificationgroup_fairness" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        evalsuite.classification.group_fairness
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#evalsuiteclassificationthreshold" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        evalsuite.classification.threshold
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#evalsuiteclinicalmetrics" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2495,6 +2594,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#evalsuitetextspeech" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        evalsuite.text.speech
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#evalsuitetextsemantic" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2811,6 +2921,31 @@ evalsuite metrics --category regression
 evalsuite info classification.mcc
 evalsuite benchmark --quick
 </code></pre>
+<h2 id="evalsuiteclassificationscoring">evalsuite.classification.scoring</h2>
+<p>Score-based binary metrics. Scores may be any real numbers (higher means more positive), so they also work for
+out-of-distribution detectors and credit scorecards, not only probabilities.</p>
+<ul>
+<li><code>fpr_at_tpr</code>: false positive rate at the first threshold reaching a true positive rate (FPR@95TPR for
+  out-of-distribution detection, with in-distribution data as the positive class);</li>
+<li><code>precision_at_recall</code> / <code>recall_at_precision</code>: the best value of one under a floor on the other, with the
+  threshold that gives it;</li>
+<li><code>ks_statistic</code> (as <code>scipy.stats.ks_2samp</code>), <code>gini</code> (2 × AUC − 1) and <code>lift_at_k</code> for scorecards and
+  targeting.</li>
+</ul>
+<h2 id="evalsuiteclassificationuplift">evalsuite.classification.uplift</h2>
+<p>Uplift-model evaluation, as scikit-uplift: <code>qini_auc</code> (Qini coefficient), <code>uplift_auc</code> and <code>uplift_at_k</code>,
+plus the <code>qini_curve</code> and <code>uplift_curve</code> points. Inputs are the binary outcome, the predicted uplift and the
+binary treatment flag.</p>
+<h2 id="evalsuiteclassificationgroup_fairness">evalsuite.classification.group_fairness</h2>
+<p>Single-number group-fairness metrics for binary decisions, as fairlearn: demographic parity, equalized odds and
+equal opportunity, each as a difference (0 = fair) or a ratio (1 = fair), between groups or to the overall rate.
+<code>sensitive_features</code> may be one column or several (their combinations are the groups). For per-group tables,
+intervals and intersectional analysis use <code>fairness_report</code>.</p>
+<h2 id="evalsuiteclassificationthreshold">evalsuite.classification.threshold</h2>
+<p><code>tune_threshold</code> picks the decision threshold that best meets an objective: F1, Youden's J, accuracy, the
+lowest cost of false positives and false negatives, or the best precision (recall) with a floor on recall
+(precision). With <code>n_resamples</code> it re-tunes on bootstrap resamples and reports an interval for the threshold,
+which shows how stable the choice is. Tune on validation data, not on the test set you report.</p>
 <h2 id="evalsuiteclinicalmetrics">evalsuite.clinical.metrics</h2>
 <p>Diagnostic-accuracy metrics for binary tests and risk models.</p>
 <p>All functions take a binary reference standard <code>y_true</code> and binary test results <code>y_pred</code> (or predicted
@@ -3329,6 +3464,11 @@ retrieval check or an LLM judge produced.</p>
 <p><code>relevant</code> holds, per query, the relevant document ids (a set or list) or graded judgements (a mapping
 id -&gt; grade, grade 0 meaning not relevant). <code>retrieved</code> holds, per query, the ranked list of returned ids,
 best first. Scores are averaged over queries, as in trec_eval and ranx.</p>
+<h2 id="evalsuitetextspeech">evalsuite.text.speech</h2>
+<p>Speech recognition: word error rate (<code>wer</code>) and character error rate (<code>cer</code>), corpus-level and identical to
+jiwer with its default text handling: whitespace runs collapsed and the ends stripped; case and punctuation
+kept (normalise them yourself first if your benchmark does). With empty references the rate is the number of
+inserted words or characters, as in jiwer. The edit distances run in the compiled core on all CPU cores.</p>
 <h2 id="evalsuitetextsemantic">evalsuite.text.semantic</h2>
 <p>Embedding-based text metrics: BERTScore, embedding similarity and distance, MoverScore, MAUVE, and an
 adapter for learned metrics (COMET, BLEURT, BARTScore, AlignScore, ...).</p>
