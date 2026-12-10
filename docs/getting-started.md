@@ -58,9 +58,13 @@ print(es.worst_group("f1", y_true, y_pred, groups=groups).to_markdown())
 
 ## Speed and threads
 
-The compiled core uses every CPU core for resampling and large inputs; set `EVALSUITE_NUM_THREADS` to limit it.
-On a free-threaded Python (3.14t and later) the pure-Python version also spreads resamples across threads. Results
-never depend on the number of threads.
+EvalSuite sizes its thread pools from the machine: one worker per CPU the process may use, respecting CPU
+affinity and container quotas (Docker, Kubernetes, cloud notebooks). The compiled core runs on all of them, and
+intervals and model comparisons with several metrics compute those metrics side by side while the next batch of
+resamples is drawn. `es.cpu_info()` shows what was detected; `es.set_num_threads(n)` (or the
+`EVALSUITE_NUM_THREADS` environment variable) sets the number, and `es.set_num_threads(None)` goes back to
+automatic. On a free-threaded Python (3.14t and later) the pure-Python version also spreads resamples across
+threads. Results never depend on the number of threads.
 
 ## Next steps
 

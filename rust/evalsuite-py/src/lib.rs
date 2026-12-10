@@ -17,6 +17,25 @@ use pyo3::exceptions::PyValueError;
 use pyo3::prelude::*;
 use pyo3::types::PyBytes;
 use rayon::prelude::*;
+use std::sync::{Arc, RwLock};
+
+/// The worker pool parallel work runs on: `None` is rayon's global pool (one thread per usable CPU, which
+/// already respects CPU affinity and container quotas); `set_num_threads` swaps in a pool of a chosen size at any
+/// time. Results never depend on the pool size.
+static POOL: RwLock<Option<Arc<rayon::ThreadPool>>> = RwLock::new(None);
+
+/// Run `f` with the GIL released, on the configured pool.
+fn detach_par<T, F>(py: Python<'_>, f: F) -> T
+where
+    T: Send,
+    F: FnOnce() -> T + Send,
+{
+    let pool = POOL.read().ok().and_then(|g| g.clone());
+    py.detach(move || match pool {
+        Some(p) => p.install(f),
+        None => f(),
+    })
+}
 
 /// Smallest number of examples per parallel task: tiny corpora run on one thread without scheduling overhead.
 const MIN_PER_TASK: usize = 16;
@@ -84,7 +103,7 @@ fn bleu_stats(
     order: usize,
 ) -> PyResult<Vec<Vec<i64>>> {
     same_len(hyps.len(), refs.len(), "hyps and refs")?;
-    Ok(py.detach(|| {
+    Ok(detach_par(py, || {
         hyps.par_iter()
             .zip(refs.par_iter())
             .with_min_len(MIN_PER_TASK)
@@ -99,7 +118,7 @@ fn bleu_stats(
 /// Self-BLEU statistics: each segment against all the others.
 #[pyfunction]
 fn self_bleu_stats(py: Python<'_>, toks: Vec<Vec<u32>>, order: usize) -> Vec<Vec<i64>> {
-    py.detach(|| {
+    detach_par(py, || {
         (0..toks.len())
             .into_par_iter()
             .with_min_len(MIN_PER_TASK)
@@ -124,7 +143,7 @@ fn ter_corpus(
     refs: Vec<Vec<Vec<u32>>>,
 ) -> PyResult<(f64, f64)> {
     same_len(hyps.len(), refs.len(), "hyps and refs")?;
-    Ok(py.detach(|| {
+    Ok(detach_par(py, || {
         let per: Vec<(i64, f64)> = hyps
             .par_iter()
             .zip(refs.par_iter())
@@ -153,7 +172,7 @@ fn ngram_overlaps(
     n: usize,
 ) -> PyResult<Vec<i64>> {
     same_len(ts.len(), ps.len(), "ts and ps")?;
-    Ok(py.detach(|| {
+    Ok(detach_par(py, || {
         ts.par_iter()
             .zip(ps.par_iter())
             .with_min_len(MIN_PER_TASK)
@@ -166,7 +185,7 @@ fn ngram_overlaps(
 #[pyfunction]
 fn lcs_lengths(py: Python<'_>, ts: Vec<Vec<u32>>, ps: Vec<Vec<u32>>) -> PyResult<Vec<i64>> {
     same_len(ts.len(), ps.len(), "ts and ps")?;
-    Ok(py.detach(|| {
+    Ok(detach_par(py, || {
         ts.par_iter()
             .zip(ps.par_iter())
             .with_min_len(MIN_PER_TASK)
@@ -183,7 +202,7 @@ fn rouge_lsum_hits(
     ps: Vec<Vec<Vec<u32>>>,
 ) -> PyResult<Vec<(i64, i64, i64)>> {
     same_len(ts.len(), ps.len(), "ts and ps")?;
-    Ok(py.detach(|| {
+    Ok(detach_par(py, || {
         ts.par_iter()
             .zip(ps.par_iter())
             .with_min_len(MIN_PER_TASK)
@@ -216,7 +235,7 @@ fn chrf_corpus(
             "all inputs must describe the same examples",
         ));
     }
-    Ok(py.detach(|| {
+    Ok(detach_par(py, || {
         let per: Vec<Option<Vec<f64>>> = (0..n)
             .into_par_iter()
             .with_min_len(MIN_PER_TASK)
@@ -276,7 +295,7 @@ fn meteor_scores(
             return Err(PyValueError::new_err("stem_of must cover every word id"));
         }
     }
-    Ok(py.detach(|| {
+    Ok(detach_par(py, || {
         let stem = |ws: &[u32]| -> Vec<u32> {
             stem_of
                 .as_ref()
@@ -330,8 +349,9 @@ fn coco_match<'py>(
     }
     let ious: &[f64] = view(ious.0, ious.1)?;
     let (gi, cr, out) = (bools(gign)?, bools(crowd)?, bools(dt_out)?);
-    let (dtm, dt_ig) =
-        py.detach(|| coco::match_images(ious, &gi, &cr, &out, n_images, d_max, g_max, &thresholds));
+    let (dtm, dt_ig) = detach_par(py, || {
+        coco::match_images(ious, &gi, &cr, &out, n_images, d_max, g_max, &thresholds)
+    });
     let to_bytes = |v: Vec<bool>| -> Vec<u8> { v.into_iter().map(u8::from).collect() };
     Ok((
         PyBytes::new(py, &to_bytes(dtm)),
@@ -388,7 +408,9 @@ fn coco_evaluate<'py>(
         dt_scores: view(dt_scores.0, dt_scores.1)?,
         dt_off: &doff,
     };
-    let ev = py.detach(|| coco::evaluate(&img, &iou_thrs, &max_dets, &areas, &rec_thrs));
+    let ev = detach_par(py, || {
+        coco::evaluate(&img, &iou_thrs, &max_dets, &areas, &rec_thrs)
+    });
     Ok((
         ev.cats,
         f64_bytes(py, &ev.precision),
@@ -421,7 +443,7 @@ fn minhash(
     const P: u128 = (1u128 << 61) - 1;
     let n = offsets.len() - 1;
     let k = a.len();
-    Ok(py.detach(|| {
+    Ok(detach_par(py, || {
         let mut out = vec![u64::MAX; n * k];
         out.par_chunks_mut(k).enumerate().for_each(|(i, row)| {
             let set = &hs[offsets[i] as usize..offsets[i + 1] as usize];
@@ -454,7 +476,7 @@ fn pava(py: Python<'_>, y: (usize, usize), w: (usize, usize)) -> PyResult<(Vec<f
     if ys.len() != ws.len() {
         return Err(PyValueError::new_err("y and w must have the same length"));
     }
-    Ok(py.detach(|| {
+    Ok(detach_par(py, || {
         let mut vals: Vec<f64> = Vec::with_capacity(ys.len());
         let mut wts: Vec<f64> = Vec::with_capacity(ys.len());
         let mut lens: Vec<u64> = Vec::with_capacity(ys.len());
@@ -497,7 +519,7 @@ fn concordance(
             "time, event, risk and weight must have the same length",
         ));
     }
-    Ok(py.detach(|| survival::concordance(t, e, r, w, tol)))
+    Ok(detach_par(py, || survival::concordance(t, e, r, w, tol)))
 }
 
 #[allow(clippy::too_many_arguments)]
@@ -528,7 +550,7 @@ fn concordance_resamples(
         return Err(PyValueError::new_err("index out of range"));
     }
     let m = idx.len() / rows;
-    Ok(py.detach(|| {
+    Ok(detach_par(py, || {
         idx.par_chunks(m)
             .map(|row| {
                 let tt: Vec<f64> = row.iter().map(|&i| t[i as usize]).collect();
@@ -604,7 +626,9 @@ fn bootstrap_indices(
         // nothing else reads or writes until this call returns (see `_native.array_view` and `resample_indices`).
         unsafe { std::slice::from_raw_parts_mut(out.0 as *mut i64, out.1) }
     };
-    py.detach(|| resample::fill_bootstrap_indices(dst, n, seed, groups));
+    detach_par(py, || {
+        resample::fill_bootstrap_indices(dst, n, seed, groups)
+    });
     Ok(())
 }
 
@@ -627,7 +651,7 @@ fn curve_scores(
         same_len(w.len(), s.len(), "weights and score")?;
         cols.push((y, s, w));
     }
-    Ok(py.detach(|| {
+    Ok(detach_par(py, || {
         cols.par_iter()
             .map(|&(y, s, w)| curve::curve_scores(y, s, w))
             .collect()
@@ -664,7 +688,9 @@ fn bootstrap_curves(
     if idx.iter().any(|&i| i < 0 || i >= len) {
         return Err(PyValueError::new_err("resample index out of range"));
     }
-    Ok(py.detach(|| curve::bootstrap_curves(y, s, w, idx, rows)))
+    Ok(detach_par(py, || {
+        curve::bootstrap_curves(y, s, w, idx, rows)
+    }))
 }
 
 /// Regression metric of every bootstrap resample, as the NumPy batch in `stats._resolve._batch_regression`
@@ -691,7 +717,7 @@ fn bootstrap_regression(
     }
     let m = idx.len() / rows;
     use evalsuite_core::curve::np_sum;
-    Ok(py.detach(|| {
+    Ok(detach_par(py, || {
         idx.par_chunks(m)
             .map(|row| {
                 let er: Vec<f64> = row.iter().map(|&i| e[i as usize]).collect();
@@ -752,7 +778,9 @@ fn leave_group_out_curves(
     if g.iter().any(|&x| x as usize >= groups) {
         return Err(PyValueError::new_err("group index out of range"));
     }
-    Ok(py.detach(|| curve::leave_group_out_curves(y, s, w, g, groups)))
+    Ok(detach_par(py, || {
+        curve::leave_group_out_curves(y, s, w, g, groups)
+    }))
 }
 
 /// Four float64 byte buffers: tz of positives, tz of negatives, tx, ty.
@@ -778,7 +806,7 @@ fn delong_ranks<'py>(
         same_len(s.len(), p.len(), "scores and labels")?;
         cols.push(s);
     }
-    let out: Vec<_> = py.detach(|| {
+    let out: Vec<_> = detach_par(py, || {
         cols.par_iter()
             .map(|s| ranks::delong_ranks(&p, s))
             .collect()
@@ -807,7 +835,7 @@ fn qa_scores(
     f1: bool,
 ) -> PyResult<Option<Vec<f64>>> {
     same_len(preds.len(), refs.len(), "predictions and references")?;
-    Ok(py.detach(|| {
+    Ok(detach_par(py, || {
         let prep = |t: &str| -> Option<String> {
             if normalize {
                 qa::normalize(t)
@@ -844,7 +872,7 @@ fn qa_scores(
 /// SQuAD normalisation of each text; `None` for non-ASCII texts (normalise those in Python).
 #[pyfunction]
 fn squad_normalize(py: Python<'_>, texts: Vec<String>) -> Vec<Option<String>> {
-    py.detach(|| texts.iter().map(|t| qa::normalize(t)).collect())
+    detach_par(py, || texts.iter().map(|t| qa::normalize(t)).collect())
 }
 
 /// Nearest-surface distances both ways (A→B, B→A, float64 bytes, in `np.argwhere` order of each surface)
@@ -870,7 +898,7 @@ fn surface_distances<'py>(
     if size != Some(ma.len()) || ma.len() != mb.len() {
         return Err(PyValueError::new_err("mask size does not match dims"));
     }
-    let (da, db) = py.detach(|| {
+    let (da, db) = detach_par(py, || {
         let sa = surface::surface_points(&ma, &dims);
         let sb = surface::surface_points(&mb, &dims);
         if sa.is_empty() || sb.is_empty() {
@@ -902,7 +930,7 @@ fn kd_nearest<'py>(
             "data and queries must be non-empty n × dim arrays",
         ));
     }
-    let (d, i) = py.detach(|| evalsuite_core::kdtree::nearest(x, q, dim));
+    let (d, i) = detach_par(py, || evalsuite_core::kdtree::nearest(x, q, dim));
     Ok((f64_bytes(py, &d), i))
 }
 
@@ -913,7 +941,9 @@ fn kd_pairs(py: Python<'_>, data: View, dim: usize, r: f64) -> PyResult<Vec<(u64
     if dim == 0 || x.len() % dim != 0 {
         return Err(PyValueError::new_err("data must be an n × dim array"));
     }
-    Ok(py.detach(|| evalsuite_core::kdtree::pairs_within(x, dim, r)))
+    Ok(detach_par(py, || {
+        evalsuite_core::kdtree::pairs_within(x, dim, r)
+    }))
 }
 
 /// Exact optimal transport cost (earth mover's distance): float64 views of the supplies `a` (n), demands `b` (m)
@@ -930,7 +960,9 @@ fn transport_cost(py: Python<'_>, a: View, b: View, cost: View) -> PyResult<f64>
             "cost must be len(a) × len(b) and both non-empty",
         ));
     }
-    Ok(py.detach(|| evalsuite_core::transport::transport_cost(a, b, c)))
+    Ok(detach_par(py, || {
+        evalsuite_core::transport::transport_cost(a, b, c)
+    }))
 }
 
 /// Ranks (float64 bytes) of a float64 (`kind` "f", no NaN) or int64 (`kind` "i") array, ties by `method`
@@ -954,11 +986,11 @@ fn rankdata<'py>(
     let v = match kind {
         "f" => {
             let xs = view::<f64>(x.0, x.1)?;
-            py.detach(|| rank::rank_f64(xs, m))
+            detach_par(py, || rank::rank_f64(xs, m))
         }
         "i" => {
             let xs = view::<i64>(x.0, x.1)?;
-            py.detach(|| rank::rank_i64(xs, m))
+            detach_par(py, || rank::rank_i64(xs, m))
         }
         _ => return Err(PyValueError::new_err("kind must be 'f' or 'i'")),
     };
@@ -976,7 +1008,9 @@ fn threshold_buckets(py: Python<'_>, p: View, y: View, ts: View) -> PyResult<(Ve
     if p.len() != y.len() {
         return Err(PyValueError::new_err("p and y must have the same length"));
     }
-    Ok(py.detach(|| evalsuite_core::rank::threshold_buckets(p, y, ts)))
+    Ok(detach_par(py, || {
+        evalsuite_core::rank::threshold_buckets(p, y, ts)
+    }))
 }
 
 /// Multiple-testing step: the running maximum (`step_up = false`, Holm) or the running minimum from the end
@@ -1000,7 +1034,7 @@ fn step_adjust<'py>(
             "order must be a permutation of the p-values' positions",
         ));
     }
-    let out = py.detach(|| {
+    let out = detach_par(py, || {
         let mut out = vec![0.0f64; m];
         if step_up {
             let mut run = f64::INFINITY;
@@ -1029,7 +1063,7 @@ fn step_adjust<'py>(
 #[pyfunction]
 fn argsort_f64<'py>(py: Python<'py>, x: View) -> PyResult<Bound<'py, PyBytes>> {
     let xs = view::<f64>(x.0, x.1)?;
-    let idx: Vec<i64> = py.detach(|| {
+    let idx: Vec<i64> = detach_par(py, || {
         evalsuite_core::rank::argsort_f64(xs)
             .into_iter()
             .map(i64::from)
@@ -1052,7 +1086,7 @@ fn interp<'py>(py: Python<'py>, x: View, xp: View, fp: View) -> PyResult<Bound<'
             "xp and fp need the same length, at least 2",
         ));
     }
-    let v = py.detach(|| evalsuite_core::rank::interp(x, xp, fp));
+    let v = detach_par(py, || evalsuite_core::rank::interp(x, xp, fp));
     Ok(f64_bytes(py, &v))
 }
 
@@ -1089,7 +1123,7 @@ fn crps_ensemble_mean(py: Python<'_>, y: View, ensemble: View, m: usize) -> PyRe
             "ensemble must be len(y) × m with 0 < m <= 64",
         ));
     }
-    Ok(py.detach(|| {
+    Ok(detach_par(py, || {
         if !y.iter().all(|v| v.is_finite()) {
             return (1, f64::NAN);
         }
@@ -1121,7 +1155,7 @@ fn crps_ensemble<'py>(
             "ensemble must be len(y) × m with m > 0",
         ));
     }
-    let v = py.detach(|| {
+    let v = detach_par(py, || {
         if e.iter().all(|x| x.is_finite()) {
             Some(evalsuite_core::special::crps_ensemble(y, e, s, m))
         } else {
@@ -1144,7 +1178,7 @@ fn calibration_bins(
     let (y, p, w): (&[f64], &[f64], &[f64]) = (view(y.0, y.1)?, view(p.0, p.1)?, view(w.0, w.1)?);
     same_len(y.len(), p.len(), "y and p")?;
     same_len(w.len(), p.len(), "weights and p")?;
-    let [a, b, c] = py.detach(|| groups::calibration_bins(y, p, w, &inner_edges));
+    let [a, b, c] = detach_par(py, || groups::calibration_bins(y, p, w, &inner_edges));
     Ok((a, b, c))
 }
 
@@ -1164,7 +1198,7 @@ fn split_permutation_count(
     if k > s.len() {
         return Err(PyValueError::new_err("group larger than the items"));
     }
-    Ok(py.detach(|| match trials {
+    Ok(detach_par(py, || match trials {
         None => permutation::exact_count(&s, k, total, threshold),
         Some(t) => permutation::random_count(&s, k, total, threshold, t, seed),
     }))
@@ -1173,7 +1207,7 @@ fn split_permutation_count(
 /// Agreement within each group of answer ids: `(unanimous, equal pairs, pairs, modal count, mode)` per group.
 #[pyfunction]
 fn group_stats(py: Python<'_>, groups: Vec<Vec<u32>>) -> Vec<(bool, u64, u64, u64, u32)> {
-    py.detach(|| {
+    detach_par(py, || {
         groups
             .par_iter()
             .with_min_len(64)
@@ -1194,7 +1228,7 @@ fn count_below(
     thresholds: Vec<f64>,
 ) -> PyResult<Option<Vec<u64>>> {
     same_len(rows.len(), thresholds.len(), "rows and thresholds")?;
-    Ok(py.detach(|| groups::count_below(&rows, &thresholds)))
+    Ok(detach_par(py, || groups::count_below(&rows, &thresholds)))
 }
 
 /// Per-row statistics of ragged rows of numbers (each row a sequence of floats, read directly from the Python
@@ -1202,7 +1236,7 @@ fn count_below(
 /// not sequences of numbers raise `TypeError` (the caller falls back to its Python path).
 #[pyfunction]
 fn ragged_stats(py: Python<'_>, rows: Vec<Vec<f64>>) -> Option<Vec<(f64, f64, f64, u64)>> {
-    py.detach(|| {
+    detach_par(py, || {
         if rows.iter().flatten().any(|v| !v.is_finite()) {
             return None;
         }
@@ -1253,7 +1287,7 @@ fn cider_totals(
     sigma: f64,
 ) -> PyResult<Vec<Vec<f64>>> {
     same_len(hyps.len(), refs.len(), "hyps and refs")?;
-    Ok(py.detach(|| {
+    Ok(detach_par(py, || {
         let h: Vec<&[u32]> = hyps.iter().map(|x| x.as_slice()).collect();
         let r: Vec<Vec<&[u32]>> = refs
             .iter()
@@ -1281,7 +1315,7 @@ fn codebleu_stats(
             return Err(PyValueError::new_err("keyword must cover every token id"));
         }
     }
-    Ok(py.detach(|| {
+    Ok(detach_par(py, || {
         let per: Vec<_> = hyps
             .par_iter()
             .zip(refs.par_iter())
@@ -1310,7 +1344,7 @@ fn codebleu_stats(
 /// `(distinct n-grams, total n-grams)` over all sequences.
 #[pyfunction]
 fn distinct_ngrams(py: Python<'_>, seqs: Vec<Vec<u32>>, n: usize) -> (u64, u64) {
-    py.detach(|| {
+    detach_par(py, || {
         let s: Vec<&[u32]> = seqs.iter().map(|x| x.as_slice()).collect();
         text::distinct_ngrams(&s, n)
     })
@@ -1319,7 +1353,30 @@ fn distinct_ngrams(py: Python<'_>, seqs: Vec<Vec<u32>>, n: usize) -> (u64, u64) 
 /// Number of threads the core uses.
 #[pyfunction]
 fn num_threads() -> usize {
-    rayon::current_num_threads()
+    match POOL.read().ok().and_then(|g| g.clone()) {
+        Some(p) => p.current_num_threads(),
+        None => rayon::current_num_threads(),
+    }
+}
+
+/// Use `n` worker threads from now on (0: back to one per usable CPU).
+#[pyfunction]
+fn set_num_threads(n: usize) -> PyResult<usize> {
+    let pool = if n == 0 {
+        None
+    } else {
+        Some(Arc::new(
+            rayon::ThreadPoolBuilder::new()
+                .num_threads(n)
+                .thread_name(|i| format!("evalsuite-{i}"))
+                .build()
+                .map_err(|e| PyValueError::new_err(format!("could not start {n} threads: {e}")))?,
+        ))
+    };
+    *POOL
+        .write()
+        .map_err(|_| PyValueError::new_err("thread pool lock poisoned"))? = pool;
+    Ok(num_threads())
 }
 
 /// Ranked-retrieval scores per query (precision / recall / hit rate @k, MRR, AP, NDCG) straight from the
@@ -1504,10 +1561,10 @@ fn _core(m: &Bound<'_, PyModule>) -> PyResult<()> {
         .ok()
         .and_then(|v| v.trim().parse::<usize>().ok())
         && n > 0
+        && let Ok(p) = rayon::ThreadPoolBuilder::new().num_threads(n).build()
+        && let Ok(mut g) = POOL.write()
     {
-        let _ = rayon::ThreadPoolBuilder::new()
-            .num_threads(n)
-            .build_global();
+        *g = Some(Arc::new(p));
     }
     // The Python form of the version: Cargo's 3.1.0-alpha.1 is 3.1.0a1 (PEP 440).
     let version = env!("CARGO_PKG_VERSION")
@@ -1549,6 +1606,7 @@ fn _core(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_function(wrap_pyfunction!(codebleu_stats, m)?)?;
     m.add_function(wrap_pyfunction!(distinct_ngrams, m)?)?;
     m.add_function(wrap_pyfunction!(num_threads, m)?)?;
+    m.add_function(wrap_pyfunction!(set_num_threads, m)?)?;
     m.add_function(wrap_pyfunction!(pava, m)?)?;
     m.add_function(wrap_pyfunction!(kd_nearest, m)?)?;
     m.add_function(wrap_pyfunction!(kd_pairs, m)?)?;

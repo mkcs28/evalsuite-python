@@ -7519,6 +7519,10 @@
    ]
   ]
  },
+ "cpu_info": {
+  "kind": "function",
+  "params": []
+ },
  "cramers_v": {
   "kind": "function",
   "params": [
@@ -9048,6 +9052,10 @@
     "None"
    ]
   ]
+ },
+ "get_num_threads": {
+  "kind": "function",
+  "params": []
  },
  "groundedness": {
   "kind": "function",
@@ -13829,6 +13837,16 @@
     "timeout",
     "KEYWORD_ONLY",
     "30.0"
+   ]
+  ]
+ },
+ "set_num_threads": {
+  "kind": "function",
+  "params": [
+   [
+    "n",
+    "POSITIONAL_OR_KEYWORD",
+    "None"
    ]
   ]
  },

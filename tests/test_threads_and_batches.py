@@ -19,7 +19,7 @@ def test_python_threads_respects_gil_and_cap(monkeypatch):
     monkeypatch.setattr(sys, "_is_gil_enabled", lambda: True, raising=False)
     assert _native.python_threads() == 1
     monkeypatch.setattr(sys, "_is_gil_enabled", lambda: False, raising=False)
-    monkeypatch.setattr("os.cpu_count", lambda: 8)
+    monkeypatch.setattr(_native, "_usable_cpus", lambda: 8)
     monkeypatch.setenv("EVALSUITE_NUM_THREADS", "3")
     assert _native.python_threads() == 3
     monkeypatch.setenv("EVALSUITE_NUM_THREADS", "junk")
@@ -98,3 +98,81 @@ def test_gammaln_table_grows_safely_across_threads():
     import math
 
     assert got == [math.lgamma(t) for t in tops]
+
+
+def test_set_num_threads_and_cpu_info():
+    info = es.cpu_info()
+    assert info["usable_cpus"] >= 1 and info["threads"] >= 1
+    try:
+        assert es.set_num_threads(1) == 1 == es.get_num_threads()
+        if _native.core is not None:
+            assert es.cpu_info()["core_threads"] == 1
+        assert es.set_num_threads(3) == 3
+    finally:
+        es.set_num_threads(None)
+    assert es.get_num_threads() == (_native._env_threads() or _native._usable_cpus())
+    for bad in (-1, 1.5, True, "2"):
+        with pytest.raises(ValueError):
+            es.set_num_threads(bad)
+
+
+def test_cgroup_quota_and_topology(monkeypatch, tmp_path):
+    import builtins
+
+    real_open = builtins.open
+    files = {"/sys/fs/cgroup/cpu.max": "150000 100000\n"}
+
+    def fake_open(path, *a, **k):
+        if path in files:
+            f = tmp_path / "f"
+            f.write_text(files[path])
+            return real_open(f, *a, **k)
+        if str(path).startswith("/sys/fs/cgroup"):
+            raise OSError
+        return real_open(path, *a, **k)
+
+    monkeypatch.setattr(builtins, "open", fake_open)
+    monkeypatch.setattr(_native.os, "process_cpu_count", lambda: 16, raising=False)
+    assert _native._cgroup_cpus() == 1.5
+    assert _native._usable_cpus() == 2
+    files["/sys/fs/cgroup/cpu.max"] = "max 100000\n"
+    assert _native._cgroup_cpus() is None
+    del files["/sys/fs/cgroup/cpu.max"]
+    files["/sys/fs/cgroup/cpu/cpu.cfs_quota_us"] = "400000"
+    files["/sys/fs/cgroup/cpu/cpu.cfs_period_us"] = "100000"
+    assert _native._cgroup_cpus() == 4.0
+    assert _native._physical_cores() is None or _native._physical_cores() >= 1
+
+
+def test_parallel_compare_identical(monkeypatch):
+    rng = np.random.default_rng(5)
+    y = rng.integers(0, 2, 3000)
+    models = {f"m{i}": np.where(rng.random(3000) < 0.7 + 0.05 * i, y, 1 - y) for i in range(3)}
+    probs = {f"m{i}": np.clip(y * 0.2 * i + rng.random(3000) * 0.8, 0, 1) for i in range(3)}
+
+    def run():
+        return repr(
+            es.compare(
+                y,
+                models,
+                probabilities=probs,
+                metrics=["accuracy", "mcc", "roc_auc"],
+                n_resamples=300,
+                random_state=1,
+            ).to_dict()
+        )
+
+    monkeypatch.setattr(intervals, "get_num_threads", lambda: 1)
+    serial = run()
+    monkeypatch.setattr(intervals, "get_num_threads", lambda: 4)
+    monkeypatch.setattr(intervals, "_PARALLEL_MIN_ELEMENTS", 1)
+    monkeypatch.setattr(intervals, "_CHUNK_ELEMENTS", 3000 * 64)  # several chunks: the draw-ahead path
+    assert run() == serial
+    strata = repr(
+        es.compare(y, models, metrics=["accuracy"], n_resamples=200, random_state=2, stratify=True).to_dict()
+    )
+    monkeypatch.setattr(intervals, "get_num_threads", lambda: 1)
+    assert (
+        repr(es.compare(y, models, metrics=["accuracy"], n_resamples=200, random_state=2, stratify=True).to_dict())
+        == strata
+    )
