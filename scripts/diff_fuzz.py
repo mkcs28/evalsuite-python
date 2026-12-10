@@ -38,6 +38,7 @@ VOLATILE = {
     "profile_metric",
     "benchmark_metrics",
     "timeit_metric",
+    "cpu_info",  # reports the backend itself
 }
 
 

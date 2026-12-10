@@ -277,6 +277,38 @@ Examples::
     evalsuite info classification.mcc
     evalsuite benchmark --quick
 
+## evalsuite.classification.scoring
+
+Score-based binary metrics. Scores may be any real numbers (higher means more positive), so they also work for
+out-of-distribution detectors and credit scorecards, not only probabilities.
+
+- ``fpr_at_tpr``: false positive rate at the first threshold reaching a true positive rate (FPR@95TPR for
+  out-of-distribution detection, with in-distribution data as the positive class);
+- ``precision_at_recall`` / ``recall_at_precision``: the best value of one under a floor on the other, with the
+  threshold that gives it;
+- ``ks_statistic`` (as ``scipy.stats.ks_2samp``), ``gini`` (2 × AUC − 1) and ``lift_at_k`` for scorecards and
+  targeting.
+
+## evalsuite.classification.uplift
+
+Uplift-model evaluation, as scikit-uplift: ``qini_auc`` (Qini coefficient), ``uplift_auc`` and ``uplift_at_k``,
+plus the ``qini_curve`` and ``uplift_curve`` points. Inputs are the binary outcome, the predicted uplift and the
+binary treatment flag.
+
+## evalsuite.classification.group_fairness
+
+Single-number group-fairness metrics for binary decisions, as fairlearn: demographic parity, equalized odds and
+equal opportunity, each as a difference (0 = fair) or a ratio (1 = fair), between groups or to the overall rate.
+``sensitive_features`` may be one column or several (their combinations are the groups). For per-group tables,
+intervals and intersectional analysis use ``fairness_report``.
+
+## evalsuite.classification.threshold
+
+``tune_threshold`` picks the decision threshold that best meets an objective: F1, Youden's J, accuracy, the
+lowest cost of false positives and false negatives, or the best precision (recall) with a floor on recall
+(precision). With ``n_resamples`` it re-tunes on bootstrap resamples and reports an interval for the threshold,
+which shows how stable the choice is. Tune on validation data, not on the test set you report.
+
 ## evalsuite.clinical.metrics
 
 Diagnostic-accuracy metrics for binary tests and risk models.
@@ -964,6 +996,13 @@ Ranked-retrieval metrics: Precision@k, Recall@k, Hit rate@k, MRR, MAP and NDCG@k
 ``relevant`` holds, per query, the relevant document ids (a set or list) or graded judgements (a mapping
 id -> grade, grade 0 meaning not relevant). ``retrieved`` holds, per query, the ranked list of returned ids,
 best first. Scores are averaged over queries, as in trec_eval and ranx.
+
+## evalsuite.text.speech
+
+Speech recognition: word error rate (``wer``) and character error rate (``cer``), corpus-level and identical to
+jiwer with its default text handling: whitespace runs collapsed and the ends stripped; case and punctuation
+kept (normalise them yourself first if your benchmark does). With empty references the rate is the number of
+inserted words or characters, as in jiwer. The edit distances run in the compiled core on all CPU cores.
 
 ## evalsuite.text.semantic
 

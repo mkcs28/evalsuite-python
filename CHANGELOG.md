@@ -6,6 +6,32 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [3.1.0a3] - 2026-12-10
+
+Third pre-release of 3.1: new metric families and easier input. Results of existing functions are unchanged.
+
+### Added
+- **Speech:** `wer` and `cer`, identical to jiwer (bit-parallel edit distance in the core, on all CPU cores).
+- **Operating points and scorecards:** `fpr_at_tpr` (FPR@95TPR for out-of-distribution detection),
+  `precision_at_recall`, `recall_at_precision`, `ks_statistic` (as SciPy), `gini` and `lift_at_k`. Scores may
+  be any real numbers.
+- **Uplift models:** `qini_auc`, `uplift_auc`, `uplift_at_k`, `qini_curve` and `uplift_curve`, as
+  scikit-uplift.
+- **Group fairness:** `demographic_parity_difference` / `_ratio`, `equalized_odds_difference` / `_ratio` and
+  `equal_opportunity_difference` / `_ratio`, as fairlearn (between groups or to the overall rate; several
+  sensitive features give intersectional groups).
+- **`tune_threshold`:** the decision threshold that maximises F1, Youden's J or accuracy, minimises cost, or
+  gives the best precision (recall) under a floor on the other, with a bootstrap interval for the threshold.
+- **`data=`** in `evaluate`, `compare` and `bootstrap_ci`: pass a pandas or Polars DataFrame (or a mapping) and
+  column names, e.g. `es.evaluate("label", "pred", y_prob="prob", data=df)`.
+- Benchmark and parity rows for all of these against scikit-learn, SciPy, scikit-uplift, fairlearn and jiwer.
+
+### Fixed
+- `set_num_threads` raised a plain `ValueError` for bad input and tried to start a thread pool of any size;
+  it now raises `InputValidationError` and accepts up to 4096 threads (found by the fuzzer).
+- `qini_auc(negative_effect=False)` gives a clear error when the overall treatment effect is not positive
+  (scikit-uplift fails with an unrelated error there).
+
 ## [3.1.0a2] - 2026-12-10
 
 Second pre-release of 3.1. Results are unchanged: every value is identical to 3.1.0a1, whatever the number of

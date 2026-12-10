@@ -25,6 +25,11 @@ print(result.summary())
 Choose the metrics with `metrics=["f1", "roc_auc"]`, and the intervals with `ci="bootstrap"` (or `ci=None` to skip
 them). The metric catalogue lists every metric and its name.
 
+## Columns of a DataFrame
+
+With `data=`, the inputs can be column names of a pandas or Polars DataFrame:
+`es.evaluate("label", "pred", y_prob="prob", data=df)`; `es.compare` and `es.bootstrap_ci` take `data=` too.
+
 ## One metric with its interval
 
 ```python

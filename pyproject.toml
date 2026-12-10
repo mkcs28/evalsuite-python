@@ -64,6 +64,8 @@ dev = [
   "pyarrow>=12",  # reference for the Parquet reader's tests
   "sacrebleu>=2.4",
   "rouge-score>=0.1.2",
+  "jiwer>=3",
+  "scikit-uplift>=0.5",
   "pycocoevalcap>=1.2",
   "jsonschema>=4.18",
   "choix>=0.3",
@@ -156,7 +158,7 @@ ignore_missing_imports = true
 
 [[tool.mypy.overrides]]
 # optional reference libraries used only by the benchmarks and METEOR's default stemmer
-module = ["sacrebleu.*", "rouge_score.*", "nltk.*", "ranx.*", "krippendorff.*", "jsonschema.*", "pycocotools.*", "codebleu.*", "radon.*", "pycocoevalcap.*", "ot.*", "choix.*"]
+module = ["sacrebleu.*", "rouge_score.*", "jiwer.*", "sklift.*", "nltk.*", "ranx.*", "krippendorff.*", "jsonschema.*", "pycocotools.*", "codebleu.*", "radon.*", "pycocoevalcap.*", "ot.*", "choix.*"]
 ignore_missing_imports = true
 follow_untyped_imports = false
 

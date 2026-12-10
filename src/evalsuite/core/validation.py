@@ -312,3 +312,21 @@ def safe_divide(
         else:
             out[zero] = float(zero_division)
     return out
+
+
+def from_data(data: Any, value: Any, name: str) -> Any:
+    """``value`` itself, or, when ``data`` (a pandas or Polars DataFrame, or any mapping of columns) is given and
+    ``value`` is a string, that column of ``data`` as a NumPy array."""
+    if data is None or not isinstance(value, str):
+        return value
+    try:
+        col = data[value]
+    except Exception as exc:
+        found = getattr(data, "columns", None)
+        if found is None and hasattr(data, "keys"):
+            found = data.keys()
+        cols = [] if found is None else list(found)
+        shown = ", ".join(map(str, cols[:20])) + (" ..." if len(cols) > 20 else "")
+        raise InputValidationError(f"{name}: no column {value!r} in data. Columns: {shown}.") from exc
+    to = getattr(col, "to_numpy", None)
+    return to() if callable(to) else np.asarray(col)

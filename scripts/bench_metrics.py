@@ -2201,6 +2201,115 @@ def _v13(c: _Cases, n: int, rng: np.random.Generator) -> None:
     )
 
 
+def _v31(c: _Cases, n: int, rng: np.random.Generator) -> None:
+    """3.1: score-based operating points, scorecards, uplift, group fairness and speech error rates."""
+    import evalsuite as es
+
+    y = rng.integers(0, 2, n)
+    s = rng.normal(size=n) + y
+    t = rng.integers(0, 2, n)
+    u = np.round(rng.normal(size=n), 3)
+    yp = np.where(rng.random(n) < 0.8, y, 1 - y)
+    g = rng.choice(np.array(["a", "b", "c"]), n)
+    skm = _opt("sklearn.metrics")
+    st = _opt("scipy.stats")
+    sk = _opt("sklift.metrics")
+    fl = _opt("fairlearn.metrics")
+    jw = _opt("jiwer")
+
+    def fpr95() -> float:
+        fpr, tpr, _ = skm.roc_curve(y, s, drop_intermediate=False)
+        return float(fpr[np.searchsorted(tpr, 0.95, side="left")])
+
+    def p_at_r() -> float:
+        p, r, _ = skm.precision_recall_curve(y, s)
+        return float(p[r >= 0.9].max())
+
+    def r_at_p() -> float:
+        p, r, _ = skm.precision_recall_curve(y, s)
+        return float(r[p >= 0.8].max())
+
+    def lift_np() -> float:
+        o = np.argsort(-s, kind="stable")
+        return float(y[o[: int(n * 0.1)]].mean() / y.mean())
+
+    have = skm is not None
+    c.add("classification.fpr_at_tpr", lambda: _f(es.fpr_at_tpr(y, s)), "scikit-learn", fpr95 if have else None)
+    c.add(
+        "classification.precision_at_recall",
+        lambda: _f(es.precision_at_recall(y, s, recall=0.9)),
+        "scikit-learn",
+        p_at_r if have else None,
+    )
+    c.add(
+        "classification.recall_at_precision",
+        lambda: _f(es.recall_at_precision(y, s, precision=0.8)),
+        "scikit-learn",
+        r_at_p if have else None,
+    )
+    c.add(
+        "classification.gini",
+        lambda: _f(es.gini(y, s)),
+        "scikit-learn",
+        (lambda: 2 * skm.roc_auc_score(y, s) - 1) if have else None,
+    )
+    c.add(
+        "classification.ks_statistic",
+        lambda: _f(es.ks_statistic(y, s)),
+        "SciPy",
+        (lambda: st.ks_2samp(s[y == 1], s[y == 0]).statistic) if st is not None else None,
+    )
+    c.add("classification.lift_at_k", lambda: _f(es.lift_at_k(y, s, k=0.1)), "NumPy formula", lift_np)
+    up = sk is not None
+    c.add(
+        "classification.qini_auc",
+        lambda: _f(es.qini_auc(y, u, t)),
+        "scikit-uplift",
+        (lambda: sk.qini_auc_score(y, u, t)) if up else None,
+    )
+    c.add(
+        "classification.uplift_auc",
+        lambda: _f(es.uplift_auc(y, u, t)),
+        "scikit-uplift",
+        (lambda: sk.uplift_auc_score(y, u, t)) if up else None,
+    )
+    c.add(
+        "classification.uplift_at_k",
+        lambda: _f(es.uplift_at_k(y, u, t, k=0.3)),
+        "scikit-uplift",
+        (lambda: sk.uplift_at_k(y, u, t, strategy="overall", k=0.3)) if up else None,
+    )
+    for name in (
+        "demographic_parity_difference",
+        "demographic_parity_ratio",
+        "equalized_odds_difference",
+        "equalized_odds_ratio",
+        "equal_opportunity_difference",
+        "equal_opportunity_ratio",
+    ):
+        c.add(
+            f"classification.{name}",
+            (lambda name=name: _f(getattr(es, name)(y, yp, sensitive_features=g))),
+            "fairlearn",
+            (lambda name=name: getattr(fl, name)(y, yp, sensitive_features=g)) if fl is not None else None,
+        )
+    m = max(10, n // 50)
+    refs = [" ".join(_sentence(rng, 5, 25)) for _ in range(m)]
+    hyps = [" ".join(w for w in r.split() if rng.random() > 0.15) for r in refs]
+    c.add(
+        "text.wer",
+        lambda: _f(es.wer(refs, hyps)),
+        "jiwer",
+        (lambda: jw.wer(refs, hyps)) if jw is not None else None,
+    )
+    c.add(
+        "text.cer",
+        lambda: _f(es.cer(refs, hyps)),
+        "jiwer",
+        (lambda: jw.cer(refs, hyps)) if jw is not None else None,
+    )
+
+
 def _numeric_params(r: Any, keys: tuple[str, ...]) -> list[float]:
     return [float(r.params[k]) for k in keys]
 
@@ -2208,6 +2317,6 @@ def _numeric_params(r: Any, keys: tuple[str, ...]) -> list[float]:
 def metric_cases(n: int, rng: np.random.Generator) -> list[Case]:
     """One benchmark case for every registered metric and every statistics function."""
     c = _Cases()
-    for build in (_classification, _regression, _clinical, _statistics, _vision, _llm, _llmsys, _v13):
+    for build in (_classification, _regression, _clinical, _statistics, _vision, _llm, _llmsys, _v13, _v31):
         build(c, n, rng)
     return sorted(c.rows, key=lambda r: r[0])

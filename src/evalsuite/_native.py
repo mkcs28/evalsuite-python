@@ -68,6 +68,7 @@ def _usable_cpus() -> int:
 
 
 _THREADS: Optional[int] = None  # set by set_num_threads(); None = automatic
+_MAX_THREADS = 4096
 
 
 def _env_threads() -> Optional[int]:
@@ -88,8 +89,10 @@ def set_num_threads(n: Optional[int] = None) -> int:
     """Use ``n`` worker threads from now on (``None`` or 0: automatic, one per usable CPU); returns the number in
     use. Applies to the compiled core and to EvalSuite's Python thread pools. Results never depend on it."""
     global _THREADS
-    if n is not None and (isinstance(n, bool) or not isinstance(n, int) or n < 0):
-        raise ValueError(f"n must be None or a non-negative integer; got {n!r}.")
+    if n is not None and (isinstance(n, bool) or not isinstance(n, int) or not 0 <= n <= _MAX_THREADS):
+        from .core.exceptions import InputValidationError
+
+        raise InputValidationError(f"n must be None or an integer from 0 to {_MAX_THREADS}; got {n!r}.")
     _THREADS = n or None
     if core is not None and hasattr(core, "set_num_threads"):
         core.set_num_threads(_THREADS or _env_threads() or 0)

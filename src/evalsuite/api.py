@@ -15,7 +15,7 @@ from .core.exceptions import InputValidationError, UnsupportedTaskError
 from .core.options import MAX_DRAWS, as_float, as_int
 from .core.result import EvaluationResult, MetricResult
 from .core.types import ArrayLike, ZeroDivision
-from .core.validation import target_type, to_numpy
+from .core.validation import from_data, target_type, to_numpy
 from .regression import metrics as reg
 from .version import __version__
 
@@ -180,6 +180,7 @@ def evaluate(
     n_resamples: int = 1000,
     random_state: Optional[int] = 0,
     clusters: Optional[ArrayLike] = None,
+    data: Any = None,
 ) -> EvaluationResult:
     """Evaluate predictions with a standard set of metrics (or the ``metrics`` you name), with confidence
     intervals and, given a baseline, paired significance tests against it.
@@ -204,7 +205,23 @@ def evaluate(
     ``clusters`` (one id per observation, e.g. the patient of each scan or the document of each question) makes
     every interval and baseline test a cluster bootstrap that resamples whole clusters; ordinary intervals are
     too narrow when observations within a cluster are correlated.
+
+    With ``data`` (a pandas or Polars DataFrame), the array arguments may be column names:
+    ``es.evaluate("label", "pred", y_prob="prob", data=df)``.
     """
+    if data is not None:
+        y_true, y_pred, y_prob, sample_weight, baseline_pred, baseline_prob, clusters = (
+            from_data(data, v, k)
+            for v, k in (
+                (y_true, "y_true"),
+                (y_pred, "y_pred"),
+                (y_prob, "y_prob"),
+                (sample_weight, "sample_weight"),
+                (baseline_pred, "baseline_pred"),
+                (baseline_prob, "baseline_prob"),
+                (clusters, "clusters"),
+            )
+        )
     level = as_float(level, "level", finite=False)
     n_resamples = as_int(n_resamples, "n_resamples", minimum=1, maximum=MAX_DRAWS)
     if isinstance(y_true, (list, tuple)) and y_true and isinstance(y_true[0], dict):
