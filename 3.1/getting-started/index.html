@@ -1221,9 +1221,13 @@ groups = rng.choice([&quot;site A&quot;, &quot;site B&quot;, &quot;site C&quot;]
 print(es.worst_group(&quot;f1&quot;, y_true, y_pred, groups=groups).to_markdown())
 </code></pre>
 <h2 id="speed-and-threads">Speed and threads</h2>
-<p>The compiled core uses every CPU core for resampling and large inputs; set <code>EVALSUITE_NUM_THREADS</code> to limit it.
-On a free-threaded Python (3.14t and later) the pure-Python version also spreads resamples across threads. Results
-never depend on the number of threads.</p>
+<p>EvalSuite sizes its thread pools from the machine: one worker per CPU the process may use, respecting CPU
+affinity and container quotas (Docker, Kubernetes, cloud notebooks). The compiled core runs on all of them, and
+intervals and model comparisons with several metrics compute those metrics side by side while the next batch of
+resamples is drawn. <code>es.cpu_info()</code> shows what was detected; <code>es.set_num_threads(n)</code> (or the
+<code>EVALSUITE_NUM_THREADS</code> environment variable) sets the number, and <code>es.set_num_threads(None)</code> goes back to
+automatic. On a free-threaded Python (3.14t and later) the pure-Python version also spreads resamples across
+threads. Results never depend on the number of threads.</p>
 <h2 id="next-steps">Next steps</h2>
 <ul>
 <li><a href="../metrics/">Metric catalogue</a>: every metric, its name and its reference.</li>

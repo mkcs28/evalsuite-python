@@ -2474,7 +2474,9 @@ NumPy's, so intervals differ (statistically equivalently) from the default.</p>
 
         <p>:func:<code>bootstrap_distribution</code> of every call over the same :func:<code>resample_indices</code> (paired resamples).
 Plain NumPy resamples are drawn in chunks so memory stays bounded; the draws, and so every result, are
-identical to drawing them all at once.</p>
+identical to drawing them all at once. With several worker threads (:func:<code>evalsuite.set_num_threads</code>) and
+enough work, the metrics of a chunk run side by side and the next chunk is drawn while the current one is
+evaluated; the draws stay in the same order, so the results are identical.</p>
 
 
     </div>
