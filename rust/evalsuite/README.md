@@ -28,8 +28,10 @@ assert_eq!(retrieval::mrr(&relevant, &ranked, None)?.mean, 0.75);
 ```
 
 No Python, no C, no `unsafe`. Dependencies: `rayon` (parallel resampling), `libm`, `regex` / `fancy-regex`,
-`serde_json`, `roxmltree` and `rustpython-parser` (Python source analysis for the code metrics; the default
-`python` feature), plus `evalsuite-core`, the kernels shared with the Python package.
+`serde_json` and `roxmltree`, plus `evalsuite-core`, the kernels shared with the Python package. Python source
+analysis for the code metrics (`code_complexity`, CodeBLEU's syntax and data-flow match) is the opt-in `python`
+feature (`features = ["python"]`, adds `rustpython-parser`); those functions exist only with it
+enabled.
 
 ## What is in it
 

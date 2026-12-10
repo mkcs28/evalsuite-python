@@ -44,6 +44,7 @@ jobs:
       - run: cargo fmt --manifest-path rust/Cargo.toml --all --check
       - run: cargo clippy --manifest-path rust/Cargo.toml -p evalsuite-core -p evalsuite -p evalsuite-cli --all-targets -- -D warnings
       - run: cargo test --manifest-path rust/Cargo.toml -p evalsuite-core -p evalsuite -p evalsuite-cli --release
+      - run: cargo test --manifest-path rust/Cargo.toml -p evalsuite --features python --release
       - name: Package (what crates.io will receive)
         run: |
           cargo package --manifest-path rust/Cargo.toml -p evalsuite-core
