@@ -35,6 +35,10 @@ are unchanged.
   `features = ["python"]` if you use `code_complexity` or CodeBLEU from Rust.
 
 ### Fixed
+- **npm: the published package could not be loaded.** wasm-pack writes a small JavaScript helper to
+  `snippets/`, and the packaging step copied only the `evalsuite*` files, so `require("evalsuite")` failed with
+  "Cannot find module './snippets/...'" (checked: every version from 1.4.0 to 3.1.0-alpha.3). The CI smoke test
+  ran the unpackaged build, so it did not notice; CI now tests the packaged module too.
 - **npm / C / Julia:** `diagnostic_odds_ratio` applied a 0.5 continuity correction that the Python package does
   not; it now defaults to none, like Python, and takes `correction` (e.g. 0.5 for Haldane's).
 - **npm / C / Julia:** `calibration_slope` returned a number for perfectly separated data; it now reports that

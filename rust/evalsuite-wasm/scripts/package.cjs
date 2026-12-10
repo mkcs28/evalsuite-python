@@ -32,6 +32,11 @@ fs.writeFileSync(path.join(out, "evalsuite.js"), lines.join("\n") + "\n");
 for (const f of fs.readdirSync(path.join(root, "pkg-web"))) {
   if (f.startsWith("evalsuite")) fs.copyFileSync(path.join(root, "pkg-web", f), path.join(out, "web", f));
 }
+// wasm-pack puts inline JavaScript (#[wasm_bindgen(inline_js = ...)]) in snippets/, imported by the loaders.
+for (const [from, to] of [["pkg-node", "."], ["pkg-web", "web"]]) {
+  const dir = path.join(root, from, "snippets");
+  if (fs.existsSync(dir)) fs.cpSync(dir, path.join(out, to, "snippets"), { recursive: true });
+}
 const cargo = fs.readFileSync(path.join(root, "..", "Cargo.toml"), "utf8");
 const version = /^version = "(.+)"/m.exec(cargo)[1];
 const pkg = {
@@ -49,7 +54,7 @@ const pkg = {
     ".": { types: "./evalsuite.d.ts", browser: "./web/evalsuite.js", default: "./evalsuite.js" },
     "./web": "./web/evalsuite.js",
   },
-  files: ["evalsuite*", "web/", "README.md"],
+  files: ["evalsuite*", "snippets/", "web/", "README.md"],
   engines: { node: ">=26" },
 };
 fs.writeFileSync(path.join(out, "package.json"), JSON.stringify(pkg, null, 2) + "\n");
