@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import contextlib
 import inspect
+import threading
 from collections.abc import Callable, Mapping
 from typing import Any, Optional
 
@@ -153,6 +154,7 @@ class MetricCall:
         if self.weight is not None and "sample_weight" not in params:
             raise InputValidationError(f"{getattr(fn, '__name__', 'This metric')} does not accept sample_weight.")
         self._codes: Optional[NDArray[np.uint32]] = None
+        self._codes_key: Optional[tuple[int, bytes]] = None
         self._labels: Optional[NDArray[Any]] = None
         self._k = 0
         if y_pred is not None:
@@ -198,9 +200,33 @@ class MetricCall:
         return np.bincount(self._codes[idx], minlength=self._k * self._k)
 
     def batch_code_counts(self, indices: NDArray[np.int64]) -> Optional[NDArray[np.uint64]]:
-        """Code counts for every row of ``indices`` at once (compiled core), or None without it."""
+        """Code counts for every row of ``indices`` at once (compiled core), or None without it. Metrics of the
+        same model share them: accuracy, F1, MCC and the rest of one model's confusion-matrix metrics count the
+        same (true, predicted) pairs, so the counts are computed once per model and batch of resamples."""
         if self._codes is None or core is None or indices.ndim != 2 or indices.shape[0] == 0:
             return None
+        if self._codes_key is None:
+            import hashlib
+
+            self._codes_key = (self._k, hashlib.blake2b(np.ascontiguousarray(self._codes).tobytes()).digest())
+        with _COUNTS_LOCK:
+            if _COUNTS_CACHE.get("indices") is not indices:
+                _COUNTS_CACHE.clear()
+                _COUNTS_CACHE["indices"] = indices  # kept alive while cached, so its identity is unambiguous
+            hit = _COUNTS_CACHE.get(self._codes_key)
+        if hit is not None:
+            cached: NDArray[np.uint64] = hit
+            return cached
+        counts = self._compute_code_counts(indices)
+        counts.flags.writeable = False  # shared between metrics: nobody may change it
+        with _COUNTS_LOCK:
+            if _COUNTS_CACHE.get("indices") is indices:
+                _COUNTS_CACHE[self._codes_key] = counts
+        return counts
+
+    def _compute_code_counts(self, indices: NDArray[np.int64]) -> NDArray[np.uint64]:
+        if self._codes is None or core is None:  # pragma: no cover - guarded by batch_code_counts
+            raise RuntimeError("not compressible")
         kk = self._k * self._k
         codes, codes_v = array_view(self._codes, np.uint32)
         idx, idx_v = array_view(indices, np.int64)  # resample indices are int64 already: no copy
@@ -321,6 +347,10 @@ class MetricCall:
             kw["sample_weight"] = w
         return float(self.fn(yt, s, **kw))
 
+
+# Code counts of the current batch of resamples, per (k, digest of the codes): see batch_code_counts.
+_COUNTS_CACHE: dict[Any, Any] = {}
+_COUNTS_LOCK = threading.Lock()
 
 _BATCH_AVERAGED = {"precision", "recall", "specificity", "npv", "jaccard", "f1", "fbeta"}
 

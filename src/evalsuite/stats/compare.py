@@ -13,6 +13,7 @@ from ..core.exceptions import InputValidationError
 from ..core.export import ReportMixin, write_text
 from ..core.frozen import FrozenMapping
 from ..core.options import MAX_DRAWS, as_float, as_int, make_rng
+from ..core.progress import progress_scope
 from ..core.registry import metric_info
 from ..core.result import _json_safe, _latex_escape, _latex_table
 from ..core.types import ArrayLike
@@ -313,6 +314,7 @@ def compare(
     resampling: str = "numpy",
     correction_scope: str = "metric",
     data: Any = None,
+    progress: bool = False,
     _allow_single: bool = False,
 ) -> ComparisonResult:
     """Compare models evaluated on the same test set.
@@ -334,7 +336,8 @@ def compare(
 
     With ``data`` (a pandas or Polars DataFrame), ``y_true``, the values of ``predictions`` and
     ``probabilities``, and ``sample_weight`` may be column names:
-    ``es.compare("label", {"a": "pred_a", "b": "pred_b"}, data=df)``.
+    ``es.compare("label", {"a": "pred_a", "b": "pred_b"}, data=df)``. ``progress=True`` shows a progress bar
+    (tqdm when installed) for long runs.
     """
     if data is not None:
         y_true = from_data(data, y_true, "y_true")
@@ -414,9 +417,10 @@ def compare(
     rng = make_rng(random_state)
     use_strata = categorical if stratify is None else bool(stratify)
     order = [(model, metric) for metric in metric_names for model in names]
-    dists = resampled_distributions(
-        [calls[k] for k in order], yt.shape[0], n_resamples, rng, yt if use_strata else None, resampling
-    )
+    with progress_scope(progress, "EvalSuite compare"):
+        dists = resampled_distributions(
+            [calls[k] for k in order], yt.shape[0], n_resamples, rng, yt if use_strata else None, resampling
+        )
     a = (1 - level) / 2
     boot: dict[tuple[str, str], np.ndarray] = {}
     estimates: list[dict[str, Any]] = []

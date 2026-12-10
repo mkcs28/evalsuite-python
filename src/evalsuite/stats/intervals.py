@@ -14,6 +14,7 @@ from .. import _stats as stats
 from .._native import array_view, core, get_num_threads, python_threads
 from ..core.exceptions import EvalSuiteError, InputValidationError, StatisticalTestError
 from ..core.options import MAX_DRAWS, as_float, as_int, make_rng
+from ..core.progress import current as current_progress
 from ..core.types import ArrayLike
 from ..core.validation import check_finite, from_data, numeric, to_numpy
 from ._resolve import MetricCall, resolve_metric
@@ -120,13 +121,21 @@ def _distributions(
     """:func:`bootstrap_distribution` of every call on the same resamples; with a pool, the compiled paths run
     side by side on worker threads while this thread computes the rest. Each result comes from the same function
     on the same indices, so the values do not depend on the threads."""
+    bar = current_progress()
     if pool is None:
-        return [bootstrap_distribution(c, indices) for c in calls]
+        out = []
+        for c in calls:
+            out.append(bootstrap_distribution(c, indices))
+            if bar is not None:
+                bar.step()
+        return out
     futures = [pool.submit(_compiled_distribution, c, indices) for c in calls]
     out = []
     for c, f in zip(calls, futures):
         got = f.result()
         out.append(got if got is not None else bootstrap_distribution(c, indices))
+        if bar is not None:
+            bar.step()
     return out
 
 
@@ -162,11 +171,16 @@ def _resampled(
     resampling: str,
     pool: Any,
 ) -> list[tuple[NDArray[np.float64], int]]:
+    bar = current_progress()
     if strata is not None or resampling != "numpy":
+        if bar is not None:
+            bar.add_total(len(calls))
         idx = resample_indices(n, n_resamples, rng, strata, resampling)
         return _distributions(calls, idx, pool)
     step = max(1, min(n_resamples, _CHUNK_ELEMENTS // max(1, n)))
     sizes = [min(step, n_resamples - done) for done in range(0, n_resamples, step)]
+    if bar is not None:
+        bar.add_total(len(calls) * len(sizes))
     parts: list[list[NDArray[np.float64]]] = [[] for _ in calls]
     failed = [0] * len(calls)
 
