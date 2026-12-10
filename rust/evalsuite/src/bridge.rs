@@ -218,6 +218,17 @@ fn choice<'a>(a: &Args<'a>, k: &str, allowed: &[&str]) -> Result<Option<&'a str>
     }
 }
 
+/// An optional non-negative number (default `default`).
+fn nonneg(a: &Args<'_>, k: &str, default: f64) -> Result<f64> {
+    match a.get(k) {
+        None | Some(Value::Null) => Ok(default),
+        Some(v) => match v.as_f64() {
+            Some(x) if x >= 0.0 && x.is_finite() => Ok(x),
+            _ => invalid(format!("'{k}' must be a non-negative number.")),
+        },
+    }
+}
+
 /// An optional number strictly between 0 and 1.
 fn unit(a: &Args<'_>, k: &str, default: f64) -> Result<f64> {
     match a.get(k) {
@@ -378,7 +389,14 @@ fn classify<L: Label>(
         "lr_positive" => (num(clin::lr_positive(t, need()?, pl, w)?), None),
         "lr_negative" => (num(clin::lr_negative(t, need()?, pl, w)?), None),
         "diagnostic_odds_ratio" => (
-            num(clin::diagnostic_odds_ratio(t, need()?, pl, w, 0.5)?),
+            // Default 0 (no continuity correction), as the Python package; pass e.g. 0.5 for Haldane's.
+            num(clin::diagnostic_odds_ratio(
+                t,
+                need()?,
+                pl,
+                w,
+                nonneg(a, "correction", 0.0)?,
+            )?),
             None,
         ),
         "youden_j" => (num(clin::youden_j(t, need()?, pl, w)?), None),
@@ -868,4 +886,42 @@ pub fn call(name: &str, args: &str) -> Result<String> {
         out.insert("ci_method".into(), json!(m));
     }
     Ok(Value::Object(out).to_string())
+}
+
+#[cfg(test)]
+mod consistency_tests {
+    use super::call;
+
+    #[test]
+    fn diagnostic_odds_ratio_defaults_to_no_correction() {
+        // As the Python package: no continuity correction unless asked for.
+        let plain = call(
+            "diagnostic_odds_ratio",
+            r#"{"y_true": [0, 1], "y_pred": [1, 0]}"#,
+        )
+        .unwrap();
+        assert!(plain.contains(r#""value":0.0"#), "{plain}");
+        let haldane = call(
+            "diagnostic_odds_ratio",
+            r#"{"y_true": [0, 1], "y_pred": [1, 0], "correction": 0.5}"#,
+        )
+        .unwrap();
+        assert!(haldane.contains("0.1111111111111111"), "{haldane}");
+        assert!(
+            call(
+                "diagnostic_odds_ratio",
+                r#"{"y_true": [0, 1], "y_pred": [1, 0], "correction": -1}"#
+            )
+            .is_err()
+        );
+    }
+
+    #[test]
+    fn calibration_slope_rejects_perfect_separation() {
+        let r = call(
+            "calibration_slope",
+            r#"{"y_true": [0, 1], "y_prob": [0.192, 0.775]}"#,
+        );
+        assert!(r.is_err(), "{r:?}");
+    }
 }
