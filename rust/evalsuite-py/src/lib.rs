@@ -15,7 +15,7 @@ use evalsuite_core::{
 };
 use pyo3::exceptions::PyValueError;
 use pyo3::prelude::*;
-use pyo3::types::PyBytes;
+use pyo3::types::{PyBytes, PyFloat, PyInt, PyList, PyTuple};
 use rayon::prelude::*;
 use std::sync::{Arc, RwLock};
 
@@ -133,6 +133,88 @@ fn self_bleu_stats(py: Python<'_>, toks: Vec<Vec<u32>>, order: usize) -> Vec<Vec
             })
             .collect()
     })
+}
+
+/// Plain Python lists or tuples of the ints 0 and 1 (not bools) -> the binary confusion counts
+/// `(tp, fp, fn, tn)`, without NumPy; `None` for anything else (the caller then takes the general path).
+#[pyfunction]
+fn list_binary_counts(
+    y_true: &Bound<'_, PyAny>,
+    y_pred: &Bound<'_, PyAny>,
+) -> Option<(u64, u64, u64, u64)> {
+    let (a, b) = (list_bits(y_true)?, list_bits(y_pred)?);
+    if a.len() != b.len() || a.is_empty() {
+        return None;
+    }
+    let mut c = [0u64; 4];
+    for (&t, &p) in a.iter().zip(&b) {
+        c[(t * 2 + p) as usize] += 1; // 0: tn, 1: fp, 2: fn, 3: tp
+    }
+    Some((c[3], c[1], c[2], c[0]))
+}
+
+/// The items of a plain list or tuple (not a subclass, not an array).
+fn plain_items<'py>(x: &Bound<'py, PyAny>) -> Option<Vec<Bound<'py, PyAny>>> {
+    if let Ok(l) = x.cast_exact::<PyList>() {
+        Some(l.iter().collect())
+    } else if let Ok(t) = x.cast_exact::<PyTuple>() {
+        Some(t.iter().collect())
+    } else {
+        None
+    }
+}
+
+fn list_bits(x: &Bound<'_, PyAny>) -> Option<Vec<u8>> {
+    plain_items(x)?
+        .iter()
+        .map(|v| {
+            if !v.is_exact_instance_of::<PyInt>() {
+                return None;
+            }
+            match v.extract::<i64>().ok()? {
+                0 => Some(0u8),
+                1 => Some(1u8),
+                _ => None,
+            }
+        })
+        .collect()
+}
+
+/// Plain lists or tuples of finite Python floats / ints (not bools), equal length -> both as f64 vectors;
+/// `None` otherwise.
+fn list_floats(x: &Bound<'_, PyAny>) -> Option<Vec<f64>> {
+    plain_items(x)?
+        .iter()
+        .map(|v| {
+            if v.is_exact_instance_of::<PyFloat>() || v.is_exact_instance_of::<PyInt>() {
+                v.extract::<f64>().ok().filter(|f| f.is_finite())
+            } else {
+                None
+            }
+        })
+        .collect()
+}
+
+/// Regression sums of plain lists, as NumPy forms them for a single output: `(sum |e|, sum e², mean of
+/// y_true, sum (y_true - mean)², n)` with `e = y_pred - y_true`; `None` when the inputs are not plain finite
+/// numbers of equal, non-zero length.
+#[pyfunction]
+fn list_regression_sums(
+    y_true: &Bound<'_, PyAny>,
+    y_pred: &Bound<'_, PyAny>,
+) -> Option<(f64, f64, f64, f64, usize)> {
+    let (t, p) = (list_floats(y_true)?, list_floats(y_pred)?);
+    if t.len() != p.len() || t.is_empty() {
+        return None;
+    }
+    use evalsuite_core::curve::np_sum;
+    let e: Vec<f64> = p.iter().zip(&t).map(|(a, b)| a - b).collect();
+    let abs_e: Vec<f64> = e.iter().map(|v| v.abs()).collect();
+    let sq: Vec<f64> = e.iter().map(|v| v * v).collect();
+    let n = t.len();
+    let mean = np_sum(&t) / n as f64;
+    let dev2: Vec<f64> = t.iter().map(|v| (v - mean) * (v - mean)).collect();
+    Some((np_sum(&abs_e), np_sum(&sq), mean, np_sum(&dev2), n))
 }
 
 /// Total Levenshtein distance (unit costs) and total reference length over example pairs: word or character
@@ -1687,6 +1769,8 @@ fn _core(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_function(wrap_pyfunction!(self_bleu_stats, m)?)?;
     m.add_function(wrap_pyfunction!(ter_corpus, m)?)?;
     m.add_function(wrap_pyfunction!(levenshtein_corpus, m)?)?;
+    m.add_function(wrap_pyfunction!(list_binary_counts, m)?)?;
+    m.add_function(wrap_pyfunction!(list_regression_sums, m)?)?;
     m.add_function(wrap_pyfunction!(ngram_overlaps, m)?)?;
     m.add_function(wrap_pyfunction!(lcs_lengths, m)?)?;
     m.add_function(wrap_pyfunction!(rouge_lsum_hits, m)?)?;

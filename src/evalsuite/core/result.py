@@ -8,11 +8,17 @@ from __future__ import annotations
 
 import json
 import math
+import sys
 from collections.abc import Iterator, Mapping
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Any, Optional, Union
 
-import numpy as np
+from .lazy_numpy import is_ndarray
+
+if TYPE_CHECKING:
+    import numpy as np
+else:
+    from .lazy_numpy import np
 
 from ..core.export import ReportMixin, write_text
 from .frozen import FrozenMapping
@@ -25,13 +31,20 @@ __all__ = ["EvaluationResult", "MetricResult"]
 Number = Union[float, int]
 
 
+def _is_number(x: Any) -> bool:
+    if isinstance(x, (int, float)):
+        return True
+    numpy = sys.modules.get("numpy")
+    return numpy is not None and isinstance(x, (numpy.floating, numpy.integer))
+
+
 def _json_safe(value: Any) -> Any:
     if isinstance(value, (np.floating, float)):
         f = float(value)
         return None if math.isnan(f) or math.isinf(f) else f
     if isinstance(value, (np.integer,)):
         return int(value)
-    if isinstance(value, np.ndarray):
+    if is_ndarray(value):
         return [_json_safe(v) for v in value.tolist()]
     if isinstance(value, (list, tuple)):
         return [_json_safe(v) for v in value]
@@ -81,7 +94,7 @@ class MetricResult(ReportMixin):
     labels: Optional[tuple[Any, ...]] = None
 
     def __post_init__(self) -> None:
-        if isinstance(self.value, np.ndarray):
+        if is_ndarray(self.value):
             arr = np.array(self.value, dtype=np.float64)
             arr.setflags(write=False)
             object.__setattr__(self, "value", arr)
@@ -90,7 +103,7 @@ class MetricResult(ReportMixin):
         object.__setattr__(self, "params", FrozenMapping(dict(self.params)))
 
     def __float__(self) -> float:
-        if isinstance(self.value, np.ndarray):
+        if is_ndarray(self.value):
             raise TypeError(f"{self.name} has per-class values; use .value, .per_class() or .to_dict().")
         return float(self.value)
 
@@ -114,21 +127,21 @@ class MetricResult(ReportMixin):
         return float(self) >= float(other)
 
     def __eq__(self, other: object) -> bool:
-        if isinstance(other, (int, float, np.floating, np.integer)) and not isinstance(self.value, np.ndarray):
-            return float(self.value) == float(other)
+        if _is_number(other) and not is_ndarray(self.value):
+            return float(self.value) == float(other)  # type: ignore[arg-type]
         return self is other
 
     def __hash__(self) -> int:
         return id(self)
 
     def __repr__(self) -> str:
-        if isinstance(self.value, np.ndarray):
+        if is_ndarray(self.value):
             pairs = ", ".join(f"{lab}: {_fmt(v, 4)}" for lab, v in zip(self.labels or (), self.value))
             return f"MetricResult({self.metric}: {{{pairs}}})"
         return f"MetricResult({self.metric}={_fmt(self.value, 6)})"
 
     def per_class(self) -> dict[Any, float]:
-        if not isinstance(self.value, np.ndarray):
+        if not is_ndarray(self.value):
             raise TypeError(f"{self.name} is a single value; compute it with average=None for per-class values.")
         return {lab: float(v) for lab, v in zip(self.labels or (), self.value)}
 
@@ -167,28 +180,28 @@ class MetricResult(ReportMixin):
         import pandas as pd
 
         frame: pd.DataFrame
-        if isinstance(self.value, np.ndarray):
+        if is_ndarray(self.value):
             frame = pd.DataFrame({"label": list(self.labels or ()), self.metric: self.value})
         else:
             frame = pd.DataFrame({"metric": [self.metric], "name": [self.name], "value": [self.value]})
         return frame
 
     def to_markdown(self, *, digits: int = 4) -> str:
-        if isinstance(self.value, np.ndarray):
+        if is_ndarray(self.value):
             rows = [f"| {lab} | {_fmt(v, digits)} |" for lab, v in zip(self.labels or (), self.value)]
             return "\n".join([f"| Label | {self.name} |", "| --- | ---: |", *rows])
         return "\n".join(["| Metric | Value |", "| --- | ---: |", f"| {self.name} | {_fmt(self.value, digits)} |"])
 
     def to_latex(self, *, digits: int = 4) -> str:
         return _latex_table(
-            ["Metric", "Value"] if not isinstance(self.value, np.ndarray) else ["Label", _latex_escape(self.name)],
+            ["Metric", "Value"] if not is_ndarray(self.value) else ["Label", _latex_escape(self.name)],
             [[_latex_escape(self.name), _fmt(self.value, digits)]]
-            if not isinstance(self.value, np.ndarray)
+            if not is_ndarray(self.value)
             else [[_latex_escape(str(lab)), _fmt(v, digits)] for lab, v in zip(self.labels or (), self.value)],
         )
 
     def _rows(self) -> list[list[Any]]:
-        if isinstance(self.value, np.ndarray):
+        if is_ndarray(self.value):
             return [[self.metric, self.name, lab, float(v)] for lab, v in zip(self.labels or (), self.value)]
         return [[self.metric, self.name, "", float(self.value)]]
 
@@ -203,7 +216,7 @@ class MetricResult(ReportMixin):
         """HTML table (``full=True``: a standalone page)."""
         from .export import html_document, html_table
 
-        if isinstance(self.value, np.ndarray):
+        if is_ndarray(self.value):
             table = html_table(
                 ["Label", self.name], [[lab, _fmt(v, digits)] for lab, v in zip(self.labels or (), self.value)]
             )
@@ -271,7 +284,7 @@ class EvaluationResult(Mapping[str, MetricResult], ReportMixin):
         width = max((len(m.name) for m in self.metrics.values()), default=6)
         lines = [f"EvalSuite {self.task} evaluation ({self.target_type}, n={self.n_samples})"]
         for m in self.metrics.values():
-            if isinstance(m.value, np.ndarray):
+            if is_ndarray(m.value):
                 lines.append(
                     f"  {m.name:<{width}}  "
                     + ", ".join(f"{lab}={_fmt(v, digits)}" for lab, v in zip(m.labels or (), m.value))
@@ -296,7 +309,7 @@ class EvaluationResult(Mapping[str, MetricResult], ReportMixin):
         return out
 
     def _scalar_rows(self) -> list[MetricResult]:
-        return [m for m in self.metrics.values() if not isinstance(m.value, np.ndarray)]
+        return [m for m in self.metrics.values() if not is_ndarray(m.value)]
 
     def to_dataframe(self) -> pd.DataFrame:
         """One row per scalar metric (per-class metrics: use ``result[id].to_dataframe()``)."""
@@ -395,7 +408,7 @@ class EvaluationResult(Mapping[str, MetricResult], ReportMixin):
             table_rows.append(cells)
         parts = [html_table(head, table_rows, caption=caption or "Metrics")]
         for m in self.metrics.values():
-            if isinstance(m.value, np.ndarray):
+            if is_ndarray(m.value):
                 parts.append(
                     html_table(
                         ["Label", m.name],
