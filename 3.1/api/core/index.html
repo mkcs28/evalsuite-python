@@ -2758,7 +2758,9 @@ metrics or ``y_prob`` for probability metrics; extra keyword arguments go to the
 are counted in ``params["failed_resamples"]``; more than 10% raises :class:`StatisticalTestError`.
 </code></pre>
 <p><code>resampling="native"</code> (opt-in) draws the resample indices in the compiled core instead of NumPy: faster on
-large inputs and still reproducible with <code>random_state</code>, but a different random stream from the default.</p>
+large inputs and still reproducible with <code>random_state</code>, but a different random stream from the default.
+<code>resampling="gpu"</code> (opt-in, confusion-matrix metrics) draws and counts the resamples on a GPU with the
+installed GPU library (PyTorch, CuPy or JAX): for millions of rows; also a different random stream.</p>
 <p><code>clusters</code> (one id per observation: patient, document, site, conversation) resamples whole clusters
 instead of observations (cluster bootstrap; Field &amp; Welsh 2007), so correlated observations in a cluster are
 kept together. Ordinary intervals are too narrow when observations are clustered; the cluster interval is

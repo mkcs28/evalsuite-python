@@ -1709,6 +1709,8 @@ when a newer release is out (<code>evalsuite upgrade</code>).</p>
 </blockquote>
 <p><strong>What's new</strong></p>
 <ul>
+<li><strong>3.1.0a5</strong> (pre-release) — plain lists go straight to the compiled core for the simplest metrics (no NumPy,
+  about 18× faster per call); <code>resampling="gpu"</code> for confusion-matrix bootstraps on a GPU.</li>
 <li><strong>3.1.0a4</strong> (pre-release) — tensors (PyTorch, JAX, CuPy, TensorFlow; CPU or GPU) as input; <code>progress=True</code>;
   faster <code>compare</code> with several confusion-matrix metrics; lazy-loading npm package; docs pages by task.</li>
 <li><strong>3.1.0a3</strong> (pre-release) — <code>wer</code> / <code>cer</code>; <code>fpr_at_tpr</code>, <code>precision_at_recall</code>, <code>recall_at_precision</code>,
