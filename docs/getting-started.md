@@ -76,6 +76,15 @@ resamples is drawn. `es.cpu_info()` shows what was detected; `es.set_num_threads
 automatic. On a free-threaded Python (3.14t and later) the pure-Python version also spreads resamples across
 threads. Results never depend on the number of threads.
 
+**Plain lists** given to `accuracy`, `precision`, `recall`, `specificity`, `f1`, `mae`, `mse`, `rmse` or `r2` are
+computed straight from the lists by the compiled core, without loading NumPy; anything else takes the full
+path. The result is the same either way.
+
+**GPU.** With PyTorch (CUDA), CuPy or JAX on a GPU installed, `resampling="gpu"` in `bootstrap_ci` and
+`compare` draws and counts the resamples on the GPU, for confusion-matrix metrics on millions of rows. The
+counts are exact, but the GPU's random numbers differ from NumPy's, so the intervals are statistically
+equivalent rather than identical to the default ones.
+
 ## Next steps
 
 - [Metric catalogue](metrics.md): every metric, its name and its reference.

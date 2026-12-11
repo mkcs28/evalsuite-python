@@ -1404,9 +1404,19 @@ __all__ = [
 ]
 
 
+_FAST_NAMES = frozenset({"accuracy", "precision", "recall", "specificity", "f1", "mae", "mse", "rmse", "r2"})
+
+
 def __getattr__(name: str) -> Any:
+    value: Any
     if name in _SUBMODULES:
         value = _importlib.import_module(f".{name}", __name__)
+    elif name in _FAST_NAMES:
+        # The simplest metrics pick their engine per call: plain lists go to the compiled core without NumPy
+        # (see _fast.py); everything else to the full implementation. Same results either way.
+        from . import _fast
+
+        value = _fast.dispatcher(name)
     elif name in _LAZY:
         value = getattr(_importlib.import_module(_LAZY[name], __name__), name)
     else:

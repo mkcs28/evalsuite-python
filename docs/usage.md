@@ -19,6 +19,8 @@ evaluation into one consistent, validated, documented framework.
 
 **What's new**
 
+- **3.1.0a5** (pre-release) — plain lists go straight to the compiled core for the simplest metrics (no NumPy,
+  about 18× faster per call); `resampling="gpu"` for confusion-matrix bootstraps on a GPU.
 - **3.1.0a4** (pre-release) — tensors (PyTorch, JAX, CuPy, TensorFlow; CPU or GPU) as input; `progress=True`;
   faster `compare` with several confusion-matrix metrics; lazy-loading npm package; docs pages by task.
 - **3.1.0a3** (pre-release) — `wer` / `cer`; `fpr_at_tpr`, `precision_at_recall`, `recall_at_precision`,

@@ -38,12 +38,12 @@ def _check_resamples(n_resamples: int) -> int:
     return int(n_resamples)
 
 
-RESAMPLING = ("numpy", "native")
+RESAMPLING = ("numpy", "native", "gpu")
 
 
 def check_resampling(resampling: str) -> str:
     if resampling not in RESAMPLING:
-        raise InputValidationError("resampling must be 'numpy' or 'native'.")
+        raise InputValidationError("resampling must be 'numpy', 'native' or 'gpu'.")
     if resampling == "native" and core is None:
         raise InputValidationError(
             "resampling='native' needs the compiled core, which is not available (pure-Python install or "
@@ -172,6 +172,15 @@ def _resampled(
     pool: Any,
 ) -> list[tuple[NDArray[np.float64], int]]:
     bar = current_progress()
+    if resampling == "gpu":
+        from .gpu import gpu_distributions
+
+        if bar is not None:
+            bar.add_total(len(calls))
+        out = gpu_distributions(calls, n, n_resamples, int(rng.integers(0, 2**31 - 1)), strata)
+        if bar is not None:
+            bar.step(len(calls))
+        return out
     if strata is not None or resampling != "numpy":
         if bar is not None:
             bar.add_total(len(calls))
@@ -369,6 +378,8 @@ def bootstrap_ci(
         are counted in ``params["failed_resamples"]``; more than 10% raises :class:`StatisticalTestError`.
     ``resampling="native"`` (opt-in) draws the resample indices in the compiled core instead of NumPy: faster on
     large inputs and still reproducible with ``random_state``, but a different random stream from the default.
+    ``resampling="gpu"`` (opt-in, confusion-matrix metrics) draws and counts the resamples on a GPU with the
+    installed GPU library (PyTorch, CuPy or JAX): for millions of rows; also a different random stream.
 
     ``clusters`` (one id per observation: patient, document, site, conversation) resamples whole clusters
     instead of observations (cluster bootstrap; Field & Welsh 2007), so correlated observations in a cluster are

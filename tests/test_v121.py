@@ -33,6 +33,11 @@ def test_plain_import_loads_no_heavy_library():
 
 def test_only_what_is_used_gets_loaded():
     loaded = _modules_after("import evalsuite as es; es.accuracy([1, 0], [1, 1])")
+    # Plain 0/1 lists take the compiled fast path: not even the classification package (or NumPy) is loaded.
+    from evalsuite._native import core
+
+    assert ("evalsuite.classification" in loaded) == (core is None)
+    loaded = _modules_after("import evalsuite as es; es.accuracy([1, 0], [1, 2])")
     assert "evalsuite.classification" in loaded
     for unused in ("evalsuite.survival", "evalsuite.fairness", "evalsuite.judging", "evalsuite.plot", "scipy"):
         assert unused not in loaded

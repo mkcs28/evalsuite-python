@@ -1,3 +1,3 @@
 """Package version (single source of truth, read by the build backend)."""
 
-__version__ = "3.1.0a4"
+__version__ = "3.1.0a5"
