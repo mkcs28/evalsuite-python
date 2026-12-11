@@ -6,6 +6,15 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [3.1.0a6] - 2026-12-11
+
+Same code as 3.1.0a5, which reached npm and crates.io but not PyPI: Sigstore's transparency log (Rekor v1) was
+failing while PyPI signed the files.
+
+### Changed
+- **Release workflows survive Sigstore outages:** PyPI and npm publishing try three signed attempts minutes apart,
+  then publish without attestations / provenance (with a warning) instead of failing the release.
+
 ## [3.1.0a5] - 2026-12-11
 
 Fifth pre-release of 3.1: an automatic engine choice for the simplest calls, and GPU resampling. Results of
