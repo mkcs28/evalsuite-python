@@ -6,6 +6,29 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [3.1.0a5] - 2026-12-11
+
+Fifth pre-release of 3.1: an automatic engine choice for the simplest calls, and GPU resampling. Results of
+existing calls are unchanged.
+
+### Added
+- **Automatic engine choice.** `accuracy`, `precision`, `recall`, `specificity`, `f1`, `mae`, `mse`, `rmse` and
+  `r2` look at their inputs: plain Python lists (or tuples) of 0/1 ints, or of finite numbers, with the default
+  options, are computed straight from the lists by the compiled core, without NumPy. Everything else (arrays,
+  data frames, tensors, other labels, weights, options, a missing class, zero denominators) takes the full
+  implementation, which also decides every warning. Same result object, value (bit for bit), parameters and
+  warnings either way.
+- **`resampling="gpu"`** in `bootstrap_ci` and `compare`: resamples drawn and counted on a GPU with the installed
+  GPU library (PyTorch with CUDA, CuPy, or JAX), for confusion-matrix metrics (accuracy, precision, recall, F1,
+  MCC, ...). Counts are exact and paired across models; the GPU's random numbers differ from NumPy's, so the
+  intervals are statistically equivalent, not identical, to the default ones. Opt-in; not yet measured on a
+  real GPU.
+
+### Performance
+- Those metrics on plain lists: about 3 µs per call instead of about 55 µs, and the first call after
+  `import evalsuite` about 28 ms instead of about 58 ms (NumPy is not loaded).
+- Metric results no longer load NumPy just to be created.
+
 ## [3.1.0a4] - 2026-12-10
 
 Fourth pre-release of 3.1: speed for comparisons, tensors and data frames as input, a lazier npm package, and a

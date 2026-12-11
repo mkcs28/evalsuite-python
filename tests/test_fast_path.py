@@ -96,6 +96,11 @@ def test_random_lists_match(seed):
         ("mse", ([1, 2, 3], [1, 2, 4]), {"sample_weight": [1, 1, 2]}),
         ("mse", ([True, False], [1.0, 0.0]), {}),
         ("mse", ([1, 2], ["1", "2"]), {}),
+        ("mae", ([10**20, 1, 0], [1, 0.0, 1]), {}),  # beyond int64: NumPy rejects it (found by fuzzing)
+        ("mae", ([2**63 - 1, -(2**63)], [0, 0]), {}),
+        ("mae", ([2**53 + 1, 0.5], [0, 0]), {}),
+        ("f1", ([0, 1, 10**20], [0, 1, 1]), {}),
+        ("rmse", ((1.0, -0.0), (0.0, 0.0)), {}),
     ],
 )
 def test_edge_cases_fall_back_identically(name, args, kw):

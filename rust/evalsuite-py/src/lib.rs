@@ -186,8 +186,11 @@ fn list_floats(x: &Bound<'_, PyAny>) -> Option<Vec<f64>> {
     plain_items(x)?
         .iter()
         .map(|v| {
-            if v.is_exact_instance_of::<PyFloat>() || v.is_exact_instance_of::<PyInt>() {
+            if v.is_exact_instance_of::<PyFloat>() {
                 v.extract::<f64>().ok().filter(|f| f.is_finite())
+            } else if v.is_exact_instance_of::<PyInt>() {
+                // As NumPy: ints must fit int64 (a larger one makes an object array, which is rejected).
+                v.extract::<i64>().ok().map(|i| i as f64)
             } else {
                 None
             }
