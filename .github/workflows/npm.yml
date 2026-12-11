@@ -113,4 +113,12 @@ jobs:
           if npm view "evalsuite@$v" version >/dev/null 2>&1; then echo "evalsuite@$v already published"; exit 0; fi
           # Pre-releases (3.1.0-alpha.1 and so on) go to the "next" tag, so `npm install evalsuite` keeps the stable one.
           case "$v" in *-*) tag=next ;; *) tag=latest ;; esac
-          npm publish --access public --provenance --tag "$tag"
+          # --provenance signs with Sigstore's transparency log, which has short outages: three signed attempts,
+          # minutes apart, then without provenance (with a warning) rather than leave the release unpublished.
+          for wait in 120 600 0; do
+            if npm publish --access public --provenance --tag "$tag"; then exit 0; fi
+            if npm view "evalsuite@$v" version >/dev/null 2>&1; then exit 0; fi  # accepted despite the error
+            [ "$wait" -gt 0 ] && sleep "$wait"
+          done
+          echo "::warning::Sigstore's transparency log failed three times; publishing without npm provenance."
+          npm publish --access public --tag "$tag"
