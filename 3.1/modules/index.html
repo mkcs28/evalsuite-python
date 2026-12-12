@@ -1168,6 +1168,28 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#evalsuitecrossval" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        evalsuite.crossval
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#evalsuitepaper" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        evalsuite.paper
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#evalsuitedata_quality" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2403,6 +2425,28 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#evalsuitecrossval" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        evalsuite.crossval
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#evalsuitepaper" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        evalsuite.paper
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#evalsuitedata_quality" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -3229,6 +3273,31 @@ per set size, and set sizes / interval widths — the checks reviewers ask for.<
 <p>Every classification metric derives from per-class counts (TP, FP, FN, TN). The context computes the
 confusion matrix once; <code>evaluate()</code> passes one context to all requested metrics, so ten metrics cost one
 pass over the data.</p>
+<h2 id="evalsuitecrossval">evalsuite.crossval</h2>
+<p>Cross-validation results with honest intervals: a mean over folds, and two models compared fold by fold.</p>
+<pre><code class="language-python">import evalsuite as es
+
+es.cv_summary(fold_scores, n_train=900, n_test=100)  # mean and corrected 95% CI
+es.cv_compare(scores_new, scores_old, n_train=900, n_test=100, names=(&quot;new&quot;, &quot;old&quot;)).verdict()
+</code></pre>
+<p>Fold scores share training data, so the plain t-interval and paired t-test are too narrow. With <code>n_train</code> and
+<code>n_test</code> (one fold's sizes) both use the corrected resampled variance (1/J + n_test/n_train)·s² of Nadeau and
+Bengio (Machine Learning 2003), which Bouckaert and Frank (PAKDD 2004) showed also holds for repeated k-fold
+(pass a repeats × folds array). Without the sizes the plain t values are given and marked uncorrected.</p>
+<h2 id="evalsuitepaper">evalsuite.paper</h2>
+<p>Models × metrics tables for papers.</p>
+<pre><code class="language-python">import evalsuite as es
+
+t = es.paper_table(
+    {&quot;Baseline&quot;: {&quot;AUC&quot;: ci_base, &quot;Brier&quot;: 0.21}, &quot;Ours&quot;: {&quot;AUC&quot;: ci_ours, &quot;Brier&quot;: 0.17}},
+    p_values={&quot;Ours&quot;: {&quot;AUC&quot;: 0.004}},
+    baseline=&quot;Baseline&quot;,
+    lower_is_better=(&quot;Brier&quot;,),
+)
+print(t.to_latex(caption=&quot;Test-set results.&quot;, label=&quot;tab:results&quot;))
+</code></pre>
+<p>The best value of each metric is bold, models significantly different from the baseline get an asterisk, and
+intervals appear in brackets. Also <code>to_markdown</code>, <code>to_html</code> and <code>to_csv</code>.</p>
 <h2 id="evalsuitedata_quality">evalsuite.data_quality</h2>
 <p>Data quality before evaluation: leakage between splits, likely label errors, and a summary card of a data set.</p>
 <pre><code class="language-python">import evalsuite as es

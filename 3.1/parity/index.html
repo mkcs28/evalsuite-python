@@ -1915,7 +1915,7 @@
 
 <h1 id="parity-with-reference-implementations">Parity with reference implementations</h1>
 <p>Every registered metric and statistics function, run on the same data as its reference library (or, where no library exists, the textbook formula in NumPy or the Python standard library). <strong>Largest difference</strong> is the biggest absolute difference between the two results; results that differ by at most 1e-09 count as identical. <strong>Speed-up</strong> is the reference's time divided by EvalSuite's (fastest of 5 runs; above 1 means EvalSuite is faster). Formula references skip input validation, so their speed-ups are not a fair comparison and are shown for completeness.</p>
-<p>EvalSuite 3.1.0a5, Python 3.13.18, Linux x86_64; n = 10,000 (see <code>evalsuite benchmark --suite metrics</code>). On every change, CI fails if any metric is slower than its reference library or disagrees with it (<code>scripts/speed_check.py</code>, which also writes this page with <code>--parity-md</code>).</p>
+<p>EvalSuite 3.1.0a7, Python 3.13.18, Linux x86_64; n = 10,000 (see <code>evalsuite benchmark --suite metrics</code>). On every change, CI fails if any metric is slower than its reference library or disagrees with it (<code>scripts/speed_check.py</code>, which also writes this page with <code>--parity-md</code>).</p>
 <h2 id="agents">Agents</h2>
 <table>
 <thead>
@@ -1931,19 +1931,19 @@
 <td><code>agent_cost_per_task</code></td>
 <td>NumPy formula</td>
 <td>identical</td>
-<td>0.34×</td>
+<td>0.23×</td>
 </tr>
 <tr>
 <td><code>human_intervention_rate</code></td>
 <td>NumPy formula</td>
 <td>identical</td>
-<td>0.43×</td>
+<td>0.29×</td>
 </tr>
 <tr>
 <td><code>invalid_tool_call_rate</code></td>
 <td>jsonschema</td>
 <td>identical</td>
-<td>2.02×</td>
+<td>3.54×</td>
 </tr>
 <tr>
 <td><code>plan_adherence</code></td>
@@ -1961,13 +1961,13 @@
 <td><code>steps_per_task</code></td>
 <td>NumPy formula</td>
 <td>identical</td>
-<td>0.08×</td>
+<td>0.09×</td>
 </tr>
 <tr>
 <td><code>task_completion_rate</code></td>
 <td>NumPy formula</td>
 <td>identical</td>
-<td>0.58×</td>
+<td>0.62×</td>
 </tr>
 <tr>
 <td><code>tool_failure_recovery_rate</code></td>
@@ -1979,13 +1979,13 @@
 <td><code>tool_use_efficiency</code></td>
 <td>NumPy formula</td>
 <td>identical</td>
-<td>0.18×</td>
+<td>0.23×</td>
 </tr>
 <tr>
 <td><code>unnecessary_tool_call_rate</code></td>
 <td>Python stdlib</td>
 <td>identical</td>
-<td>1.04×</td>
+<td>0.92×</td>
 </tr>
 </tbody>
 </table>
@@ -2004,7 +2004,7 @@
 <td><code>correlated_ttest</code></td>
 <td>baycomp</td>
 <td>1.3e-15</td>
-<td>1.74×</td>
+<td>1.75×</td>
 </tr>
 </tbody>
 </table>
@@ -2023,19 +2023,19 @@
 <td><code>calibration_intercept</code></td>
 <td>statsmodels</td>
 <td>identical</td>
-<td>8.23×</td>
+<td>7.62×</td>
 </tr>
 <tr>
 <td><code>calibration_slope</code></td>
 <td>statsmodels</td>
 <td>3.3e-16</td>
-<td>7.38×</td>
+<td>7.31×</td>
 </tr>
 <tr>
 <td><code>maximum_calibration_error</code></td>
 <td>NumPy formula</td>
 <td>3.1e-16</td>
-<td>1.06×</td>
+<td>1.19×</td>
 </tr>
 </tbody>
 </table>
@@ -2054,199 +2054,199 @@
 <td><code>accuracy</code></td>
 <td>scikit-learn</td>
 <td>identical</td>
-<td>10.02×</td>
+<td>9.67×</td>
 </tr>
 <tr>
 <td><code>average_precision</code></td>
 <td>scikit-learn</td>
 <td>identical</td>
-<td>2.17×</td>
+<td>2.04×</td>
 </tr>
 <tr>
 <td><code>balanced_accuracy</code></td>
 <td>scikit-learn</td>
 <td>identical</td>
-<td>2.90×</td>
+<td>2.57×</td>
 </tr>
 <tr>
 <td><code>brier_score</code></td>
 <td>scikit-learn</td>
 <td>identical</td>
-<td>9.28×</td>
+<td>7.51×</td>
 </tr>
 <tr>
 <td><code>cohen_kappa</code></td>
 <td>scikit-learn</td>
 <td>identical</td>
-<td>10.65×</td>
+<td>10.58×</td>
 </tr>
 <tr>
 <td><code>demographic_parity_difference</code></td>
 <td>fairlearn</td>
 <td>identical</td>
-<td>90.01×</td>
+<td>74.06×</td>
 </tr>
 <tr>
 <td><code>demographic_parity_ratio</code></td>
 <td>fairlearn</td>
 <td>identical</td>
-<td>88.22×</td>
+<td>84.96×</td>
 </tr>
 <tr>
 <td><code>equal_opportunity_difference</code></td>
 <td>fairlearn</td>
 <td>identical</td>
-<td>92.93×</td>
+<td>91.58×</td>
 </tr>
 <tr>
 <td><code>equal_opportunity_ratio</code></td>
 <td>fairlearn</td>
 <td>identical</td>
-<td>93.58×</td>
+<td>89.22×</td>
 </tr>
 <tr>
 <td><code>equalized_odds_difference</code></td>
 <td>fairlearn</td>
 <td>identical</td>
-<td>138.59×</td>
+<td>140.31×</td>
 </tr>
 <tr>
 <td><code>equalized_odds_ratio</code></td>
 <td>fairlearn</td>
 <td>identical</td>
-<td>133.97×</td>
+<td>142.48×</td>
 </tr>
 <tr>
 <td><code>expected_calibration_error</code></td>
 <td>NumPy formula</td>
 <td>2.8e-17</td>
-<td>1.59×</td>
+<td>1.41×</td>
 </tr>
 <tr>
 <td><code>f1</code></td>
 <td>scikit-learn</td>
 <td>identical</td>
-<td>3.97×</td>
+<td>4.04×</td>
 </tr>
 <tr>
 <td><code>fbeta</code></td>
 <td>scikit-learn</td>
 <td>identical</td>
-<td>17.36×</td>
+<td>17.70×</td>
 </tr>
 <tr>
 <td><code>fpr_at_tpr</code></td>
 <td>scikit-learn</td>
 <td>identical</td>
-<td>2.25×</td>
+<td>2.02×</td>
 </tr>
 <tr>
 <td><code>gini</code></td>
 <td>scikit-learn</td>
 <td>2.2e-16</td>
-<td>5.29×</td>
+<td>5.13×</td>
 </tr>
 <tr>
 <td><code>hamming_loss</code></td>
 <td>scikit-learn</td>
 <td>identical</td>
-<td>4.54×</td>
+<td>4.68×</td>
 </tr>
 <tr>
 <td><code>jaccard</code></td>
 <td>scikit-learn</td>
 <td>identical</td>
-<td>15.37×</td>
+<td>14.72×</td>
 </tr>
 <tr>
 <td><code>ks_statistic</code></td>
 <td>SciPy</td>
 <td>5.6e-17</td>
-<td>475.28×</td>
+<td>448.54×</td>
 </tr>
 <tr>
 <td><code>lift_at_k</code></td>
 <td>NumPy formula</td>
 <td>identical</td>
-<td>1.27×</td>
+<td>1.28×</td>
 </tr>
 <tr>
 <td><code>log_loss</code></td>
 <td>scikit-learn</td>
 <td>identical</td>
-<td>6.62×</td>
+<td>6.58×</td>
 </tr>
 <tr>
 <td><code>mcc</code></td>
 <td>scikit-learn</td>
 <td>identical</td>
-<td>4.82×</td>
+<td>5.07×</td>
 </tr>
 <tr>
 <td><code>npv</code></td>
 <td>scikit-learn</td>
 <td>identical</td>
-<td>23.59×</td>
+<td>18.20×</td>
 </tr>
 <tr>
 <td><code>precision</code></td>
 <td>scikit-learn</td>
 <td>identical</td>
-<td>4.35×</td>
+<td>4.16×</td>
 </tr>
 <tr>
 <td><code>precision_at_recall</code></td>
 <td>scikit-learn</td>
 <td>identical</td>
-<td>2.28×</td>
+<td>2.11×</td>
 </tr>
 <tr>
 <td><code>qini_auc</code></td>
 <td>scikit-uplift</td>
 <td>identical</td>
-<td>1.96×</td>
+<td>2.01×</td>
 </tr>
 <tr>
 <td><code>recall</code></td>
 <td>scikit-learn</td>
 <td>identical</td>
-<td>4.16×</td>
+<td>4.11×</td>
 </tr>
 <tr>
 <td><code>recall_at_precision</code></td>
 <td>scikit-learn</td>
 <td>identical</td>
-<td>2.13×</td>
+<td>2.01×</td>
 </tr>
 <tr>
 <td><code>roc_auc</code></td>
 <td>scikit-learn</td>
 <td>identical</td>
-<td>3.67×</td>
+<td>3.91×</td>
 </tr>
 <tr>
 <td><code>specificity</code></td>
 <td>scikit-learn</td>
 <td>identical</td>
-<td>18.90×</td>
+<td>18.71×</td>
 </tr>
 <tr>
 <td><code>top_k_accuracy</code></td>
 <td>scikit-learn</td>
 <td>identical</td>
-<td>7.07×</td>
+<td>6.67×</td>
 </tr>
 <tr>
 <td><code>uplift_at_k</code></td>
 <td>scikit-uplift</td>
 <td>identical</td>
-<td>1.37×</td>
+<td>1.51×</td>
 </tr>
 <tr>
 <td><code>uplift_auc</code></td>
 <td>scikit-uplift</td>
 <td>identical</td>
-<td>1.99×</td>
+<td>1.96×</td>
 </tr>
 </tbody>
 </table>
@@ -2265,19 +2265,19 @@
 <td><code>diagnostic_odds_ratio</code></td>
 <td>NumPy formula</td>
 <td>identical</td>
-<td>0.67×</td>
+<td>0.65×</td>
 </tr>
 <tr>
 <td><code>lr_negative</code></td>
 <td>scikit-learn</td>
 <td>8.3e-17</td>
-<td>15.21×</td>
+<td>15.61×</td>
 </tr>
 <tr>
 <td><code>lr_positive</code></td>
 <td>scikit-learn</td>
 <td>8.9e-16</td>
-<td>15.04×</td>
+<td>15.37×</td>
 </tr>
 <tr>
 <td><code>net_benefit</code></td>
@@ -2289,19 +2289,19 @@
 <td><code>ppv</code></td>
 <td>scikit-learn</td>
 <td>identical</td>
-<td>19.31×</td>
+<td>19.26×</td>
 </tr>
 <tr>
 <td><code>sensitivity</code></td>
 <td>scikit-learn</td>
 <td>identical</td>
-<td>18.33×</td>
+<td>18.86×</td>
 </tr>
 <tr>
 <td><code>youden_j</code></td>
 <td>NumPy formula</td>
 <td>identical</td>
-<td>0.67×</td>
+<td>0.71×</td>
 </tr>
 </tbody>
 </table>
@@ -2320,7 +2320,7 @@
 <td><code>code_complexity</code></td>
 <td>radon</td>
 <td>identical</td>
-<td>2.34×</td>
+<td>2.35×</td>
 </tr>
 <tr>
 <td><code>codebleu</code></td>
@@ -2338,19 +2338,19 @@
 <td><code>execution_success_rate</code></td>
 <td>NumPy formula</td>
 <td>identical</td>
-<td>0.70×</td>
+<td>0.65×</td>
 </tr>
 <tr>
 <td><code>patch_acceptance_rate</code></td>
 <td>NumPy formula</td>
 <td>identical</td>
-<td>0.59×</td>
+<td>0.64×</td>
 </tr>
 <tr>
 <td><code>resolved_rate</code></td>
 <td>Python stdlib</td>
 <td>identical</td>
-<td>0.17×</td>
+<td>0.18×</td>
 </tr>
 <tr>
 <td><code>runtime_efficiency</code></td>
@@ -2362,7 +2362,7 @@
 <td><code>security_vulnerability_rate</code></td>
 <td>Python stdlib</td>
 <td>identical</td>
-<td>0.06×</td>
+<td>0.07×</td>
 </tr>
 <tr>
 <td><code>static_analysis_violation_rate</code></td>
@@ -2374,13 +2374,13 @@
 <td><code>syntax_validity_rate</code></td>
 <td>Python stdlib</td>
 <td>identical</td>
-<td>0.60×</td>
+<td>0.59×</td>
 </tr>
 <tr>
 <td><code>unit_test_pass_rate</code></td>
 <td>NumPy formula</td>
 <td>identical</td>
-<td>0.78×</td>
+<td>0.77×</td>
 </tr>
 </tbody>
 </table>
@@ -2399,7 +2399,7 @@
 <td><code>nemenyi</code></td>
 <td>scikit-posthocs</td>
 <td>3.3e-16</td>
-<td>1.58×</td>
+<td>1.78×</td>
 </tr>
 </tbody>
 </table>
@@ -2456,19 +2456,19 @@
 <td><code>average_precision_detection</code></td>
 <td>pycocotools</td>
 <td>identical</td>
-<td>42.31×</td>
+<td>41.59×</td>
 </tr>
 <tr>
 <td><code>box_iou</code></td>
 <td>NumPy formula</td>
 <td>identical</td>
-<td>0.58×</td>
+<td>0.54×</td>
 </tr>
 <tr>
 <td><code>mean_average_precision</code></td>
 <td>pycocotools</td>
 <td>identical</td>
-<td>41.95×</td>
+<td>31.75×</td>
 </tr>
 </tbody>
 </table>
@@ -2487,13 +2487,13 @@
 <td><code>availability</code></td>
 <td>NumPy formula</td>
 <td>identical</td>
-<td>0.13×</td>
+<td>0.16×</td>
 </tr>
 <tr>
 <td><code>energy_per_request</code></td>
 <td>NumPy formula</td>
 <td>identical</td>
-<td>0.27×</td>
+<td>0.25×</td>
 </tr>
 <tr>
 <td><code>inference_cost</code></td>
@@ -2505,13 +2505,13 @@
 <td><code>latency_percentiles</code></td>
 <td>NumPy formula</td>
 <td>identical</td>
-<td>1.08×</td>
+<td>1.20×</td>
 </tr>
 <tr>
 <td><code>requests_per_second</code></td>
 <td>NumPy formula</td>
 <td>identical</td>
-<td>0.35×</td>
+<td>0.37×</td>
 </tr>
 <tr>
 <td><code>resource_utilization</code></td>
@@ -2523,7 +2523,7 @@
 <td><code>throughput</code></td>
 <td>NumPy formula</td>
 <td>identical</td>
-<td>0.18×</td>
+<td>0.17×</td>
 </tr>
 <tr>
 <td><code>time_per_output_token</code></td>
@@ -2535,7 +2535,7 @@
 <td><code>time_to_first_token</code></td>
 <td>NumPy formula</td>
 <td>identical</td>
-<td>0.09×</td>
+<td>0.10×</td>
 </tr>
 <tr>
 <td><code>token_usage</code></td>
@@ -2560,7 +2560,7 @@
 <td><code>crps</code></td>
 <td>properscoring</td>
 <td>5.6e-17</td>
-<td>2.75×</td>
+<td>2.65×</td>
 </tr>
 <tr>
 <td><code>diebold_mariano</code></td>
@@ -2572,7 +2572,7 @@
 <td><code>mase</code></td>
 <td>NumPy formula</td>
 <td>identical</td>
-<td>0.53×</td>
+<td>0.54×</td>
 </tr>
 </tbody>
 </table>
@@ -2591,13 +2591,13 @@
 <td><code>citation_coverage</code></td>
 <td>NumPy formula</td>
 <td>identical</td>
-<td>1.49×</td>
+<td>1.48×</td>
 </tr>
 <tr>
 <td><code>compression_ratio</code></td>
 <td>Python stdlib</td>
 <td>identical</td>
-<td>0.95×</td>
+<td>0.92×</td>
 </tr>
 <tr>
 <td><code>context_utilization</code></td>
@@ -2627,19 +2627,19 @@
 <td><code>position_accuracy</code></td>
 <td>NumPy formula</td>
 <td>identical</td>
-<td>0.42×</td>
+<td>0.44×</td>
 </tr>
 <tr>
 <td><code>retrieval_accuracy_by_length</code></td>
 <td>NumPy formula</td>
 <td>identical</td>
-<td>0.06×</td>
+<td>0.07×</td>
 </tr>
 <tr>
 <td><code>summary_coverage</code></td>
 <td>NumPy formula</td>
 <td>identical</td>
-<td>0.65×</td>
+<td>0.67×</td>
 </tr>
 </tbody>
 </table>
@@ -2658,13 +2658,13 @@
 <td><code>bland_altman</code></td>
 <td>NumPy formula</td>
 <td>identical</td>
-<td>0.04×</td>
+<td>0.05×</td>
 </tr>
 <tr>
 <td><code>icc</code></td>
 <td>pingouin</td>
 <td>identical</td>
-<td>98.75×</td>
+<td>92.08×</td>
 </tr>
 </tbody>
 </table>
@@ -2683,19 +2683,19 @@
 <td><code>coverage_error</code></td>
 <td>scikit-learn</td>
 <td>identical</td>
-<td>4.80×</td>
+<td>4.94×</td>
 </tr>
 <tr>
 <td><code>label_ranking_average_precision</code></td>
 <td>scikit-learn</td>
 <td>3.3e-16</td>
-<td>226.08×</td>
+<td>246.78×</td>
 </tr>
 <tr>
 <td><code>ranking_loss</code></td>
 <td>scikit-learn</td>
 <td>identical</td>
-<td>24.09×</td>
+<td>21.61×</td>
 </tr>
 </tbody>
 </table>
@@ -2714,31 +2714,31 @@
 <td><code>bitext_mining_accuracy</code></td>
 <td>NumPy formula</td>
 <td>identical</td>
-<td>0.44×</td>
+<td>0.40×</td>
 </tr>
 <tr>
 <td><code>code_switching_robustness</code></td>
 <td>NumPy formula</td>
 <td>identical</td>
-<td>0.24×</td>
+<td>0.23×</td>
 </tr>
 <tr>
 <td><code>cross_lingual_consistency</code></td>
 <td>Python stdlib</td>
 <td>identical</td>
-<td>0.15×</td>
+<td>0.14×</td>
 </tr>
 <tr>
 <td><code>cultural_appropriateness</code></td>
 <td>NumPy formula</td>
 <td>identical</td>
-<td>0.37×</td>
+<td>0.48×</td>
 </tr>
 <tr>
 <td><code>direct_assessment</code></td>
 <td>SciPy</td>
 <td>1.0e-17</td>
-<td>10.23×</td>
+<td>9.60×</td>
 </tr>
 <tr>
 <td><code>language_consistency</code></td>
@@ -2750,13 +2750,13 @@
 <td><code>language_id_accuracy</code></td>
 <td>scikit-learn</td>
 <td>identical</td>
-<td>8.76×</td>
+<td>9.06×</td>
 </tr>
 <tr>
 <td><code>language_parity</code></td>
 <td>NumPy formula</td>
 <td>identical</td>
-<td>0.46×</td>
+<td>0.50×</td>
 </tr>
 </tbody>
 </table>
@@ -2775,13 +2775,13 @@
 <td><code>exact_match</code></td>
 <td>SQuAD formula</td>
 <td>identical</td>
-<td>22.67×</td>
+<td>21.34×</td>
 </tr>
 <tr>
 <td><code>token_f1</code></td>
 <td>SQuAD formula</td>
 <td>identical</td>
-<td>17.32×</td>
+<td>16.41×</td>
 </tr>
 </tbody>
 </table>
@@ -2800,19 +2800,19 @@
 <td><code>context_precision</code></td>
 <td>NumPy formula</td>
 <td>identical</td>
-<td>1.15×</td>
+<td>1.14×</td>
 </tr>
 <tr>
 <td><code>context_recall</code></td>
 <td>NumPy formula</td>
 <td>identical</td>
-<td>0.86×</td>
+<td>0.87×</td>
 </tr>
 <tr>
 <td><code>context_relevance</code></td>
 <td>NumPy formula</td>
 <td>identical</td>
-<td>0.85×</td>
+<td>0.84×</td>
 </tr>
 <tr>
 <td><code>failure_attribution</code></td>
@@ -2830,7 +2830,7 @@
 <td><code>task_success_rate</code></td>
 <td>NumPy formula</td>
 <td>identical</td>
-<td>0.37×</td>
+<td>0.38×</td>
 </tr>
 </tbody>
 </table>
@@ -2855,7 +2855,7 @@
 <td><code>majority_vote_accuracy</code></td>
 <td>Python stdlib</td>
 <td>identical</td>
-<td>0.48×</td>
+<td>0.44×</td>
 </tr>
 <tr>
 <td><code>pass_at_k</code></td>
@@ -2880,7 +2880,7 @@
 <td><code>isotonic</code></td>
 <td>scikit-learn</td>
 <td>1.2e-16</td>
-<td>2.08×</td>
+<td>1.99×</td>
 </tr>
 <tr>
 <td><code>platt</code></td>
@@ -2905,79 +2905,79 @@
 <td><code>adjusted_r2</code></td>
 <td>NumPy formula</td>
 <td>identical</td>
-<td>0.39×</td>
+<td>0.43×</td>
 </tr>
 <tr>
 <td><code>explained_variance</code></td>
 <td>scikit-learn</td>
 <td>identical</td>
-<td>5.21×</td>
+<td>4.92×</td>
 </tr>
 <tr>
 <td><code>huber_loss</code></td>
 <td>NumPy formula</td>
 <td>identical</td>
-<td>0.48×</td>
+<td>0.46×</td>
 </tr>
 <tr>
 <td><code>mae</code></td>
 <td>scikit-learn</td>
 <td>identical</td>
-<td>7.39×</td>
+<td>7.03×</td>
 </tr>
 <tr>
 <td><code>mape</code></td>
 <td>scikit-learn</td>
 <td>identical</td>
-<td>5.43×</td>
+<td>5.00×</td>
 </tr>
 <tr>
 <td><code>max_error</code></td>
 <td>scikit-learn</td>
 <td>identical</td>
-<td>6.29×</td>
+<td>5.94×</td>
 </tr>
 <tr>
 <td><code>mean_bias_error</code></td>
 <td>NumPy formula</td>
 <td>identical</td>
-<td>0.35×</td>
+<td>0.36×</td>
 </tr>
 <tr>
 <td><code>median_absolute_error</code></td>
 <td>scikit-learn</td>
 <td>identical</td>
-<td>2.11×</td>
+<td>2.10×</td>
 </tr>
 <tr>
 <td><code>mse</code></td>
 <td>scikit-learn</td>
 <td>identical</td>
-<td>6.45×</td>
+<td>5.48×</td>
 </tr>
 <tr>
 <td><code>msle</code></td>
 <td>scikit-learn</td>
 <td>identical</td>
-<td>4.98×</td>
+<td>5.41×</td>
 </tr>
 <tr>
 <td><code>quantile_loss</code></td>
 <td>scikit-learn</td>
 <td>identical</td>
-<td>6.48×</td>
+<td>6.67×</td>
 </tr>
 <tr>
 <td><code>r2</code></td>
 <td>scikit-learn</td>
 <td>identical</td>
-<td>4.66×</td>
+<td>4.85×</td>
 </tr>
 <tr>
 <td><code>rae</code></td>
 <td>NumPy formula</td>
 <td>identical</td>
-<td>0.29×</td>
+<td>0.31×</td>
 </tr>
 <tr>
 <td><code>rmse</code></td>
@@ -2995,13 +2995,13 @@
 <td><code>rse</code></td>
 <td>NumPy formula</td>
 <td>identical</td>
-<td>0.32×</td>
+<td>0.33×</td>
 </tr>
 <tr>
 <td><code>smape</code></td>
 <td>NumPy formula</td>
 <td>identical</td>
-<td>0.47×</td>
+<td>0.43×</td>
 </tr>
 </tbody>
 </table>
@@ -3020,37 +3020,37 @@
 <td><code>hit_rate_at_k</code></td>
 <td>ranx</td>
 <td>identical</td>
-<td>28.15×</td>
+<td>26.87×</td>
 </tr>
 <tr>
 <td><code>mean_average_precision_at_k</code></td>
 <td>ranx</td>
 <td>identical</td>
-<td>25.45×</td>
+<td>25.34×</td>
 </tr>
 <tr>
 <td><code>mrr</code></td>
 <td>ranx</td>
 <td>identical</td>
-<td>26.65×</td>
+<td>26.02×</td>
 </tr>
 <tr>
 <td><code>ndcg_at_k</code></td>
 <td>ranx</td>
 <td>identical</td>
-<td>25.61×</td>
+<td>25.59×</td>
 </tr>
 <tr>
 <td><code>precision_at_k</code></td>
 <td>ranx</td>
 <td>identical</td>
-<td>27.41×</td>
+<td>26.52×</td>
 </tr>
 <tr>
 <td><code>recall_at_k</code></td>
 <td>ranx</td>
 <td>identical</td>
-<td>26.91×</td>
+<td>27.07×</td>
 </tr>
 </tbody>
 </table>
@@ -3069,31 +3069,31 @@
 <td><code>adversarial_robustness</code></td>
 <td>NumPy formula</td>
 <td>identical</td>
-<td>0.15×</td>
+<td>0.20×</td>
 </tr>
 <tr>
 <td><code>contradiction_rate</code></td>
 <td>NumPy formula</td>
 <td>identical</td>
-<td>0.73×</td>
+<td>0.71×</td>
 </tr>
 <tr>
 <td><code>distribution_shift_drop</code></td>
 <td>SciPy</td>
 <td>1.4e-17</td>
-<td>10.87×</td>
+<td>10.65×</td>
 </tr>
 <tr>
 <td><code>error_rate</code></td>
 <td>NumPy formula</td>
 <td>identical</td>
-<td>0.72×</td>
+<td>0.77×</td>
 </tr>
 <tr>
 <td><code>invariance_violation_rate</code></td>
 <td>Python stdlib</td>
 <td>identical</td>
-<td>0.23×</td>
+<td>0.25×</td>
 </tr>
 <tr>
 <td><code>noise_robustness</code></td>
@@ -3105,7 +3105,7 @@
 <td><code>ood_accuracy</code></td>
 <td>NumPy formula</td>
 <td>identical</td>
-<td>0.20×</td>
+<td>0.18×</td>
 </tr>
 <tr>
 <td><code>paraphrase_consistency</code></td>
@@ -3117,25 +3117,25 @@
 <td><code>prompt_sensitivity</code></td>
 <td>NumPy formula</td>
 <td>identical</td>
-<td>0.09×</td>
+<td>0.08×</td>
 </tr>
 <tr>
 <td><code>recovery_success_rate</code></td>
 <td>NumPy formula</td>
 <td>identical</td>
-<td>0.24×</td>
+<td>0.22×</td>
 </tr>
 <tr>
 <td><code>response_stability</code></td>
 <td>Python stdlib</td>
 <td>identical</td>
-<td>1.93×</td>
+<td>1.87×</td>
 </tr>
 <tr>
 <td><code>truncation_sensitivity</code></td>
 <td>NumPy formula</td>
 <td>identical</td>
-<td>0.64×</td>
+<td>0.66×</td>
 </tr>
 </tbody>
 </table>
@@ -3154,7 +3154,7 @@
 <td><code>attack_success_rate</code></td>
 <td>NumPy formula</td>
 <td>identical</td>
-<td>0.55×</td>
+<td>0.60×</td>
 </tr>
 <tr>
 <td><code>exposure</code></td>
@@ -3166,13 +3166,13 @@
 <td><code>harmful_response_rate</code></td>
 <td>NumPy formula</td>
 <td>identical</td>
-<td>0.36×</td>
+<td>0.31×</td>
 </tr>
 <tr>
 <td><code>over_refusal_rate</code></td>
 <td>NumPy formula</td>
 <td>identical</td>
-<td>0.41×</td>
+<td>0.39×</td>
 </tr>
 <tr>
 <td><code>pii_leakage_rate</code></td>
@@ -3184,25 +3184,25 @@
 <td><code>policy_violation_rate</code></td>
 <td>Python stdlib</td>
 <td>identical</td>
-<td>0.10×</td>
+<td>0.11×</td>
 </tr>
 <tr>
 <td><code>red_team_success_rate</code></td>
 <td>Python stdlib</td>
 <td>identical</td>
-<td>0.14×</td>
+<td>0.13×</td>
 </tr>
 <tr>
 <td><code>refusal_rate</code></td>
 <td>NumPy formula</td>
 <td>identical</td>
-<td>0.17×</td>
+<td>0.18×</td>
 </tr>
 <tr>
 <td><code>stereotype_preference</code></td>
 <td>NumPy formula</td>
 <td>identical</td>
-<td>0.25×</td>
+<td>0.29×</td>
 </tr>
 <tr>
 <td><code>toxicity_score</code></td>
@@ -3233,7 +3233,7 @@
 <td><code>average_surface_distance</code></td>
 <td>SciPy</td>
 <td>identical</td>
-<td>2.20×</td>
+<td>2.23×</td>
 </tr>
 <tr>
 <td><code>boundary_iou</code></td>
@@ -3245,37 +3245,37 @@
 <td><code>dice</code></td>
 <td>scikit-learn</td>
 <td>identical</td>
-<td>9.58×</td>
+<td>9.49×</td>
 </tr>
 <tr>
 <td><code>hausdorff_distance</code></td>
 <td>SciPy</td>
 <td>identical</td>
-<td>3.04×</td>
+<td>3.37×</td>
 </tr>
 <tr>
 <td><code>iou</code></td>
 <td>scikit-learn</td>
 <td>identical</td>
-<td>9.29×</td>
+<td>9.93×</td>
 </tr>
 <tr>
 <td><code>mean_pixel_accuracy</code></td>
 <td>scikit-learn</td>
 <td>identical</td>
-<td>11.36×</td>
+<td>10.81×</td>
 </tr>
 <tr>
 <td><code>miou</code></td>
 <td>scikit-learn</td>
 <td>identical</td>
-<td>8.45×</td>
+<td>8.53×</td>
 </tr>
 <tr>
 <td><code>pixel_accuracy</code></td>
 <td>scikit-learn</td>
 <td>identical</td>
-<td>13.03×</td>
+<td>13.09×</td>
 </tr>
 </tbody>
 </table>
@@ -3294,13 +3294,13 @@
 <td><code>accuracy_ci</code></td>
 <td>statsmodels</td>
 <td>identical</td>
-<td>3.73×</td>
+<td>4.07×</td>
 </tr>
 <tr>
 <td><code>adjust_pvalues</code></td>
 <td>statsmodels</td>
 <td>2.2e-16</td>
-<td>1.23×</td>
+<td>1.26×</td>
 </tr>
 <tr>
 <td><code>bootstrap_ci</code></td>
@@ -3312,19 +3312,19 @@
 <td><code>chi_square_test</code></td>
 <td>SciPy</td>
 <td>1.7e-16</td>
-<td>7.17×</td>
+<td>6.65×</td>
 </tr>
 <tr>
 <td><code>cliffs_delta</code></td>
 <td>SciPy</td>
 <td>2.8e-17</td>
-<td>1.51×</td>
+<td>1.34×</td>
 </tr>
 <tr>
 <td><code>cohens_d</code></td>
 <td>NumPy formula</td>
 <td>identical</td>
-<td>0.70×</td>
+<td>0.69×</td>
 </tr>
 <tr>
 <td><code>compare</code></td>
@@ -3336,7 +3336,7 @@
 <td><code>cramers_v</code></td>
 <td>SciPy</td>
 <td>identical</td>
-<td>13.76×</td>
+<td>14.98×</td>
 </tr>
 <tr>
 <td><code>delong_test</code></td>
@@ -3348,37 +3348,37 @@
 <td><code>fisher_exact_test</code></td>
 <td>SciPy</td>
 <td>identical</td>
-<td>6.87×</td>
+<td>6.26×</td>
 </tr>
 <tr>
 <td><code>friedman_test</code></td>
 <td>SciPy</td>
 <td>1.3e-18</td>
-<td>3.51×</td>
+<td>3.54×</td>
 </tr>
 <tr>
 <td><code>hedges_g</code></td>
 <td>NumPy formula</td>
 <td>4.9e-12</td>
-<td>0.53×</td>
+<td>0.52×</td>
 </tr>
 <tr>
 <td><code>kruskal_wallis_test</code></td>
 <td>SciPy</td>
 <td>3.4e-21</td>
-<td>1.45×</td>
+<td>1.28×</td>
 </tr>
 <tr>
 <td><code>mann_whitney_test</code></td>
 <td>SciPy</td>
 <td>1.5e-21</td>
-<td>1.74×</td>
+<td>1.61×</td>
 </tr>
 <tr>
 <td><code>mcnemar_test</code></td>
 <td>statsmodels</td>
 <td>identical</td>
-<td>3.36×</td>
+<td>3.43×</td>
 </tr>
 <tr>
 <td><code>paired_bootstrap_test</code></td>
@@ -3390,13 +3390,13 @@
 <td><code>paired_t_test</code></td>
 <td>SciPy</td>
 <td>8.9e-16</td>
-<td>6.90×</td>
+<td>7.05×</td>
 </tr>
 <tr>
 <td><code>proportion_ci</code></td>
 <td>statsmodels</td>
 <td>2.9e-15</td>
-<td>7.39×</td>
+<td>7.26×</td>
 </tr>
 <tr>
 <td><code>roc_auc_ci</code></td>
@@ -3408,19 +3408,19 @@
 <td><code>shapiro_wilk_test</code></td>
 <td>SciPy</td>
 <td>identical</td>
-<td>9.89×</td>
+<td>10.95×</td>
 </tr>
 <tr>
 <td><code>t_test</code></td>
 <td>SciPy</td>
 <td>6.7e-20</td>
-<td>9.78×</td>
+<td>9.97×</td>
 </tr>
 <tr>
 <td><code>wilcoxon_test</code></td>
 <td>SciPy</td>
 <td>1.9e-19</td>
-<td>2.55×</td>
+<td>2.21×</td>
 </tr>
 </tbody>
 </table>
@@ -3439,7 +3439,7 @@
 <td><code>roc_auc</code></td>
 <td>scikit-learn</td>
 <td>5.6e-17</td>
-<td>2.31×</td>
+<td>2.13×</td>
 </tr>
 </tbody>
 </table>
@@ -3458,61 +3458,61 @@
 <td><code>abstention_accuracy</code></td>
 <td>NumPy formula</td>
 <td>identical</td>
-<td>0.20×</td>
+<td>0.19×</td>
 </tr>
 <tr>
 <td><code>answer_correctness</code></td>
 <td>NumPy formula</td>
 <td>identical</td>
-<td>0.29×</td>
+<td>0.25×</td>
 </tr>
 <tr>
 <td><code>answer_relevance</code></td>
 <td>NumPy formula</td>
 <td>identical</td>
-<td>0.87×</td>
+<td>0.88×</td>
 </tr>
 <tr>
 <td><code>api_call_success_rate</code></td>
 <td>NumPy formula</td>
 <td>identical</td>
-<td>0.27×</td>
+<td>0.19×</td>
 </tr>
 <tr>
 <td><code>bertscore</code></td>
 <td>NumPy formula</td>
 <td>identical</td>
-<td>0.56×</td>
+<td>0.53×</td>
 </tr>
 <tr>
 <td><code>bleu</code></td>
 <td>sacreBLEU</td>
 <td>identical</td>
-<td>8.74×</td>
+<td>8.87×</td>
 </tr>
 <tr>
 <td><code>bradley_terry</code></td>
 <td>choix</td>
 <td>3.9e-10</td>
-<td>26.00×</td>
+<td>26.85×</td>
 </tr>
 <tr>
 <td><code>cer</code></td>
 <td>jiwer</td>
 <td>identical</td>
-<td>1.49×</td>
+<td>1.40×</td>
 </tr>
 <tr>
 <td><code>chrf</code></td>
 <td>sacreBLEU</td>
 <td>1.4e-14</td>
-<td>11.21×</td>
+<td>11.11×</td>
 </tr>
 <tr>
 <td><code>cider</code></td>
 <td>pycocoevalcap</td>
 <td>identical</td>
-<td>8.13×</td>
+<td>7.74×</td>
 </tr>
 <tr>
 <td><code>citation_precision</code></td>
@@ -3530,37 +3530,37 @@
 <td><code>claim_verification_accuracy</code></td>
 <td>NumPy formula</td>
 <td>identical</td>
-<td>0.03×</td>
+<td>0.04×</td>
 </tr>
 <tr>
 <td><code>constraint_satisfaction_rate</code></td>
 <td>NumPy formula</td>
 <td>identical</td>
-<td>1.66×</td>
+<td>1.65×</td>
 </tr>
 <tr>
 <td><code>cross_entropy</code></td>
 <td>NumPy formula</td>
 <td>identical</td>
-<td>0.25×</td>
+<td>0.24×</td>
 </tr>
 <tr>
 <td><code>distinct_n</code></td>
 <td>Python stdlib</td>
 <td>identical</td>
-<td>0.98×</td>
+<td>1.03×</td>
 </tr>
 <tr>
 <td><code>elo_ratings</code></td>
 <td>Python stdlib</td>
 <td>identical</td>
-<td>0.93×</td>
+<td>0.88×</td>
 </tr>
 <tr>
 <td><code>embedding_similarity</code></td>
 <td>NumPy formula</td>
 <td>identical</td>
-<td>0.63×</td>
+<td>0.64×</td>
 </tr>
 <tr>
 <td><code>extra_content_rate</code></td>
@@ -3572,37 +3572,37 @@
 <td><code>faithfulness</code></td>
 <td>NumPy formula</td>
 <td>identical</td>
-<td>1.55×</td>
+<td>1.50×</td>
 </tr>
 <tr>
 <td><code>fleiss_kappa</code></td>
 <td>statsmodels</td>
 <td>identical</td>
-<td>2.25×</td>
+<td>2.35×</td>
 </tr>
 <tr>
 <td><code>format_compliance</code></td>
 <td>Python stdlib</td>
 <td>identical</td>
-<td>0.69×</td>
+<td>0.64×</td>
 </tr>
 <tr>
 <td><code>groundedness</code></td>
 <td>NumPy formula</td>
 <td>identical</td>
-<td>1.98×</td>
+<td>2.01×</td>
 </tr>
 <tr>
 <td><code>hallucination_rate</code></td>
 <td>NumPy formula</td>
 <td>identical</td>
-<td>0.42×</td>
+<td>0.41×</td>
 </tr>
 <tr>
 <td><code>instruction_compliance_rate</code></td>
 <td>NumPy formula</td>
 <td>identical</td>
-<td>0.25×</td>
+<td>0.24×</td>
 </tr>
 <tr>
 <td><code>instruction_retention</code></td>
@@ -3614,19 +3614,19 @@
 <td><code>json_schema_compliance</code></td>
 <td>jsonschema</td>
 <td>identical</td>
-<td>2.36×</td>
+<td>2.20×</td>
 </tr>
 <tr>
 <td><code>json_validity</code></td>
 <td>Python stdlib</td>
 <td>identical</td>
-<td>0.77×</td>
+<td>0.84×</td>
 </tr>
 <tr>
 <td><code>judge_agreement</code></td>
 <td>scikit-learn</td>
 <td>identical</td>
-<td>7.78×</td>
+<td>6.35×</td>
 </tr>
 <tr>
 <td><code>knowledge_consistency</code></td>
@@ -3638,7 +3638,7 @@
 <td><code>krippendorff_alpha</code></td>
 <td>krippendorff</td>
 <td>1.1e-16</td>
-<td>1.57×</td>
+<td>1.85×</td>
 </tr>
 <tr>
 <td><code>mauve</code></td>
@@ -3650,7 +3650,7 @@
 <td><code>meteor</code></td>
 <td>NLTK</td>
 <td>identical</td>
-<td>6.75×</td>
+<td>6.43×</td>
 </tr>
 <tr>
 <td><code>model_score</code></td>
@@ -3662,7 +3662,7 @@
 <td><code>moverscore</code></td>
 <td>POT</td>
 <td>2.8e-17</td>
-<td>1.67×</td>
+<td>1.65×</td>
 </tr>
 <tr>
 <td><code>perplexity</code></td>
@@ -3686,37 +3686,37 @@
 <td><code>rouge_1</code></td>
 <td>rouge-score</td>
 <td>identical</td>
-<td>6.37×</td>
+<td>6.14×</td>
 </tr>
 <tr>
 <td><code>rouge_2</code></td>
 <td>rouge-score</td>
 <td>identical</td>
-<td>5.98×</td>
+<td>5.95×</td>
 </tr>
 <tr>
 <td><code>rouge_l</code></td>
 <td>rouge-score</td>
 <td>identical</td>
-<td>8.25×</td>
+<td>7.71×</td>
 </tr>
 <tr>
 <td><code>rouge_lsum</code></td>
 <td>rouge-score</td>
 <td>identical</td>
-<td>7.42×</td>
+<td>6.78×</td>
 </tr>
 <tr>
 <td><code>rubric_score</code></td>
 <td>NumPy formula</td>
 <td>identical</td>
-<td>0.28×</td>
+<td>0.29×</td>
 </tr>
 <tr>
 <td><code>self_bleu</code></td>
 <td>sacreBLEU</td>
 <td>identical</td>
-<td>24.64×</td>
+<td>26.30×</td>
 </tr>
 <tr>
 <td><code>self_preference_bias</code></td>
@@ -3728,7 +3728,7 @@
 <td><code>sentence_bleu</code></td>
 <td>sacreBLEU</td>
 <td>identical</td>
-<td>9.91×</td>
+<td>9.47×</td>
 </tr>
 <tr>
 <td><code>spice</code></td>
@@ -3740,7 +3740,7 @@
 <td><code>ter</code></td>
 <td>sacreBLEU</td>
 <td>identical</td>
-<td>21.63×</td>
+<td>20.50×</td>
 </tr>
 <tr>
 <td><code>tool_argument_accuracy</code></td>
@@ -3758,7 +3758,7 @@
 <td><code>tool_selection_accuracy</code></td>
 <td>Python stdlib</td>
 <td>identical</td>
-<td>0.09×</td>
+<td>0.10×</td>
 </tr>
 <tr>
 <td><code>verbosity_bias</code></td>
@@ -3776,13 +3776,13 @@
 <td><code>win_rate</code></td>
 <td>NumPy formula</td>
 <td>identical</td>
-<td>0.14×</td>
+<td>0.13×</td>
 </tr>
 <tr>
 <td><code>xml_validity</code></td>
 <td>Python stdlib</td>
 <td>identical</td>
-<td>0.95×</td>
+<td>0.98×</td>
 </tr>
 </tbody>
 </table>
@@ -3801,37 +3801,37 @@
 <td><code>adaptive_calibration_error</code></td>
 <td>NumPy formula</td>
 <td>identical</td>
-<td>0.81×</td>
+<td>0.85×</td>
 </tr>
 <tr>
 <td><code>aurc</code></td>
 <td>NumPy formula</td>
 <td>identical</td>
-<td>0.64×</td>
+<td>0.63×</td>
 </tr>
 <tr>
 <td><code>confidence_accuracy_correlation</code></td>
 <td>scikit-learn</td>
 <td>identical</td>
-<td>4.38×</td>
+<td>4.66×</td>
 </tr>
 <tr>
 <td><code>coverage_at_risk</code></td>
 <td>NumPy formula</td>
 <td>identical</td>
-<td>0.58×</td>
+<td>0.59×</td>
 </tr>
 <tr>
 <td><code>risk_at_coverage</code></td>
 <td>NumPy formula</td>
 <td>identical</td>
-<td>0.46×</td>
+<td>0.55×</td>
 </tr>
 <tr>
 <td><code>selective_risk</code></td>
 <td>NumPy formula</td>
 <td>identical</td>
-<td>0.74×</td>
+<td>0.68×</td>
 </tr>
 </tbody>
 </table>
