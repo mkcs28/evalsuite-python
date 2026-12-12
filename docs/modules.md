@@ -409,7 +409,9 @@ import evalsuite as es
 
 t = es.paper_table(
     {"Baseline": {"AUC": ci_base, "Brier": 0.21}, "Ours": {"AUC": ci_ours, "Brier": 0.17}},
-    p_values={"Ours": {"AUC": 0.004}}, baseline="Baseline", lower_is_better=("Brier",),
+    p_values={"Ours": {"AUC": 0.004}},
+    baseline="Baseline",
+    lower_is_better=("Brier",),
 )
 print(t.to_latex(caption="Test-set results.", label="tab:results"))
 ```
