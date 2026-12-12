@@ -6,6 +6,35 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [3.1.0a7] - 2026-12-12
+
+Seventh pre-release of 3.1: cross-validation intervals, paper tables, a wider fast path, and releases that are
+always signed. Results of existing calls are unchanged.
+
+### Added
+- **`cv_summary` and `cv_compare`** for cross-validation fold scores. Fold scores share training data, so the plain
+  t-interval and paired t-test are too optimistic; given one fold's `n_train` and `n_test` both use Nadeau and
+  Bengio's corrected resampled variance (also valid for repeated k-fold). Without the sizes the plain values are
+  reported and marked as uncorrected. Plain values match SciPy's `t.interval` and `ttest_rel`.
+- **`paper_table`**: models by metrics with confidence intervals, the best value per metric in bold (smallest for
+  metrics named in `lower_is_better`) and an asterisk on models that differ significantly from a baseline.
+  Exports to LaTeX (booktabs), Markdown, HTML and CSV. Cells take numbers, (estimate, low, high) triples,
+  confidence intervals or metric results.
+- **Wider automatic engine choice:** `mcc`, `balanced_accuracy` and `brier_score` now also take the list fast
+  path (0/1 int lists; probabilities in [0, 1] for the Brier score), bit for bit equal to the full
+  implementation. `roc_auc` and `log_loss` stay on the full path: their NumPy sorting and logarithm cannot be
+  matched bit for bit cheaply.
+- **`scripts/gpu_benchmark.py`**: times `compare` on CPU and GPU (`resampling="gpu"`) and checks the intervals
+  agree to within Monte Carlo error. Run it on a CUDA machine.
+- **`scripts/coverage_check.py`**: simulation check that Wilson, Clopper-Pearson, bootstrap (percentile, BCa),
+  DeLong and cross-validation intervals cover the truth about 95% of the time.
+
+### Changed
+- **Releases require provenance.** PyPI and npm publishing make up to four signed attempts (waiting up to about
+  25 minutes for Sigstore's log to recover) and never publish unsigned; if all four fail nothing is published
+  and the job can be re-run. Fixes the 3.1.0a6 retry bug where leftover attestation files made the second and
+  third PyPI attempts fail at once.
+
 ## [3.1.0a6] - 2026-12-11
 
 Same code as 3.1.0a5, which reached npm and crates.io but not PyPI: Sigstore's transparency log (Rekor v1) was

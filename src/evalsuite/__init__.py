@@ -604,6 +604,8 @@ _EXPORTS: dict[str, tuple[str, ...]] = {
         "serve",
     ),
     "._native": ("cpu_info", "get_num_threads", "set_num_threads"),
+    ".crossval": ("CVComparison", "CVSummary", "cv_compare", "cv_summary"),
+    ".paper": ("PaperTable", "paper_table"),
     ".failure": (
         "FailureReport",
         "FailureTable",
@@ -1401,10 +1403,31 @@ __all__ = [
     "equal_opportunity_ratio",
     "ThresholdResult",
     "tune_threshold",
+    "CVSummary",
+    "CVComparison",
+    "cv_summary",
+    "cv_compare",
+    "PaperTable",
+    "paper_table",
 ]
 
 
-_FAST_NAMES = frozenset({"accuracy", "precision", "recall", "specificity", "f1", "mae", "mse", "rmse", "r2"})
+_FAST_NAMES = frozenset(
+    {
+        "accuracy",
+        "precision",
+        "recall",
+        "specificity",
+        "f1",
+        "balanced_accuracy",
+        "mcc",
+        "brier_score",
+        "mae",
+        "mse",
+        "rmse",
+        "r2",
+    }
+)
 
 
 def __getattr__(name: str) -> Any:

@@ -85,7 +85,7 @@ jobs:
     if: startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-latest
     environment: npm
-    timeout-minutes: 30
+    timeout-minutes: 120 # up to four signed attempts while Sigstore recovers
     permissions:
       contents: read
       id-token: write # npm trusted publishing (OIDC)
@@ -113,12 +113,19 @@ jobs:
           if npm view "evalsuite@$v" version >/dev/null 2>&1; then echo "evalsuite@$v already published"; exit 0; fi
           # Pre-releases (3.1.0-alpha.1 and so on) go to the "next" tag, so `npm install evalsuite` keeps the stable one.
           case "$v" in *-*) tag=next ;; *) tag=latest ;; esac
-          # --provenance signs with Sigstore's transparency log, which has short outages: three signed attempts,
-          # minutes apart, then without provenance (with a warning) rather than leave the release unpublished.
-          for wait in 120 600 0; do
+          # Provenance is required: --provenance signs with Sigstore's transparency log (Rekor), which has short
+          # outages. Up to four attempts over roughly an hour, each after Rekor answers again; nothing is ever
+          # published without provenance. If all fail, the job fails with nothing published: re-run it later.
+          for pause in 0 60 300 600; do
+            if [ "$pause" -gt 0 ]; then
+              sleep "$pause"
+              for i in $(seq 1 30); do
+                curl -fsS --max-time 20 https://rekor.sigstore.dev/api/v1/log >/dev/null && break
+                echo "Rekor is not answering yet; waiting."; sleep 30
+              done
+            fi
             if npm publish --access public --provenance --tag "$tag"; then exit 0; fi
             if npm view "evalsuite@$v" version >/dev/null 2>&1; then exit 0; fi  # accepted despite the error
-            [ "$wait" -gt 0 ] && sleep "$wait"
           done
-          echo "::warning::Sigstore's transparency log failed three times; publishing without npm provenance."
-          npm publish --access public --tag "$tag"
+          echo "::error::Sigstore's transparency log failed four times; nothing was published. Re-run this job later."
+          exit 1

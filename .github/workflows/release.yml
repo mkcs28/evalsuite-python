@@ -138,42 +138,77 @@ jobs:
         with:
           name: dist
           path: dist/
-      # Publishing signs every file with Sigstore and records it in Sigstore's public transparency log (Rekor),
-      # which has short outages (HTTP 500). So: up to three signed attempts, minutes apart; only if all three fail,
-      # publish without attestations (with a warning) rather than leave the release unpublished. Signing happens
-      # before anything is uploaded, so a failed attempt leaves nothing behind; skip-existing covers the rest.
-      - name: Publish (signed)
-        id: signed1
+      # Provenance is required: every file is signed with Sigstore and recorded in its public transparency log
+      # (Rekor), and nothing is published unsigned. Rekor has short outages (HTTP 500), so up to four signed
+      # attempts run over roughly an hour, each after Rekor answers again. Signing happens before any upload, so a
+      # failed attempt leaves nothing on PyPI; skip-existing covers an upload cut short. If all four fail, the job
+      # fails with nothing published: re-run it once status.sigstore.dev shows Rekor healthy.
+      - name: Publish (signed, attempt 1)
+        id: p1
         continue-on-error: true
-        uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086 # release/v1
-      - name: Wait for Sigstore (2 minutes)
-        if: steps.signed1.outcome == 'failure'
-        run: sleep 120
-      - name: Publish (signed, second attempt)
-        id: signed2
-        if: steps.signed1.outcome == 'failure'
+        uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086 # v1.14.3 (release/v1)
+      - name: Wait for Sigstore before attempt 2
+        if: steps.p1.outcome == 'failure'
+        run: |
+          # A failed attempt leaves its attestation files behind, and the next attempt refuses to overwrite them.
+          rm -f dist/*.publish.attestation
+          sleep 60
+          # Wait (up to 15 minutes) until Sigstore's transparency log answers again.
+          for i in $(seq 1 30); do
+            curl -fsS --max-time 20 https://rekor.sigstore.dev/api/v1/log >/dev/null && exit 0
+            echo "Rekor is not answering yet; waiting."
+            sleep 30
+          done
+      - name: Publish (signed, attempt 2)
+        id: p2
+        if: steps.p1.outcome == 'failure'
         continue-on-error: true
-        uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086 # release/v1
+        uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086 # v1.14.3 (release/v1)
         with:
           skip-existing: true
-      - name: Wait for Sigstore (10 minutes)
-        if: steps.signed2.outcome == 'failure'
-        run: sleep 600
-      - name: Publish (signed, third attempt)
-        id: signed3
-        if: steps.signed2.outcome == 'failure'
+      - name: Wait for Sigstore before attempt 3
+        if: steps.p2.outcome == 'failure'
+        run: |
+          # A failed attempt leaves its attestation files behind, and the next attempt refuses to overwrite them.
+          rm -f dist/*.publish.attestation
+          sleep 300
+          # Wait (up to 15 minutes) until Sigstore's transparency log answers again.
+          for i in $(seq 1 30); do
+            curl -fsS --max-time 20 https://rekor.sigstore.dev/api/v1/log >/dev/null && exit 0
+            echo "Rekor is not answering yet; waiting."
+            sleep 30
+          done
+      - name: Publish (signed, attempt 3)
+        id: p3
+        if: steps.p2.outcome == 'failure'
         continue-on-error: true
-        uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086 # release/v1
+        uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086 # v1.14.3 (release/v1)
         with:
           skip-existing: true
-      - name: Publish without attestations (Sigstore unavailable)
-        if: steps.signed3.outcome == 'failure'
-        run: echo "::warning::Sigstore's transparency log failed three times; publishing without PyPI attestations."
-      - if: steps.signed3.outcome == 'failure'
-        uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086 # release/v1
+      - name: Wait for Sigstore before attempt 4
+        if: steps.p3.outcome == 'failure'
+        run: |
+          # A failed attempt leaves its attestation files behind, and the next attempt refuses to overwrite them.
+          rm -f dist/*.publish.attestation
+          sleep 600
+          # Wait (up to 15 minutes) until Sigstore's transparency log answers again.
+          for i in $(seq 1 30); do
+            curl -fsS --max-time 20 https://rekor.sigstore.dev/api/v1/log >/dev/null && exit 0
+            echo "Rekor is not answering yet; waiting."
+            sleep 30
+          done
+      - name: Publish (signed, attempt 4)
+        id: p4
+        if: steps.p3.outcome == 'failure'
+        continue-on-error: true
+        uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086 # v1.14.3 (release/v1)
         with:
-          attestations: false
           skip-existing: true
+      - name: Every signed attempt failed
+        if: steps.p4.outcome == 'failure'
+        run: |
+          echo "::error::Sigstore's transparency log failed four times; nothing was published. Re-run this job once status.sigstore.dev shows Rekor healthy."
+          exit 1
 
   github-release:
     needs: [build, collect, pypi]

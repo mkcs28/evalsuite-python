@@ -384,6 +384,41 @@ Every classification metric derives from per-class counts (TP, FP, FN, TN). The 
 confusion matrix once; ``evaluate()`` passes one context to all requested metrics, so ten metrics cost one
 pass over the data.
 
+## evalsuite.crossval
+
+Cross-validation results with honest intervals: a mean over folds, and two models compared fold by fold.
+
+```python
+import evalsuite as es
+
+es.cv_summary(fold_scores, n_train=900, n_test=100)  # mean and corrected 95% CI
+es.cv_compare(scores_new, scores_old, n_train=900, n_test=100, names=("new", "old")).verdict()
+```
+
+Fold scores share training data, so the plain t-interval and paired t-test are too narrow. With ``n_train`` and
+``n_test`` (one fold's sizes) both use the corrected resampled variance (1/J + n_test/n_train)·s² of Nadeau and
+Bengio (Machine Learning 2003), which Bouckaert and Frank (PAKDD 2004) showed also holds for repeated k-fold
+(pass a repeats × folds array). Without the sizes the plain t values are given and marked uncorrected.
+
+## evalsuite.paper
+
+Models × metrics tables for papers.
+
+```python
+import evalsuite as es
+
+t = es.paper_table(
+    {"Baseline": {"AUC": ci_base, "Brier": 0.21}, "Ours": {"AUC": ci_ours, "Brier": 0.17}},
+    p_values={"Ours": {"AUC": 0.004}},
+    baseline="Baseline",
+    lower_is_better=("Brier",),
+)
+print(t.to_latex(caption="Test-set results.", label="tab:results"))
+```
+
+The best value of each metric is bold, models significantly different from the baseline get an asterisk, and
+intervals appear in brackets. Also ``to_markdown``, ``to_html`` and ``to_csv``.
+
 ## evalsuite.data_quality
 
 Data quality before evaluation: leakage between splits, likely label errors, and a summary card of a data set.
