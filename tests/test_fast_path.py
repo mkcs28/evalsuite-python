@@ -58,9 +58,13 @@ def test_random_lists_match(seed):
     n = rng.randint(1, 40)
     y = [rng.randint(0, 1) for _ in range(n)]
     p = [rng.randint(0, 1) if rng.random() < 0.5 else t for t in y]
-    for name in ("accuracy", "precision", "recall", "specificity", "f1"):
+    for name in ("accuracy", "precision", "recall", "specificity", "f1", "balanced_accuracy", "mcc"):
         _same(name, y, p)
         _same(name, tuple(y), tuple(p))
+    probs = [rng.random() for _ in range(n)]
+    if seed % 5 == 0:
+        probs = [rng.choice((0, 1, 0.5, 1.0, 0.0)) for _ in range(n)]
+    _same("brier_score", y, probs)
     scale = 10.0 ** rng.randint(-5, 5)
     yt = [rng.gauss(0, 1) * scale for _ in range(n)]
     yp = [v + rng.gauss(0, 1) * scale for v in yt]
@@ -101,6 +105,23 @@ def test_random_lists_match(seed):
         ("mae", ([2**53 + 1, 0.5], [0, 0]), {}),
         ("f1", ([0, 1, 10**20], [0, 1, 1]), {}),
         ("rmse", ((1.0, -0.0), (0.0, 0.0)), {}),
+        ("mcc", ([0, 1, 1], [1, 1, 1]), {}),  # constant prediction: warns
+        ("mcc", ([0, 1], [0, 1]), {"zero_division": 0}),
+        ("mcc", ([0, 1, 2], [0, 1, 1]), {}),
+        ("mcc", ([1, 1], [0, 1]), {}),
+        ("balanced_accuracy", ([0, 1, 1], [0, 1, 0]), {"adjusted": True}),
+        ("balanced_accuracy", ([0, 0], [0, 1]), {}),
+        ("balanced_accuracy", ([0, 1], [0, 1]), {"sample_weight": [1, 2]}),
+        ("brier_score", ([0, 1], [0.2, 1.5]), {}),  # not a probability: the full path's error
+        ("brier_score", ([0, 1], [-0.1, 0.5]), {}),
+        ("brier_score", ([1, 1], [0.2, 0.5]), {}),
+        ("brier_score", ([0, 1, 2], [0.2, 0.5, 0.1]), {}),
+        ("brier_score", ([0, 1], [0.2, float("nan")]), {}),
+        ("brier_score", ([0, 1], [True, 0.5]), {}),
+        ("brier_score", ([0, 1], [0.2, 0.5]), {"pos_label": 0}),
+        ("brier_score", ([0, 1], [0.2, 0.5, 0.3]), {}),
+        ("brier_score", ([0, 1], [[0.8, 0.2], [0.5, 0.5]]), {}),
+        ("brier_score", ([0, 1], [0.2, 0.5]), {"sample_weight": [1, 3]}),
     ],
 )
 def test_edge_cases_fall_back_identically(name, args, kw):
@@ -111,6 +132,7 @@ def test_plain_lists_do_not_load_numpy():
     code = (
         "import sys, evalsuite as es\n"
         "es.f1([0, 1, 1], [0, 1, 0]); es.accuracy((0, 1), (0, 1)); es.rmse([1.0, 2.0], [1.5, 2.0])\n"
+        "es.mcc([0, 1, 1], [0, 1, 0]); es.balanced_accuracy([0, 1], [0, 0]); es.brier_score([0, 1], [0.2, 0.9])\n"
         "print('numpy' in sys.modules)"
     )
     out = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, check=True)  # noqa: S603
