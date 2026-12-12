@@ -12,8 +12,9 @@ def _t(**kw):
         "base": {"AUC": (0.80, 0.78, 0.82), "Brier": 0.20},
         "new_model": {"AUC": ci, "Brier": 0.15, "Acc": 0.9},
     }
-    return es.paper_table(res, p_values={"new_model": {"AUC": 0.01, "Brier": 0.3}}, baseline="base",
-                          lower_is_better=("Brier",), **kw)
+    return es.paper_table(
+        res, p_values={"new_model": {"AUC": 0.01, "Brier": 0.3}}, baseline="base", lower_is_better=("Brier",), **kw
+    )
 
 
 def test_formats():
@@ -54,8 +55,14 @@ def test_metric_result_and_order(tmp_path):
         {"results": {"a": {"x": 1}}, "baseline": "zz"},
         {"results": {"a": {"x": 1}}, "metrics": ("q",)},
         {"results": {"a": {"x": 1}}, "p_values": {"a": {"x": 3}}},
+        {"results": {"a": {"x": 1}}, "lower_is_better": "x"},
+        {"results": {"a": {"x": 1}}, "metrics": (["x"],)},
     ],
 )
 def test_bad(kw):
     with pytest.raises(InputValidationError):
         es.paper_table(**kw)
+
+
+def test_lower_none_is_empty():
+    assert es.paper_table({"a": {"x": 1}}, lower_is_better=None).higher_is_better == {"x": True}

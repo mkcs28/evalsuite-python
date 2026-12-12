@@ -16,7 +16,9 @@ library, and a compiled Rust core makes it faster than those libraries while giv
 - **One package, about 200 metrics:** classification, regression, calibration, clinical and survival, statistical
   tests, forecasting, segmentation and detection, text, retrieval and LLM systems.
 - **Uncertainty by default:** confidence intervals on every result, and model comparisons that say in plain words
-  which model is better and how sure that is.
+  which model is better and how sure that is, including corrected intervals for cross-validation folds.
+- **Ready for papers:** models by metrics tables with intervals, best values in bold and significance marks, in
+  LaTeX, Markdown or HTML.
 - **Failure analysis:** the most common confusions, confident mistakes, likely label errors, the worst group and
   the slices where the model fails.
 - **Verified:** each metric matches its reference library, and the Rust core matches the pure-Python code bit for

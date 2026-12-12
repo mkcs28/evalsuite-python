@@ -161,7 +161,7 @@ def paper_table(
     *,
     p_values: Optional[Mapping[str, Mapping[str, float]]] = None,
     baseline: Optional[str] = None,
-    lower_is_better: tuple[str, ...] = (),
+    lower_is_better: Optional[tuple[str, ...]] = (),
     metrics: Optional[tuple[str, ...]] = None,
     alpha: float = 0.05,
 ) -> PaperTable:
@@ -174,6 +174,10 @@ def paper_table(
         raise InputValidationError("results must be a non-empty mapping of model -> {metric: value}.")
     if not 0 < alpha < 1:
         raise InputValidationError(f"alpha must be in (0, 1); got {alpha}.")
+    for arg, nm in ((lower_is_better, "lower_is_better"), (metrics, "metrics")):
+        if arg is not None and not (isinstance(arg, (tuple, list)) and all(isinstance(k, str) for k in arg)):
+            raise InputValidationError(f"{nm} must be a tuple of metric names; got {arg!r}.")
+    lower = tuple(lower_is_better or ())
     if baseline is not None and baseline not in results:
         raise InputValidationError(f"baseline {baseline!r} is not one of the models: {list(results)}.")
     seen: list[str] = []
@@ -199,7 +203,7 @@ def paper_table(
         models=tuple(cells),
         metrics=cols,
         cells=cells,
-        higher_is_better={k: k not in lower_is_better for k in cols},
+        higher_is_better={k: k not in lower for k in cols},
         baseline=baseline,
         alpha=alpha,
     )

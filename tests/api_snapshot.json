@@ -504,6 +504,196 @@
  "COCO_KEYPOINT_SIGMAS": {
   "kind": "ndarray"
  },
+ "CVComparison": {
+  "fields": [
+   "corrected",
+   "difference",
+   "high",
+   "level",
+   "low",
+   "n_folds",
+   "names",
+   "p_value",
+   "params",
+   "t"
+  ],
+  "init": [
+   [
+    "difference",
+    "POSITIONAL_OR_KEYWORD",
+    ""
+   ],
+   [
+    "low",
+    "POSITIONAL_OR_KEYWORD",
+    ""
+   ],
+   [
+    "high",
+    "POSITIONAL_OR_KEYWORD",
+    ""
+   ],
+   [
+    "t",
+    "POSITIONAL_OR_KEYWORD",
+    ""
+   ],
+   [
+    "p_value",
+    "POSITIONAL_OR_KEYWORD",
+    ""
+   ],
+   [
+    "n_folds",
+    "POSITIONAL_OR_KEYWORD",
+    ""
+   ],
+   [
+    "level",
+    "POSITIONAL_OR_KEYWORD",
+    ""
+   ],
+   [
+    "corrected",
+    "POSITIONAL_OR_KEYWORD",
+    ""
+   ],
+   [
+    "names",
+    "POSITIONAL_OR_KEYWORD",
+    "('a', 'b')"
+   ],
+   [
+    "params",
+    "POSITIONAL_OR_KEYWORD",
+    "<factory>"
+   ]
+  ],
+  "kind": "class",
+  "methods": {
+   "summary": [
+    [
+     "self",
+     "POSITIONAL_OR_KEYWORD",
+     ""
+    ],
+    [
+     "digits",
+     "KEYWORD_ONLY",
+     "4"
+    ]
+   ],
+   "to_dict": [
+    [
+     "self",
+     "POSITIONAL_OR_KEYWORD",
+     ""
+    ]
+   ],
+   "to_html": [
+    [
+     "self",
+     "POSITIONAL_OR_KEYWORD",
+     ""
+    ]
+   ],
+   "verdict": [
+    [
+     "self",
+     "POSITIONAL_OR_KEYWORD",
+     ""
+    ],
+    [
+     "alpha",
+     "KEYWORD_ONLY",
+     "0.05"
+    ]
+   ]
+  }
+ },
+ "CVSummary": {
+  "fields": [
+   "corrected",
+   "estimate",
+   "high",
+   "level",
+   "low",
+   "n_folds",
+   "params",
+   "std"
+  ],
+  "init": [
+   [
+    "estimate",
+    "POSITIONAL_OR_KEYWORD",
+    ""
+   ],
+   [
+    "low",
+    "POSITIONAL_OR_KEYWORD",
+    ""
+   ],
+   [
+    "high",
+    "POSITIONAL_OR_KEYWORD",
+    ""
+   ],
+   [
+    "std",
+    "POSITIONAL_OR_KEYWORD",
+    ""
+   ],
+   [
+    "n_folds",
+    "POSITIONAL_OR_KEYWORD",
+    ""
+   ],
+   [
+    "level",
+    "POSITIONAL_OR_KEYWORD",
+    ""
+   ],
+   [
+    "corrected",
+    "POSITIONAL_OR_KEYWORD",
+    ""
+   ],
+   [
+    "params",
+    "POSITIONAL_OR_KEYWORD",
+    "<factory>"
+   ]
+  ],
+  "kind": "class",
+  "methods": {
+   "summary": [
+    [
+     "self",
+     "POSITIONAL_OR_KEYWORD",
+     ""
+    ],
+    [
+     "digits",
+     "KEYWORD_ONLY",
+     "4"
+    ]
+   ],
+   "to_dict": [
+    [
+     "self",
+     "POSITIONAL_OR_KEYWORD",
+     ""
+    ]
+   ],
+   "to_html": [
+    [
+     "self",
+     "POSITIONAL_OR_KEYWORD",
+     ""
+    ]
+   ]
+  }
+ },
  "CacheInfo": {
   "fields": [
    "auto_clean",
@@ -3808,6 +3998,134 @@
      "self",
      "POSITIONAL_OR_KEYWORD",
      ""
+    ]
+   ]
+  }
+ },
+ "PaperTable": {
+  "fields": [
+   "alpha",
+   "baseline",
+   "cells",
+   "higher_is_better",
+   "metrics",
+   "models",
+   "params"
+  ],
+  "init": [
+   [
+    "models",
+    "POSITIONAL_OR_KEYWORD",
+    ""
+   ],
+   [
+    "metrics",
+    "POSITIONAL_OR_KEYWORD",
+    ""
+   ],
+   [
+    "cells",
+    "POSITIONAL_OR_KEYWORD",
+    ""
+   ],
+   [
+    "higher_is_better",
+    "POSITIONAL_OR_KEYWORD",
+    ""
+   ],
+   [
+    "baseline",
+    "POSITIONAL_OR_KEYWORD",
+    "None"
+   ],
+   [
+    "alpha",
+    "POSITIONAL_OR_KEYWORD",
+    "0.05"
+   ],
+   [
+    "params",
+    "POSITIONAL_OR_KEYWORD",
+    "<factory>"
+   ]
+  ],
+  "kind": "class",
+  "methods": {
+   "summary": [
+    [
+     "self",
+     "POSITIONAL_OR_KEYWORD",
+     ""
+    ],
+    [
+     "digits",
+     "KEYWORD_ONLY",
+     "3"
+    ]
+   ],
+   "to_csv": [
+    [
+     "self",
+     "POSITIONAL_OR_KEYWORD",
+     ""
+    ],
+    [
+     "path",
+     "POSITIONAL_OR_KEYWORD",
+     "None"
+    ]
+   ],
+   "to_dict": [
+    [
+     "self",
+     "POSITIONAL_OR_KEYWORD",
+     ""
+    ]
+   ],
+   "to_html": [
+    [
+     "self",
+     "POSITIONAL_OR_KEYWORD",
+     ""
+    ],
+    [
+     "digits",
+     "KEYWORD_ONLY",
+     "3"
+    ]
+   ],
+   "to_latex": [
+    [
+     "self",
+     "POSITIONAL_OR_KEYWORD",
+     ""
+    ],
+    [
+     "digits",
+     "KEYWORD_ONLY",
+     "3"
+    ],
+    [
+     "caption",
+     "KEYWORD_ONLY",
+     "None"
+    ],
+    [
+     "label",
+     "KEYWORD_ONLY",
+     "None"
+    ]
+   ],
+   "to_markdown": [
+    [
+     "self",
+     "POSITIONAL_OR_KEYWORD",
+     ""
+    ],
+    [
+     "digits",
+     "KEYWORD_ONLY",
+     "3"
     ]
    ]
   }
@@ -7744,6 +8062,66 @@
     "regions",
     "KEYWORD_ONLY",
     "None"
+   ]
+  ]
+ },
+ "cv_compare": {
+  "kind": "function",
+  "params": [
+   [
+    "scores_a",
+    "POSITIONAL_OR_KEYWORD",
+    ""
+   ],
+   [
+    "scores_b",
+    "POSITIONAL_OR_KEYWORD",
+    ""
+   ],
+   [
+    "n_train",
+    "KEYWORD_ONLY",
+    "None"
+   ],
+   [
+    "n_test",
+    "KEYWORD_ONLY",
+    "None"
+   ],
+   [
+    "level",
+    "KEYWORD_ONLY",
+    "0.95"
+   ],
+   [
+    "names",
+    "KEYWORD_ONLY",
+    "('a', 'b')"
+   ]
+  ]
+ },
+ "cv_summary": {
+  "kind": "function",
+  "params": [
+   [
+    "scores",
+    "POSITIONAL_OR_KEYWORD",
+    ""
+   ],
+   [
+    "n_train",
+    "KEYWORD_ONLY",
+    "None"
+   ],
+   [
+    "n_test",
+    "KEYWORD_ONLY",
+    "None"
+   ],
+   [
+    "level",
+    "KEYWORD_ONLY",
+    "0.95"
    ]
   ]
  },
@@ -12066,6 +12444,41 @@
     "things",
     "KEYWORD_ONLY",
     "None"
+   ]
+  ]
+ },
+ "paper_table": {
+  "kind": "function",
+  "params": [
+   [
+    "results",
+    "POSITIONAL_OR_KEYWORD",
+    ""
+   ],
+   [
+    "p_values",
+    "KEYWORD_ONLY",
+    "None"
+   ],
+   [
+    "baseline",
+    "KEYWORD_ONLY",
+    "None"
+   ],
+   [
+    "lower_is_better",
+    "KEYWORD_ONLY",
+    "()"
+   ],
+   [
+    "metrics",
+    "KEYWORD_ONLY",
+    "None"
+   ],
+   [
+    "alpha",
+    "KEYWORD_ONLY",
+    "0.05"
    ]
   ]
  },

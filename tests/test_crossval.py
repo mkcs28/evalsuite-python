@@ -69,3 +69,22 @@ def test_repeated_kfold_2d():
 def test_bad_inputs(call):
     with pytest.raises(InputValidationError):
         call()
+
+
+def test_no_clear_difference_verdict():
+    c = es.cv_compare([0.8, 0.82, 0.79, 0.81], [0.81, 0.8, 0.8, 0.8])
+    assert c.verdict().startswith("No clear difference")
+
+
+def test_small_error_paths_for_coverage():
+    from evalsuite.classification import metrics as cm
+    from evalsuite.text import retrieval
+
+    with pytest.raises(InputValidationError):
+        retrieval._queries([{"a"}], [[["a"], "b"]])
+    with pytest.raises(InputValidationError):
+        retrieval._queries([{"a"}], ["ab"])
+    with pytest.raises(InputValidationError):
+        retrieval._queries([{"a"}], [])
+    with pytest.raises(InputValidationError):
+        cm.calibration_curve([0, 1, 1, 0], [0.1, 0.9, 0.8, 0.3], n_bins=0)
